@@ -19,7 +19,8 @@ captures/
 # OS files
 .DS_Store
 
-# Local working rules and tool settings, kept out of the repository
+# Local documents, working rules and tool settings, kept out of the repository
+docs/
 AGENTS.md
 CLAUDE.md
 GEMINI.md
