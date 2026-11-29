@@ -27,8 +27,18 @@ On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 - Desktop app: `./gradlew :desktopApp:run`
 - Android app, on a connected device or a running emulator: `./gradlew :androidApp:installDebug`
-- MCP server: `./gradlew :mcpServer:run` (it has no tools yet)
+- MCP server: `./gradlew :mcpServer:installDist` builds the start script `mcpServer/build/install/mcpServer/bin/mcpServer` (`mcpServer.bat` on Windows). Assistant apps start this script and talk to it over standard input and output. It offers the tools `remember`, `asked_before`, `due_today` and `record_answer`.
 - Code style, tests and Android lint: `./gradlew check`
+
+The desktop app and the MCP server keep the wheel in `again-and-again.db`, in the data folder of the OS:
+
+| OS | Folder |
+|---|---|
+| Windows | `%APPDATA%\again-and-again` |
+| macOS | `~/Library/Application Support/again-and-again` |
+| Linux | `$XDG_DATA_HOME/again-and-again`, or `~/.local/share/again-and-again` |
+
+Set the environment variable `AGAIN_AND_AGAIN_DATA_DIR` to use another folder, for example for a demo.
 
 ## License
 
