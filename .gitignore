@@ -1,0 +1,28 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+!src/**/build/
+local.properties
+
+# IDEs
+.idea/
+*.iml
+.fleet/
+.vscode/
+
+# Android
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS files
+.DS_Store
+
+# Local working rules and tool settings, kept out of the repository
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.claude/
+.codex/
+.junie/
