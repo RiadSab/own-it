@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
 
 class CardRepositoryTest {
     private val driver: SqlDriver = createTestSqlDriver()
@@ -92,7 +93,7 @@ class CardRepositoryTest {
         block(CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler)))
     }
 
-    private fun card(id: String, createdAt: kotlin.time.Instant = DAY_ONE): Card = Card(
+    private fun card(id: String, createdAt: Instant = DAY_ONE): Card = Card(
         id = id,
         topic = "Kotlin coroutines",
         question = "What does structured concurrency guarantee?",

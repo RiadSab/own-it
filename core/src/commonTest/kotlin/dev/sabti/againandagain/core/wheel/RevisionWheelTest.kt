@@ -1,0 +1,185 @@
+package dev.sabti.againandagain.core.wheel
+
+import app.cash.sqldelight.db.SqlDriver
+import dev.sabti.againandagain.core.card.CardSchedule
+import dev.sabti.againandagain.core.card.DAY_ONE
+import dev.sabti.againandagain.core.card.NewCardProblem
+import dev.sabti.againandagain.core.card.Recall
+import dev.sabti.againandagain.core.card.sampleNewCard
+import dev.sabti.againandagain.core.storage.CardRepository
+import dev.sabti.againandagain.core.storage.createTestSqlDriver
+import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
+
+class RevisionWheelTest {
+    private val driver: SqlDriver = createTestSqlDriver()
+    private val clock = TestClock(DAY_ONE)
+    private var lastId = 0
+
+    @AfterTest
+    fun closeDriver() {
+        driver.close()
+    }
+
+    @Test
+    fun cardGoesThroughTheWholeCycleUntilItIsLearned() = runWheelTest { wheel ->
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+
+        // Saved on 1 December: it waits one day before joining the wheel.
+        assertEquals(CardStatus.WAITING, card.statusAt(clock.now()))
+        assertNull(wheel.next())
+        clock.advanceBy(1.days - 1.milliseconds)
+        assertNull(wheel.next())
+        clock.advanceBy(1.milliseconds)
+        assertEquals(card.id, wheel.next()?.id)
+
+        // Each remembered review moves it up the ladder: 3, 7, 14, 30, then 60 days.
+        for (gap in listOf(3.days, 7.days, 14.days, 30.days, 60.days)) {
+            wheel.review(card.id, Recall.REMEMBERED)
+            assertNull(wheel.next())
+            clock.advanceBy(gap - 1.hours)
+            assertNull(wheel.next())
+            clock.advanceBy(1.hours)
+            assertEquals(card.id, wheel.next()?.id)
+        }
+
+        // Remembered at the end of the 60-day gap: learned, and off the wheel.
+        val learned = assertIs<ReviewResult.Reviewed>(wheel.review(card.id, Recall.REMEMBERED)).card
+        assertEquals(CardSchedule.Learned(clock.now()), learned.schedule)
+        assertEquals(6, learned.reviews.size)
+        assertNull(wheel.next())
+        assertEquals(learned, wheel.find(card.id))
+    }
+
+    @Test
+    fun forgottenCardComesBackTheNextDayAndClimbsAgain() = runWheelTest { wheel ->
+        val card = addAndWaitUntilDue(wheel)
+        wheel.review(card.id, Recall.REMEMBERED)
+        clock.advanceBy(3.days)
+
+        wheel.review(card.id, Recall.FORGOT)
+
+        assertNull(wheel.next())
+        clock.advanceBy(1.days)
+        assertEquals(card.id, wheel.next()?.id)
+        val again = assertIs<ReviewResult.Reviewed>(wheel.review(card.id, Recall.REMEMBERED)).card
+        assertEquals(CardSchedule.Active(nextReviewAt = clock.now() + 3.days, ladderStep = 1), again.schedule)
+    }
+
+    @Test
+    fun wheelPointsAtTheLongestWaitingCardFirst() = runWheelTest { wheel ->
+        val first = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard(topic = "First"))).card
+        clock.advanceBy(2.hours)
+        val second = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard(topic = "Second"))).card
+        clock.advanceBy(2.days)
+
+        assertEquals(listOf(first.id, second.id), wheel.due().map { it.id })
+
+        wheel.review(first.id, Recall.REMEMBERED)
+        assertEquals(second.id, wheel.next()?.id)
+    }
+
+    @Test
+    fun invalidCardIsNotSaved() = runWheelTest { wheel ->
+        val result = wheel.add(sampleNewCard(answer = " "))
+
+        assertEquals(AddCardResult.Invalid(listOf(NewCardProblem.BLANK_ANSWER)), result)
+        assertEquals(emptyList(), wheel.cards())
+    }
+
+    @Test
+    fun wrongGradeIsCorrectedFromTheDateOfThatReview() = runWheelTest { wheel ->
+        val card = addAndWaitUntilDue(wheel)
+        wheel.review(card.id, Recall.REMEMBERED)
+        val reviewedAt = clock.now()
+        clock.advanceBy(2.hours)
+
+        val corrected = assertIs<CorrectReviewResult.Corrected>(wheel.correctLastReview(card.id, Recall.FORGOT)).card
+
+        assertEquals(CardSchedule.Active(nextReviewAt = reviewedAt + 1.days, ladderStep = 0), corrected.schedule)
+        assertEquals(corrected, wheel.find(card.id))
+    }
+
+    @Test
+    fun cardWithoutReviewsHasNothingToCorrect() = runWheelTest { wheel ->
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+
+        assertEquals(CorrectReviewResult.NoReview, wheel.correctLastReview(card.id, Recall.FORGOT))
+    }
+
+    @Test
+    fun learnedCardCanBeBroughtBack() = runWheelTest { wheel ->
+        val card = addAndWaitUntilDue(wheel)
+        repeat(6) {
+            wheel.review(card.id, Recall.REMEMBERED)
+            clock.advanceBy(60.days)
+        }
+        assertIs<CardSchedule.Learned>(wheel.find(card.id)?.schedule)
+
+        val back = assertIs<BringBackCardResult.BroughtBack>(wheel.bringBack(card.id)).card
+
+        assertEquals(CardSchedule.Active(nextReviewAt = clock.now(), ladderStep = 0), back.schedule)
+        assertEquals(card.id, wheel.next()?.id)
+        assertIs<BringBackCardResult.AlreadyOnWheel>(wheel.bringBack(card.id))
+    }
+
+    @Test
+    fun unknownCardIsReportedAsNotFound() = runWheelTest { wheel ->
+        assertEquals(ReviewResult.CardNotFound, wheel.review("missing", Recall.REMEMBERED))
+        assertEquals(CorrectReviewResult.CardNotFound, wheel.correctLastReview("missing", Recall.FORGOT))
+        assertEquals(BringBackCardResult.CardNotFound, wheel.bringBack("missing"))
+        assertNull(wheel.find("missing"))
+    }
+
+    @Test
+    fun anotherWheelOnTheSameDatabaseSeesTheSameCards() = runWheelTest { wheel ->
+        // The desktop app and the MCP server open the same file, each with its own wheel.
+        val card = addAndWaitUntilDue(wheel)
+        val other = RevisionWheel(CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler)), clock)
+
+        other.review(card.id, Recall.REMEMBERED)
+
+        assertEquals(1, wheel.find(card.id)?.reviews?.size)
+    }
+
+    @Test
+    fun timesAreKeptToTheMillisecondLikeTheDatabase() = runWheelTest { wheel ->
+        clock.current = DAY_ONE + 1.milliseconds + 999.nanoseconds
+
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+
+        assertEquals(DAY_ONE + 1.milliseconds, card.createdAt)
+        assertEquals(card, wheel.find(card.id))
+    }
+
+    @Test
+    fun defaultIdsAreRandomUuids() = runTest {
+        val wheel = RevisionWheel(CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler)), clock)
+
+        val first = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+        val second = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+
+        assertNotEquals(first.id, second.id)
+        assertEquals(36, first.id.length)
+    }
+
+    private suspend fun addAndWaitUntilDue(wheel: RevisionWheel) =
+        assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card.also { clock.advanceBy(1.days) }
+
+    private fun runWheelTest(block: suspend TestScope.(RevisionWheel) -> Unit) = runTest {
+        val repository = CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
+        block(RevisionWheel(repository, clock, newId = { "card-${++lastId}" }))
+    }
+}
