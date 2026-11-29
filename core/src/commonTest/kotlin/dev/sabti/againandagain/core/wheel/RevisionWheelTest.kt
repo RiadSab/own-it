@@ -22,6 +22,7 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Instant
 
 class RevisionWheelTest {
     private val driver: SqlDriver = createTestSqlDriver()
@@ -89,6 +90,32 @@ class RevisionWheelTest {
 
         wheel.review(first.id, Recall.REMEMBERED)
         assertEquals(second.id, wheel.next()?.id)
+    }
+
+    @Test
+    fun dueTodayIncludesCardsDueLaterTodayInTheLocalTimeZone() = runWheelTest { wheel ->
+        // Saved on 1 December at 10:00 UTC, due on 2 December at 10:00 UTC.
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+        clock.current = Instant.parse("2026-12-02T07:00:00Z")
+
+        assertNull(wheel.next())
+        assertEquals(listOf(card.id), wheel.dueToday(utcOffset = 1.hours).map { it.id })
+        // At 07:00 UTC it is still 1 December in New York, so the card is not due "today" there.
+        assertEquals(emptyList(), wheel.dueToday(utcOffset = (-8).hours))
+    }
+
+    @Test
+    fun searchFindsStoredCardsByKeyword() = runWheelTest { wheel ->
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+        wheel.add(
+            sampleNewCard(
+                topic = "SQL",
+                question = "What is a covering index?",
+                answer = "An index with every column.",
+            ),
+        )
+
+        assertEquals(listOf(card.id), wheel.search(listOf("propagation", "requires_new")).map { it.id })
     }
 
     @Test

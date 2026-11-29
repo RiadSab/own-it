@@ -65,6 +65,20 @@ class WheelOrderTest {
     }
 
     @Test
+    fun dueBeforeIncludesCardsThatComeDueLaterAndWaitingCards() {
+        val endOfDay = now + 8.hours
+        val dueEarlier = card(id = "a", nextReviewAt = now - 1.days)
+        val dueThisAfternoon = card(id = "b", nextReviewAt = now + 6.hours)
+        val joinsThisEvening = card(id = "c", joinsWheelAt = now + 7.hours, nextReviewAt = now + 7.hours)
+        val dueTomorrow = card(id = "d", nextReviewAt = endOfDay)
+        val learned = card(id = "e", nextReviewAt = now).copy(schedule = CardSchedule.Learned(now))
+
+        val result = listOf(dueTomorrow, joinsThisEvening, learned, dueThisAfternoon, dueEarlier).dueBefore(endOfDay)
+
+        assertEquals(listOf("a", "b", "c"), result.map { it.id })
+    }
+
+    @Test
     fun wheelPointsAtNothingWhenNoCardIsDue() {
         assertNull(listOf(card(nextReviewAt = now + 1.days)).nextAt(now))
         assertNull(emptyList<Card>().nextAt(now))

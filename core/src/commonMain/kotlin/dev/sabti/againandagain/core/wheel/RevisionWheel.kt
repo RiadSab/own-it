@@ -7,6 +7,7 @@ import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.CardUpdate
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -38,6 +39,15 @@ class RevisionWheel(
 
     /** Returns every card due now, in the order of the wheel. */
     suspend fun due(): List<Card> = repository.all().dueAt(now())
+
+    /** Returns every card due before the end of today, in the time zone [utcOffset] away from UTC (D-031). */
+    suspend fun dueToday(utcOffset: Duration): List<Card> = repository.all().dueBefore(endOfLocalDay(now(), utcOffset))
+
+    /** Returns up to [MAX_CANDIDATES] cards that contain any of the [keywords] (D-028). */
+    suspend fun search(keywords: List<String>): List<Card> = repository.all().matching(keywords)
+
+    /** Returns the current time as the wheel sees it, in whole milliseconds. */
+    fun currentTime(): Instant = now()
 
     /** Returns every card, learned ones included, oldest first. */
     suspend fun cards(): List<Card> = repository.all()
