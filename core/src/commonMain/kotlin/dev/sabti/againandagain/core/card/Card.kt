@@ -1,0 +1,26 @@
+package dev.sabti.againandagain.core.card
+
+import kotlin.time.Instant
+
+/**
+ * One piece of knowledge to revise: a question and the answer to remember.
+ *
+ * @property id unique and stable on every device, so that cards can be synced.
+ * @property topic a short label such as "Spring transactions".
+ * @property source where the knowledge came from.
+ * @property createdAt when the card was saved.
+ * @property joinsWheelAt when the card joins the wheel: [createdAt] plus the delay, or the first review if it came earlier.
+ * @property schedule whether the card is still on the wheel and when it is due.
+ * @property reviews every review of the card, oldest first.
+ */
+data class Card(
+    val id: String,
+    val topic: String,
+    val question: String,
+    val answer: String,
+    val source: CardSource,
+    val createdAt: Instant,
+    val joinsWheelAt: Instant,
+    val schedule: CardSchedule,
+    val reviews: List<Review> = emptyList(),
+)
