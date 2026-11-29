@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlinJvm) apply false
     alias(libs.plugins.kotlinMultiplatform) apply false
     alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.sqldelight) apply false
 }
 
 // Read here because the version catalog accessor belongs to the root project only.
@@ -19,7 +20,13 @@ val ktlintVersion = libs.versions.ktlint.get()
 allprojects {
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
 
+    val buildDirectory = layout.buildDirectory.get().asFile
+
     configure<KtlintExtension> {
         version = ktlintVersion
+        // Generated code, such as the SQLDelight queries, lives in the build directory and is not checked.
+        filter {
+            exclude { element -> element.file.startsWith(buildDirectory) }
+        }
     }
 }

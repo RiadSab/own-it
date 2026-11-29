@@ -1,0 +1,51 @@
+-- Times are milliseconds since 1970-01-01T00:00:00Z.
+-- A card is either on the wheel (next_review_at is set) or learned (learned_at is set), never both.
+CREATE TABLE card (
+    id TEXT NOT NULL PRIMARY KEY,
+    topic TEXT NOT NULL,
+    question TEXT NOT NULL,
+    answer TEXT NOT NULL,
+    -- NULL when the card was saved from a chat.
+    source_url TEXT,
+    created_at INTEGER NOT NULL,
+    joins_wheel_at INTEGER NOT NULL,
+    next_review_at INTEGER,
+    ladder_step INTEGER NOT NULL DEFAULT 0 CHECK (ladder_step >= 0),
+    learned_at INTEGER,
+    CHECK ((next_review_at IS NULL) <> (learned_at IS NULL))
+);
+
+CREATE TABLE review (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL REFERENCES card(id),
+    reviewed_at INTEGER NOT NULL,
+    recall TEXT NOT NULL CHECK (recall IN ('REMEMBERED', 'FORGOT')),
+    ladder_step_before INTEGER NOT NULL CHECK (ladder_step_before >= 0)
+);
+
+CREATE INDEX review_card_id ON review(card_id);
+
+saveCard:
+INSERT OR REPLACE INTO card (
+    id, topic, question, answer, source_url, created_at, joins_wheel_at, next_review_at, ladder_step, learned_at
+)
+VALUES ?;
+
+selectCard:
+SELECT * FROM card WHERE id = ?;
+
+selectAllCards:
+SELECT * FROM card ORDER BY created_at, id;
+
+deleteReviewsOfCard:
+DELETE FROM review WHERE card_id = ?;
+
+insertReview:
+INSERT INTO review (card_id, reviewed_at, recall, ladder_step_before)
+VALUES (?, ?, ?, ?);
+
+selectReviewsOfCard:
+SELECT * FROM review WHERE card_id = ? ORDER BY reviewed_at, id;
+
+selectAllReviews:
+SELECT * FROM review ORDER BY card_id, reviewed_at, id;
