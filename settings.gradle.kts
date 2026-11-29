@@ -32,3 +32,4 @@ dependencyResolutionManagement {
 include(":core")
 include(":ui")
 include(":desktopApp")
+include(":mcpServer")
