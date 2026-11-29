@@ -5,6 +5,7 @@ import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.storage.CardRepository
+import dev.sabti.againandagain.core.storage.CardUpdate
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -46,35 +47,36 @@ class RevisionWheel(
 
     /** Records the answer to a review made now and reschedules the card. */
     suspend fun review(id: String, recall: Recall): ReviewResult {
-        val card = repository.find(id) ?: return ReviewResult.CardNotFound
-        val reviewed = scheduler.review(card, recall, now())
-        repository.save(reviewed)
-        return ReviewResult.Reviewed(reviewed)
+        val now = now()
+        return when (val update = repository.update(id) { card -> scheduler.review(card, recall, now) }) {
+            is CardUpdate.Saved -> ReviewResult.Reviewed(update.card)
+            is CardUpdate.Unchanged -> ReviewResult.Reviewed(update.card)
+            CardUpdate.NotFound -> ReviewResult.CardNotFound
+        }
     }
 
     /** Replaces the answer of the card's last review, for example after a wrong grade, and reschedules the card. */
     suspend fun correctLastReview(id: String, recall: Recall): CorrectReviewResult {
-        val card = repository.find(id) ?: return CorrectReviewResult.CardNotFound
-        return when (val result = scheduler.correctLastReview(card, recall)) {
-            CorrectionResult.NoReview -> CorrectReviewResult.NoReview
-
-            is CorrectionResult.Corrected -> {
-                repository.save(result.card)
-                CorrectReviewResult.Corrected(result.card)
-            }
+        val update = repository.update(id) { card ->
+            (scheduler.correctLastReview(card, recall) as? CorrectionResult.Corrected)?.card
+        }
+        return when (update) {
+            is CardUpdate.Saved -> CorrectReviewResult.Corrected(update.card)
+            is CardUpdate.Unchanged -> CorrectReviewResult.NoReview
+            CardUpdate.NotFound -> CorrectReviewResult.CardNotFound
         }
     }
 
     /** Puts a learned card back on the wheel, due now. */
     suspend fun bringBack(id: String): BringBackCardResult {
-        val card = repository.find(id) ?: return BringBackCardResult.CardNotFound
-        return when (val result = scheduler.bringBack(card, now())) {
-            is BringBackResult.AlreadyOnWheel -> BringBackCardResult.AlreadyOnWheel(result.card)
-
-            is BringBackResult.BroughtBack -> {
-                repository.save(result.card)
-                BringBackCardResult.BroughtBack(result.card)
-            }
+        val now = now()
+        val update = repository.update(id) { card ->
+            (scheduler.bringBack(card, now) as? BringBackResult.BroughtBack)?.card
+        }
+        return when (update) {
+            is CardUpdate.Saved -> BringBackCardResult.BroughtBack(update.card)
+            is CardUpdate.Unchanged -> BringBackCardResult.AlreadyOnWheel(update.card)
+            CardUpdate.NotFound -> BringBackCardResult.CardNotFound
         }
     }
 

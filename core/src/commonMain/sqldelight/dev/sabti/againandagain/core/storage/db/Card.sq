@@ -25,6 +25,12 @@ CREATE TABLE review (
 
 CREATE INDEX review_card_id ON review(card_id);
 
+-- Changes no row, but makes the current transaction a write transaction at once. SQLDelight starts
+-- transactions with a plain BEGIN, so without this a transaction that reads first could not write
+-- after another process wrote in between, and SQLite would fail at once instead of waiting.
+takeWriteLock:
+UPDATE card SET id = id WHERE 0;
+
 saveCard:
 INSERT OR REPLACE INTO card (
     id, topic, question, answer, source_url, created_at, joins_wheel_at, next_review_at, ladder_step, learned_at

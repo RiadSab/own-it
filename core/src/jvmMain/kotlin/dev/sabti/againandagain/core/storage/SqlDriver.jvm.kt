@@ -7,9 +7,22 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Properties
 
-/** Opens the database file at [databaseFile] for the desktop app or the MCP server, creating it on first use. */
-fun createSqlDriver(databaseFile: Path): SqlDriver {
+/** How long a write waits for another process to finish its own write before it fails. */
+const val BUSY_TIMEOUT_MILLIS = 5_000
+
+/**
+ * Opens the database file at [databaseFile] for the desktop app or the MCP server, creating it on first use.
+ *
+ * Several processes may open the same file (D-030): WAL mode lets them read while one writes, and the busy timeout
+ * makes a writer wait for another. [CardRepository.update] takes the write lock before it reads, so a
+ * read-change-save cannot lose another process's change.
+ */
+fun createSqlDriver(databaseFile: Path = defaultDatabaseFile()): SqlDriver {
     val file = databaseFile.toAbsolutePath()
     file.parent?.let(Files::createDirectories)
-    return JdbcSqliteDriver("jdbc:sqlite:$file", Properties(), WheelDatabase.Schema)
+    val properties = Properties().apply {
+        setProperty("journal_mode", "WAL")
+        setProperty("busy_timeout", BUSY_TIMEOUT_MILLIS.toString())
+    }
+    return JdbcSqliteDriver("jdbc:sqlite:$file", properties, WheelDatabase.Schema)
 }

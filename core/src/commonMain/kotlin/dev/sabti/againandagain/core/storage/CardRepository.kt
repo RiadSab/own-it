@@ -16,27 +16,27 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
     /** Inserts [card], or replaces the stored card with the same id, together with its whole review history. */
     suspend fun save(card: Card) {
         withContext(dispatcher) {
-            queries.transaction {
-                queries.deleteReviewsOfCard(card.id)
-                queries.saveCard(card.toRow())
-                card.reviews.forEach { review ->
-                    queries.insertReview(
-                        card_id = card.id,
-                        reviewed_at = review.reviewedAt.toEpochMilliseconds(),
-                        recall = review.recall.toText(),
-                        ladder_step_before = review.ladderStepBefore.toLong(),
-                    )
-                }
-            }
+            queries.transaction { write(card) }
+        }
+    }
+
+    /**
+     * Reads the card with this [id], applies [change] and saves the card it returns, all in one transaction,
+     * so that another process cannot change the card in between (D-030). [change] returns `null` to keep the card.
+     */
+    suspend fun update(id: String, change: (Card) -> Card?): CardUpdate = withContext(dispatcher) {
+        queries.transactionWithResult {
+            queries.takeWriteLock()
+            val card = read(id) ?: return@transactionWithResult CardUpdate.NotFound
+            val changed = change(card) ?: return@transactionWithResult CardUpdate.Unchanged(card)
+            write(changed)
+            CardUpdate.Saved(changed)
         }
     }
 
     /** Returns the card with this [id], or `null` when there is none. */
     suspend fun find(id: String): Card? = withContext(dispatcher) {
-        queries.transactionWithResult {
-            queries.selectCard(id).executeAsOneOrNull()
-                ?.toCard(queries.selectReviewsOfCard(id).executeAsList())
-        }
+        queries.transactionWithResult { read(id) }
     }
 
     /** Returns every card, learned ones included, oldest first. */
@@ -46,4 +46,30 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
             queries.selectAllCards().executeAsList().map { row -> row.toCard(reviewsByCard[row.id].orEmpty()) }
         }
     }
+
+    private fun read(id: String): Card? =
+        queries.selectCard(id).executeAsOneOrNull()?.toCard(queries.selectReviewsOfCard(id).executeAsList())
+
+    private fun write(card: Card) {
+        queries.deleteReviewsOfCard(card.id)
+        queries.saveCard(card.toRow())
+        card.reviews.forEach { review ->
+            queries.insertReview(
+                card_id = card.id,
+                reviewed_at = review.reviewedAt.toEpochMilliseconds(),
+                recall = review.recall.toText(),
+                ladder_step_before = review.ladderStepBefore.toLong(),
+            )
+        }
+    }
+}
+
+/** The result of [CardRepository.update]. */
+sealed interface CardUpdate {
+    data class Saved(val card: Card) : CardUpdate
+
+    /** The change returned `null`, so the stored card was kept as it is. */
+    data class Unchanged(val card: Card) : CardUpdate
+
+    data object NotFound : CardUpdate
 }

@@ -89,6 +89,29 @@ class CardRepositoryTest {
         assertEquals(card("card-1"), reopened.find("card-1"))
     }
 
+    @Test
+    fun updateSavesTheChangedCard() = runRepositoryTest { repository ->
+        repository.save(card("card-1"))
+
+        val update = repository.update("card-1") { it.copy(topic = "Structured concurrency") }
+
+        assertEquals(CardUpdate.Saved(card("card-1").copy(topic = "Structured concurrency")), update)
+        assertEquals("Structured concurrency", repository.find("card-1")?.topic)
+    }
+
+    @Test
+    fun updateKeepsTheCardWhenTheChangeReturnsNull() = runRepositoryTest { repository ->
+        repository.save(card("card-1"))
+
+        assertEquals(CardUpdate.Unchanged(card("card-1")), repository.update("card-1") { null })
+        assertEquals(card("card-1"), repository.find("card-1"))
+    }
+
+    @Test
+    fun updateOfAnUnknownCardIsNotFound() = runRepositoryTest { repository ->
+        assertEquals(CardUpdate.NotFound, repository.update("missing") { it })
+    }
+
     private fun runRepositoryTest(block: suspend TestScope.(CardRepository) -> Unit) = runTest {
         block(CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler)))
     }
