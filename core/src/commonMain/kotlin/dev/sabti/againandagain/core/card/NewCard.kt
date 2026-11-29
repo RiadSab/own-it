@@ -8,14 +8,6 @@ data class NewCard(
     val source: CardSource = CardSource.Chat,
 )
 
-/** A reason why a [NewCard] cannot become a card. */
-enum class NewCardProblem {
-    BLANK_TOPIC,
-    BLANK_QUESTION,
-    BLANK_ANSWER,
-    BLANK_SOURCE_URL,
-}
-
 /** Returns the card with surrounding spaces removed from every text. */
 fun NewCard.trimmed(): NewCard = NewCard(
     topic = topic.trim(),

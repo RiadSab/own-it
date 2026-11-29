@@ -16,6 +16,3 @@ data class AssistantTool(
     val required: List<String> = emptyList(),
     val readOnly: Boolean = false,
 )
-
-/** What a tool sends back to the assistant: text for the model to read, and whether the call failed. */
-data class ToolReply(val text: String, val isError: Boolean = false)
