@@ -1,6 +1,13 @@
 package dev.sabti.againandagain.core.card
 
-/** What the user or the assistant provides to create a card. */
+/**
+ * What the user or the assistant provides to create a card.
+ *
+ * @property topic a short label such as "Spring transactions".
+ * @property question one short question that tests the key point.
+ * @property answer the short answer to remember.
+ * @property source where the knowledge came from.
+ */
 data class NewCard(
     val topic: String,
     val question: String,

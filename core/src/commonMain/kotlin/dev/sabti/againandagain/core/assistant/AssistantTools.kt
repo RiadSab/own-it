@@ -242,9 +242,16 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
     )
 
     companion object {
+        /** The tool that saves a new card from the conversation. */
         const val REMEMBER = "remember"
+
+        /** The tool that finds cards the user saved earlier about the same question. */
         const val ASKED_BEFORE = "asked_before"
+
+        /** The tool that lists the cards due today. */
         const val DUE_TODAY = "due_today"
+
+        /** The tool that records a graded answer, or corrects the last one. */
         const val RECORD_ANSWER = "record_answer"
     }
 }

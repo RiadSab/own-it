@@ -7,6 +7,8 @@ import kotlin.time.Instant
  *
  * @property id unique and stable on every device, so that cards can be synced.
  * @property topic a short label such as "Spring transactions".
+ * @property question the question the user is asked at each review.
+ * @property answer the answer the user's reply is compared with.
  * @property source where the knowledge came from.
  * @property createdAt when the card was saved.
  * @property joinsWheelAt when the card joins the wheel: [createdAt] plus the delay, or the first review if it came earlier.
