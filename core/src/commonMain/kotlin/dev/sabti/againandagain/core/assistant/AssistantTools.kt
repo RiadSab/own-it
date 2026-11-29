@@ -36,10 +36,13 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
             name = REMEMBER,
             description = REMEMBER_DESCRIPTION,
             properties = buildJsonObject {
-                stringProperty("topic", "A short label for the subject, such as \"Spring transactions\".")
-                stringProperty("question", "One short question that tests the key point.")
-                stringProperty("answer", "The short answer to remember.")
-                stringProperty("source_url", "The page the knowledge comes from, if there is one.")
+                stringProperty(
+                    name = "topic",
+                    description = "A short label for the subject, such as \"Spring transactions\".",
+                )
+                stringProperty(name = "question", description = "One short question that tests the key point.")
+                stringProperty(name = "answer", description = "The short answer to remember.")
+                stringProperty(name = "source_url", description = "The page the knowledge comes from, if there is one.")
             },
             required = listOf("topic", "question", "answer"),
         ),
@@ -66,11 +69,18 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
             name = RECORD_ANSWER,
             description = RECORD_ANSWER_DESCRIPTION,
             properties = buildJsonObject {
-                stringProperty("card_id", "The id of the card, as returned by asked_before or due_today.")
-                booleanProperty("remembered", "true when the answer contains the key point of the saved answer.")
+                stringProperty(
+                    name = "card_id",
+                    description = "The id of the card, as returned by asked_before or due_today.",
+                )
                 booleanProperty(
-                    "correction",
-                    "true to replace the last review of this card, when the user disagrees with the grade.",
+                    name = "remembered",
+                    description = "true when the answer contains the key point of the saved answer.",
+                )
+                booleanProperty(
+                    name = "correction",
+                    description = "true to replace the last review of this card, " +
+                        "when the user disagrees with the grade.",
                 )
             },
             required = listOf("card_id", "remembered"),
@@ -102,7 +112,11 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
     /** Saves a new card from the conversation. */
     suspend fun remember(topic: String, question: String, answer: String, sourceUrl: String? = null): ToolReply {
         val source = sourceUrl?.takeIf { it.isNotBlank() }?.let(CardSource::Link) ?: CardSource.Chat
-        return when (val result = wheel.add(NewCard(topic, question, answer, source))) {
+        return when (
+            val result = wheel.add(
+                NewCard(topic = topic, question = question, answer = answer, source = source),
+            )
+        ) {
             is AddCardResult.Invalid -> ToolReply(
                 "The card was not saved: ${result.problems.joinToString { it.explanation() }}.",
                 isError = true,
@@ -213,7 +227,7 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
     private fun date(instant: Instant): String = localDate(instant, utcOffset())
 
     private fun dayPhrase(instant: Instant): String =
-        when (val days = localDaysBetween(wheel.currentTime(), instant, utcOffset())) {
+        when (val days = localDaysBetween(from = wheel.currentTime(), to = instant, utcOffset = utcOffset())) {
             in Long.MIN_VALUE..0L -> "today"
             1L -> "tomorrow"
             else -> "in $days days"

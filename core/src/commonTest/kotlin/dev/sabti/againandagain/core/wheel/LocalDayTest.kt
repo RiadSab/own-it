@@ -51,9 +51,18 @@ class LocalDayTest {
     fun daysBetweenCountsCalendarDaysNotHours() {
         val evening = Instant.parse("2026-12-01T22:00:00Z")
 
-        assertEquals(0, localDaysBetween(evening, Instant.parse("2026-12-01T23:59:00Z"), Duration.ZERO))
-        assertEquals(1, localDaysBetween(evening, Instant.parse("2026-12-02T00:01:00Z"), Duration.ZERO))
-        assertEquals(3, localDaysBetween(evening, Instant.parse("2026-12-04T08:00:00Z"), Duration.ZERO))
+        assertEquals(
+            0,
+            localDaysBetween(from = evening, to = Instant.parse("2026-12-01T23:59:00Z"), utcOffset = Duration.ZERO),
+        )
+        assertEquals(
+            1,
+            localDaysBetween(from = evening, to = Instant.parse("2026-12-02T00:01:00Z"), utcOffset = Duration.ZERO),
+        )
+        assertEquals(
+            3,
+            localDaysBetween(from = evening, to = Instant.parse("2026-12-04T08:00:00Z"), utcOffset = Duration.ZERO),
+        )
     }
 
     @Test
