@@ -38,6 +38,7 @@ class WheelViewModel(
     // Cards reviewed in this sitting, most recent first; they sit above the pointer.
     private val reviewed = mutableListOf<ReviewedCard>()
     private val loading = Mutex()
+    private val answering = Mutex()
 
     init {
         viewModelScope.launch { reload() }
@@ -51,19 +52,25 @@ class WheelViewModel(
                 state.copy(review = state.review?.copy(isAnswerShown = true))
             }
 
-            is WheelUiEvent.Answer -> viewModelScope.launch { answer(event.remembered) }
+            is WheelUiEvent.Answer -> {
+                // The answer counts for the card on screen when the user tapped, and only once.
+                val review = _uiState.value.review ?: return
+                viewModelScope.launch { answer(review, event.remembered) }
+            }
 
             WheelUiEvent.Refresh -> viewModelScope.launch { reload() }
         }
     }
 
-    private suspend fun answer(remembered: Boolean) {
-        val review = _uiState.value.review ?: return
-        val recall = if (remembered) Recall.REMEMBERED else Recall.FORGOT
-        wheel.review(review.cardId, recall)
-        reviewed.add(0, ReviewedCard(review.cardId, review.topic, recall))
-        if (reviewed.size > MAX_REVIEWED_SHOWN) reviewed.removeAt(reviewed.lastIndex)
-        reload()
+    private suspend fun answer(review: ReviewCard, remembered: Boolean) {
+        answering.withLock {
+            if (_uiState.value.review?.cardId != review.cardId) return
+            val recall = if (remembered) Recall.REMEMBERED else Recall.FORGOT
+            wheel.review(review.cardId, recall)
+            reviewed.add(0, ReviewedCard(review.cardId, review.topic, recall))
+            if (reviewed.size > MAX_REVIEWED_SHOWN) reviewed.removeAt(reviewed.lastIndex)
+            reload()
+        }
     }
 
     private suspend fun reload() = loading.withLock {

@@ -82,6 +82,22 @@ class WheelViewModelTest {
     }
 
     @Test
+    fun aDoubleTapReviewsTheCardOnlyOnce() = runTest(dispatcher) {
+        val first = testWheel.add("Spring transactions")
+        val second = testWheel.add("SQL indexes")
+        testWheel.advanceBy(1.days)
+        val viewModel = loadedViewModel()
+
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true))
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true))
+        advanceUntilIdle()
+
+        assertEquals(1, testWheel.wheel.find(first)?.reviews?.size)
+        assertEquals(0, testWheel.wheel.find(second)?.reviews?.size)
+        assertEquals(second, viewModel.uiState.value.review?.cardId)
+    }
+
+    @Test
     fun forgottenCardIsMarkedSoAboveThePointer() = runTest(dispatcher) {
         testWheel.add("Spring transactions")
         testWheel.advanceBy(1.days)
