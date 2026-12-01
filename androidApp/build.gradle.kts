@@ -32,6 +32,8 @@ android {
 }
 
 dependencies {
+    implementation(projects.core)
     implementation(projects.ui)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity.compose)
 }

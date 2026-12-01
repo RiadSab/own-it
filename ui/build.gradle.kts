@@ -23,10 +23,22 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.core)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.runtime)
             implementation(libs.compose.ui)
+            implementation(libs.kotlinx.coroutines.core)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.compose.ui.test)
+            implementation(libs.kotlinx.coroutines.test)
+        }
+        jvmTest.dependencies {
+            // Compose UI tests on the desktop need the Skia binaries of the current OS.
+            implementation(compose.desktop.currentOs)
+            implementation(libs.sqldelight.sqlite.driver)
         }
     }
 }

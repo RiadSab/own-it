@@ -5,14 +5,47 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.sabti.againandagain.core.AppInfo
+import dev.sabti.againandagain.core.storage.CardRepository
+import dev.sabti.againandagain.core.storage.DataVersionWatcher
+import dev.sabti.againandagain.core.storage.SettingRepository
+import dev.sabti.againandagain.core.storage.createSqlDriver
+import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import dev.sabti.againandagain.core.storage.defaultDatabaseFile
+import dev.sabti.againandagain.core.wheel.RevisionWheel
+import dev.sabti.againandagain.core.wheel.systemUtcOffset
 import dev.sabti.againandagain.ui.App
+import dev.sabti.againandagain.ui.AppDependencies
+import dev.sabti.againandagain.ui.everyInterval
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.merge
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 
-fun main() = application {
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = AppInfo.NAME,
-        state = rememberWindowState(width = 480.dp, height = 640.dp),
-    ) {
-        App()
+/** Entry point of the desktop app: opens the wheel shared with the MCP server and shows it in a window. */
+fun main() {
+    val databaseFile = defaultDatabaseFile()
+    val driver = createSqlDriver(databaseFile)
+    val database = WheelDatabase(driver)
+    val dependencies = AppDependencies(
+        wheel = RevisionWheel(
+            CardRepository(database, Dispatchers.IO),
+            SettingRepository(database, Dispatchers.IO),
+            Clock.System,
+        ),
+        // Cards saved by an assistant through the MCP server show up within 2 seconds (D-039).
+        refreshSignals = merge(DataVersionWatcher(databaseFile, Dispatchers.IO).changes, everyInterval(1.minutes)),
+        utcOffset = ::systemUtcOffset,
+    )
+    application {
+        Window(
+            onCloseRequest = {
+                driver.close()
+                exitApplication()
+            },
+            title = AppInfo.NAME,
+            state = rememberWindowState(width = 1000.dp, height = 680.dp),
+        ) {
+            App(dependencies)
+        }
     }
 }

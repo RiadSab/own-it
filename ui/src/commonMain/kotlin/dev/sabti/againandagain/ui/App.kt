@@ -1,34 +1,71 @@
 package dev.sabti.againandagain.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import dev.sabti.againandagain.core.AppInfo
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.sabti.againandagain.ui.cards.AllCardsScreen
+import dev.sabti.againandagain.ui.cards.AllCardsViewModel
+import dev.sabti.againandagain.ui.editor.CardEditorScreen
+import dev.sabti.againandagain.ui.editor.CardEditorViewModel
+import dev.sabti.againandagain.ui.settings.SettingsScreen
+import dev.sabti.againandagain.ui.settings.SettingsViewModel
+import dev.sabti.againandagain.ui.wheel.WheelScreen
+import dev.sabti.againandagain.ui.wheel.WheelViewModel
 
 /** Root of the shared UI, used by the Android and desktop apps. */
 @Composable
-fun App(modifier: Modifier = Modifier) {
+fun App(dependencies: AppDependencies, modifier: Modifier = Modifier) {
+    var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
+    var visits by remember { mutableIntStateOf(0) }
+    val goHome = { destination = Destination.Wheel }
+
     MaterialTheme {
-        Surface(modifier = modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(text = AppInfo.NAME, style = MaterialTheme.typography.headlineMedium)
-                Text(text = "The wheel is empty for now.", style = MaterialTheme.typography.bodyMedium)
+        Surface(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
+            when (val current = destination) {
+                Destination.Wheel -> WheelScreen(
+                    viewModel = viewModel {
+                        WheelViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
+                    },
+                    onAddCard = { destination = Destination.AddCard(visit = ++visits) },
+                    onAllCards = { destination = Destination.AllCards },
+                    onSettings = { destination = Destination.Settings },
+                )
+
+                is Destination.AddCard -> CardEditorScreen(
+                    viewModel = viewModel(key = "add-${current.visit}") {
+                        CardEditorViewModel(dependencies.wheel, cardId = null)
+                    },
+                    onClose = goHome,
+                )
+
+                is Destination.EditCard -> CardEditorScreen(
+                    viewModel = viewModel(key = "edit-${current.cardId}-${current.visit}") {
+                        CardEditorViewModel(dependencies.wheel, cardId = current.cardId)
+                    },
+                    onClose = { destination = Destination.AllCards },
+                )
+
+                Destination.AllCards -> AllCardsScreen(
+                    viewModel = viewModel(key = "all-cards-$visits") {
+                        AllCardsViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
+                    },
+                    onOpenCard = { id -> destination = Destination.EditCard(cardId = id, visit = ++visits) },
+                    onBack = goHome,
+                )
+
+                Destination.Settings -> SettingsScreen(
+                    viewModel = viewModel { SettingsViewModel(dependencies.wheel) },
+                    onBack = goHome,
+                )
             }
         }
     }

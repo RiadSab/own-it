@@ -1,0 +1,103 @@
+package dev.sabti.againandagain.ui.wheel
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class WheelScreenTest {
+    private val review = ReviewCard(
+        cardId = "card-1",
+        topic = "Spring transactions",
+        question = "What does REQUIRES_NEW do?",
+        answer = "It suspends the outer transaction.",
+    )
+    private val slots = listOf(
+        WheelSlot("old", "old", "Git rebase", "remembered", position = -1, kind = SlotKind.REMEMBERED),
+        WheelSlot("card-1", "card-1", "Spring transactions", "due now", position = 0, kind = SlotKind.CURRENT),
+        WheelSlot("card-2", "card-2", "SQL", "tomorrow", position = 1, kind = SlotKind.UPCOMING),
+    )
+
+    @Test
+    fun questionComesFirstAndTheAnswerOnlyOnRequest() = runComposeUiTest {
+        val events = mutableListOf<WheelUiEvent>()
+        setContent { screen(WheelUiState(isLoading = false, slots = slots, dueCount = 1, review = review), events) }
+
+        onNodeWithTag("question").assertIsDisplayed()
+        onNodeWithText("1 card to revise").assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag("answer").fetchSemanticsNodes().size)
+
+        onNodeWithText("Show answer").performClick()
+
+        assertEquals(listOf<WheelUiEvent>(WheelUiEvent.ShowAnswer), events)
+    }
+
+    @Test
+    fun revealedAnswerIsRatedRememberedOrForgot() = runComposeUiTest {
+        val events = mutableListOf<WheelUiEvent>()
+        setContent {
+            screen(WheelUiState(isLoading = false, slots = slots, review = review.copy(isAnswerShown = true)), events)
+        }
+
+        onNodeWithText("It suspends the outer transaction.").assertIsDisplayed()
+        onNodeWithText("Remembered").performClick()
+        onNodeWithText("Forgot").performClick()
+
+        assertEquals(
+            listOf<WheelUiEvent>(WheelUiEvent.Answer(remembered = true), WheelUiEvent.Answer(remembered = false)),
+            events,
+        )
+    }
+
+    @Test
+    fun everySlotIsOnTheWheel() = runComposeUiTest {
+        setContent { screen(WheelUiState(isLoading = false, slots = slots, review = review), mutableListOf()) }
+
+        onNodeWithTag("slot--1").assertIsDisplayed()
+        onNodeWithTag("slot-0").assertIsDisplayed()
+        onNodeWithTag("slot-1").assertIsDisplayed()
+        onNodeWithText("remembered").assertIsDisplayed()
+    }
+
+    @Test
+    fun withNothingDueThePanelGivesTheNextReview() = runComposeUiTest {
+        var addCardClicks = 0
+        setContent {
+            WheelScreen(
+                uiState = WheelUiState(isLoading = false, slots = slots.drop(2), nextReviewLabel = "tomorrow"),
+                onUiEvent = {},
+                onAddCard = { addCardClicks++ },
+                onAllCards = {},
+                onSettings = {},
+            )
+        }
+
+        onNodeWithText("Nothing to revise now.").assertIsDisplayed()
+        onNodeWithText("Next review: tomorrow.").assertIsDisplayed()
+        onNodeWithText("Nothing due").assertIsDisplayed()
+        onNodeWithText("Add a card").performClick()
+
+        assertEquals(1, addCardClicks)
+    }
+
+    @Test
+    fun emptyWheelSuggestsAddingACard() = runComposeUiTest {
+        setContent { screen(WheelUiState(isLoading = false), mutableListOf()) }
+
+        onNodeWithText(
+            "The wheel is empty. Add a card, or ask your assistant a technical question.",
+        ).assertIsDisplayed()
+    }
+
+    @Composable
+    private fun screen(uiState: WheelUiState, events: MutableList<WheelUiEvent>) {
+        WheelScreen(uiState = uiState, onUiEvent = { events += it }, onAddCard = {}, onAllCards = {}, onSettings = {})
+    }
+}

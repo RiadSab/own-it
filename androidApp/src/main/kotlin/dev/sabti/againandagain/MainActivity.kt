@@ -11,8 +11,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        val dependencies = PhoneWheel.dependencies(applicationContext)
         setContent {
-            App()
+            App(dependencies)
         }
     }
 }

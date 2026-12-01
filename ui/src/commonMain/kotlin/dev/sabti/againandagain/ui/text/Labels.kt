@@ -1,0 +1,58 @@
+package dev.sabti.againandagain.ui.text
+
+import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.card.CardSchedule
+import dev.sabti.againandagain.core.card.NewCardProblem
+import dev.sabti.againandagain.core.wheel.CardStatus
+import dev.sabti.againandagain.core.wheel.localDaysBetween
+import dev.sabti.againandagain.core.wheel.statusAt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+// The texts the screens show for times, statuses and problems. Days are counted in the user's time zone.
+
+/** Says when [instant] is, seen from [now]: "now", "later today", "tomorrow" or "in 3 days". */
+fun relativeDay(now: Instant, instant: Instant, utcOffset: Duration): String {
+    val days = localDaysBetween(from = now, to = instant, utcOffset = utcOffset)
+    return when {
+        instant <= now -> "now"
+        days <= 0 -> "later today"
+        days == 1L -> "tomorrow"
+        else -> "in $days days"
+    }
+}
+
+/** Says where a card stands, for example "due now", "joins tomorrow", "next review in 3 days" or "learned". */
+fun statusLabel(card: Card, now: Instant, utcOffset: Duration): String = when (card.statusAt(now)) {
+    CardStatus.WAITING -> "joins ${relativeDay(now, card.joinsWheelAt, utcOffset)}"
+
+    CardStatus.DUE -> "due now"
+
+    CardStatus.SCHEDULED -> {
+        val nextReviewAt = (card.schedule as CardSchedule.Active).nextReviewAt
+        "next review ${relativeDay(now, nextReviewAt, utcOffset)}"
+    }
+
+    CardStatus.LEARNED -> "learned"
+}
+
+/** Names a join delay the way the settings show it, for example "Right away", "6 hours" or "1 day". */
+fun joinDelayLabel(delay: Duration): String = when {
+    delay == Duration.ZERO -> "Right away"
+    delay < 1.days -> plural(delay.inWholeHours, "hour")
+    delay == 7.days -> "1 week"
+    delay.inWholeHours % 24 == 0L -> plural(delay.inWholeDays, "day")
+    else -> plural((delay / 1.hours).toLong(), "hour")
+}
+
+/** Explains a problem with a card's texts next to the field it concerns. */
+fun problemText(problem: NewCardProblem): String = when (problem) {
+    NewCardProblem.BLANK_TOPIC -> "Give the card a topic."
+    NewCardProblem.BLANK_QUESTION -> "Write the question to ask at each review."
+    NewCardProblem.BLANK_ANSWER -> "Write the answer to remember."
+    NewCardProblem.BLANK_SOURCE_URL -> "Write the link, or leave the field empty."
+}
+
+private fun plural(count: Long, word: String): String = if (count == 1L) "1 $word" else "$count ${word}s"
