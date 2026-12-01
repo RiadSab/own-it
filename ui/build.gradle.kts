@@ -24,6 +24,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.navigationevent.compose)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

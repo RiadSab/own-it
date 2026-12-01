@@ -1,5 +1,7 @@
 package dev.sabti.againandagain.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -29,6 +34,7 @@ import dev.sabti.againandagain.ui.pairing.PhonePairingViewModel
 import dev.sabti.againandagain.ui.pairing.QrScanner
 import dev.sabti.againandagain.ui.settings.SettingsScreen
 import dev.sabti.againandagain.ui.settings.SettingsViewModel
+import dev.sabti.againandagain.ui.sync.PhoneSyncBar
 import dev.sabti.againandagain.ui.wheel.WheelScreen
 import dev.sabti.againandagain.ui.wheel.WheelViewModel
 import kotlinx.coroutines.flow.Flow
@@ -57,6 +63,13 @@ fun App(
         sharedDrafts.collect { draft -> destination = Destination.AddCard(visit = ++visits, draft = draft) }
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(dependencies.phoneSync, lifecycle) {
+        dependencies.phoneSync?.let { sync ->
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { sync.runWhileOpen() }
+        }
+    }
+
     // The system Back button, or Esc on the desktop, leads back like the screens' own Back buttons.
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
@@ -66,60 +79,73 @@ fun App(
 
     MaterialTheme {
         Surface(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
-            when (val current = destination) {
-                Destination.Wheel -> WheelScreen(
-                    viewModel = viewModel {
-                        WheelViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
-                    },
-                    onAddCard = { destination = Destination.AddCard(visit = ++visits) },
-                    onAllCards = { destination = Destination.AllCards },
-                    onSettings = { destination = Destination.Settings },
-                )
+            Column {
+                dependencies.phoneSync?.let { sync ->
+                    PhoneSyncBar(sync, dependencies.utcOffset(), onPair = { destination = Destination.Pairing })
+                }
+                Box(Modifier.weight(1f)) {
+                    when (val current = destination) {
+                        Destination.Wheel -> WheelScreen(
+                            viewModel = viewModel {
+                                WheelViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
+                            },
+                            onAddCard = { destination = Destination.AddCard(visit = ++visits) },
+                            onAllCards = { destination = Destination.AllCards },
+                            onSettings = { destination = Destination.Settings },
+                        )
 
-                is Destination.AddCard -> CardEditorScreen(
-                    viewModel = viewModel(key = "add-${current.visit}") {
-                        CardEditorViewModel(dependencies.wheel, cardId = null, draft = current.draft)
-                    },
-                    onClose = goHome,
-                )
+                        is Destination.AddCard -> CardEditorScreen(
+                            viewModel = viewModel(key = "add-${current.visit}") {
+                                CardEditorViewModel(dependencies.wheel, cardId = null, draft = current.draft)
+                            },
+                            onClose = goHome,
+                        )
 
-                is Destination.EditCard -> CardEditorScreen(
-                    viewModel = viewModel(key = "edit-${current.cardId}-${current.visit}") {
-                        CardEditorViewModel(dependencies.wheel, cardId = current.cardId)
-                    },
-                    onClose = { destination = Destination.AllCards },
-                )
+                        is Destination.EditCard -> CardEditorScreen(
+                            viewModel = viewModel(key = "edit-${current.cardId}-${current.visit}") {
+                                CardEditorViewModel(dependencies.wheel, cardId = current.cardId)
+                            },
+                            onClose = { destination = Destination.AllCards },
+                        )
 
-                Destination.AllCards -> AllCardsScreen(
-                    viewModel = viewModel(key = "all-cards-$visits") {
-                        AllCardsViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
-                    },
-                    onOpenCard = { id -> destination = Destination.EditCard(cardId = id, visit = ++visits) },
-                    onBack = goHome,
-                )
+                        Destination.AllCards -> AllCardsScreen(
+                            viewModel = viewModel(key = "all-cards-$visits") {
+                                AllCardsViewModel(
+                                    dependencies.wheel,
+                                    dependencies.utcOffset,
+                                    dependencies.refreshSignals,
+                                )
+                            },
+                            onOpenCard = { id ->
+                                destination = Destination.EditCard(cardId = id, visit = ++visits)
+                            },
+                            onBack = goHome,
+                        )
 
-                Destination.Settings -> SettingsScreen(
-                    viewModel = viewModel { SettingsViewModel(dependencies.wheel, reminders) },
-                    onBack = goHome,
-                    onPair = if (desktopPairing != null || dependencies.phoneSync != null) {
-                        { destination = Destination.Pairing }
-                    } else {
-                        null
-                    },
-                    pairingLabel = if (dependencies.phoneSync != null) "Pair a computer" else "Pair a phone",
-                )
+                        Destination.Settings -> SettingsScreen(
+                            viewModel = viewModel { SettingsViewModel(dependencies.wheel, reminders) },
+                            onBack = goHome,
+                            onPair = if (desktopPairing != null || dependencies.phoneSync != null) {
+                                { destination = Destination.Pairing }
+                            } else {
+                                null
+                            },
+                            pairingLabel = if (dependencies.phoneSync != null) "Pair a computer" else "Pair a phone",
+                        )
 
-                Destination.Pairing -> when {
-                    desktopPairing != null -> DesktopPairingScreen(
-                        viewModel = viewModel { DesktopPairingViewModel(desktopPairing) },
-                        onBack = { destination = Destination.Settings },
-                    )
+                        Destination.Pairing -> when {
+                            desktopPairing != null -> DesktopPairingScreen(
+                                viewModel = viewModel { DesktopPairingViewModel(desktopPairing) },
+                                onBack = { destination = Destination.Settings },
+                            )
 
-                    dependencies.phoneSync != null -> PhonePairingScreen(
-                        viewModel = viewModel { PhonePairingViewModel(dependencies.phoneSync) },
-                        scanner = qrScanner,
-                        onBack = { destination = Destination.Settings },
-                    )
+                            dependencies.phoneSync != null -> PhonePairingScreen(
+                                viewModel = viewModel { PhonePairingViewModel(dependencies.phoneSync) },
+                                scanner = qrScanner,
+                                onBack = { destination = Destination.Settings },
+                            )
+                        }
+                    }
                 }
             }
         }

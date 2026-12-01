@@ -13,6 +13,9 @@ import dev.sabti.againandagain.core.wheel.systemUtcOffset
 import dev.sabti.againandagain.ui.AppDependencies
 import dev.sabti.againandagain.ui.everyInterval
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
@@ -36,8 +39,7 @@ object PhoneWheel {
                 settings,
                 Clock.System,
             ),
-            // No other process writes to the phone's database, so a periodic reload is enough for cards to become due.
-            refreshSignals = everyInterval(1.minutes),
+            refreshSignals = merge(everyInterval(1.minutes), repository.changes.drop(1).map { Unit }),
             utcOffset = ::systemUtcOffset,
             phoneSync = PhoneSync(repository, SyncSettings(settings), KtorSyncTransport(), Clock.System),
         )

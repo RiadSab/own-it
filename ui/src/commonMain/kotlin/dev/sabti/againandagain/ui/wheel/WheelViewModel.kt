@@ -77,6 +77,8 @@ class WheelViewModel(
         val now = wheel.currentTime()
         val offset = utcOffset()
         val cards = wheel.cards()
+        val savedIds = cards.map { it.id }.toSet()
+        reviewed.removeAll { it.cardId !in savedIds }
         // A card reviewed in this sitting stays above the pointer only, so that no card shows twice.
         val reviewedIds = reviewed.map { it.cardId }.toSet()
         val queue = cards.filterNot { it.id in reviewedIds }.wheelQueueAt(now)
@@ -92,7 +94,7 @@ class WheelViewModel(
             WheelSlot(
                 key = card.cardId,
                 cardId = card.cardId,
-                topic = card.topic,
+                topic = cards.first { it.id == card.cardId }.topic,
                 label = if (card.recall == Recall.REMEMBERED) "remembered" else "forgot",
                 position = -(index + 1),
                 kind = if (card.recall == Recall.REMEMBERED) SlotKind.REMEMBERED else SlotKind.FORGOT,

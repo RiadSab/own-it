@@ -11,8 +11,13 @@ import dev.sabti.againandagain.core.wheel.AddCardResult
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.TestClock
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,7 +26,32 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PhoneSyncTest {
+    @Test
+    fun visibleAppSyncsOnOpenAfterChangesAndEveryMinuteAndStopsOnClose() = runSyncTest { fixture ->
+        fixture.phoneSync.pair(ADDRESS, "ABCD2345")
+        val initial = fixture.transport.exchanges
+        val job = backgroundScope.launch { fixture.phoneSync.runWhileOpen() }
+        runCurrent()
+        assertEquals(initial + 1, fixture.transport.exchanges)
+        fixture.phone.add(NewCard("SQL", "Why?", "Answer."))
+        advanceTimeBy(2999)
+        runCurrent()
+        assertEquals(initial + 1, fixture.transport.exchanges)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(initial + 2, fixture.transport.exchanges)
+        assertEquals(1, fixture.desktop.cards().size)
+        advanceTimeBy(57000)
+        runCurrent()
+        assertEquals(initial + 3, fixture.transport.exchanges)
+        job.cancelAndJoin()
+        advanceTimeBy(120000)
+        runCurrent()
+        assertEquals(initial + 3, fixture.transport.exchanges)
+    }
+
     @Test
     fun pairingPullsDesktopCardsAndPhoneReviewGoesBack() = runSyncTest { fixture ->
         val card = assertIs<AddCardResult.Added>(fixture.desktop.add(NewCard("SQL", "Why?", "Answer."))).card
@@ -122,6 +152,7 @@ class PhoneSyncTest {
 
     private class FakeTransport(private val desktop: CardRepository, private val identity: SyncIdentity) :
         SyncTransport {
+        var exchanges = 0
         var offline = false
         var rejectSync = false
         var loseNextReply = false
@@ -138,6 +169,7 @@ class PhoneSyncTest {
             secret: String,
             request: SyncRequest,
         ): SyncNetworkResult<SyncReply> {
+            exchanges++
             if (offline) return SyncNetworkResult.Unreachable
             if (rejectSync) return SyncNetworkResult.Unauthorized
             duringExchange?.also { duringExchange = null }?.invoke()

@@ -88,7 +88,7 @@ private fun JoinDelaySection(uiState: SettingsUiState, onUiEvent: (SettingsUiEve
     Text(text = "A new card joins the wheel", style = MaterialTheme.typography.titleMedium)
     Text(
         text = "Waiting a little before the first review gives you the chance to forget, so the review is worth it. " +
-            "Cards saved by your assistant use this delay too.",
+            "This delay applies to new cards saved on this device.",
         style = MaterialTheme.typography.bodySmall,
     )
     uiState.options.forEach { delay ->

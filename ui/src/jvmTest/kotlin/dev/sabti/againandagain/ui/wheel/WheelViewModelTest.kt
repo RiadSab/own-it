@@ -38,6 +38,21 @@ class WheelViewModelTest {
     }
 
     @Test
+    fun aReviewedCardDeletedBySyncLeavesNoStaleSlot() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        testWheel.advanceBy(1.days)
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true))
+        advanceUntilIdle()
+        assertEquals(1, viewModel.uiState.value.slots.size)
+        testWheel.wheel.delete(id)
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+        assertEquals(emptyList(), viewModel.uiState.value.slots)
+        assertEquals(0, viewModel.uiState.value.cardCount)
+    }
+
+    @Test
     fun dueCardsComeFirstWithTheOldestUnderThePointer() = runTest(dispatcher) {
         val first = testWheel.add("Spring transactions")
         val second = testWheel.add("SQL indexes")

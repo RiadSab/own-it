@@ -2,11 +2,21 @@ package dev.sabti.againandagain.core.sync
 
 import dev.sabti.againandagain.core.storage.CardRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /**
@@ -25,6 +35,25 @@ class PhoneSync(
 
     /** Current status, including the last successful sync even while the computer is offline. */
     val state = _state.asStateFlow()
+
+    /**
+     * Runs only in the visible app's lifecycle: on open, after three quiet seconds following a change,
+     * and every minute. Cancelling the caller stops both collectors and any request in progress (D-052).
+     */
+    @OptIn(FlowPreview::class)
+    suspend fun runWhileOpen(): Nothing = supervisorScope {
+        restore()
+        launch {
+            repository.changes.drop(1).debounce(3.seconds).collect { syncNow() }
+        }
+        launch {
+            while (isActive) {
+                syncNow()
+                delay(1.minutes)
+            }
+        }
+        awaitCancellation()
+    }
 
     /** Restores the saved pairing without making a network request. */
     suspend fun restore() = lock.withLock {
