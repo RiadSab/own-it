@@ -17,6 +17,38 @@ import kotlin.time.Clock
 
 class SyncHttpTest {
     @Test
+    fun sharedHttpClientPairsAndExchangesWithTheServerAdapter() = testApplication {
+        createTestSqlDriver().use { driver ->
+            val repository = CardRepository(WheelDatabase(driver), Dispatchers.IO)
+            val identity = SyncIdentity("test-database", "a".repeat(64))
+            val pairing = PairingSession(identity, Clock.System)
+            application { syncRoutes(SyncService(repository, pairing)) }
+            pairing.open("ABCD2345")
+            val transport = KtorSyncTransport(client)
+            val paired = assertIs<SyncNetworkResult.Success<SyncIdentity>>(
+                transport.pair(address = "http://localhost:80", credential = "ABCD2345"),
+            )
+            assertEquals(identity, paired.value)
+            val reply = assertIs<SyncNetworkResult.Success<SyncReply>>(
+                transport.exchange(
+                    address = "http://localhost:80",
+                    secret = identity.secret,
+                    request = SyncRequest(identity.databaseId),
+                ),
+            )
+            assertEquals(identity.databaseId, reply.value.databaseId)
+            assertEquals(
+                SyncNetworkResult.Unauthorized,
+                transport.exchange(
+                    address = "http://localhost:80",
+                    secret = "wrong",
+                    request = SyncRequest(identity.databaseId),
+                ),
+            )
+        }
+    }
+
+    @Test
     fun httpRejectsMissingAndWrongSecretsAndExchangesValidJson() = testApplication {
         createTestSqlDriver().use { driver ->
             val repository = CardRepository(WheelDatabase(driver), Dispatchers.IO)

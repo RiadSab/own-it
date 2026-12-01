@@ -37,4 +37,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.zxing.embedded)
+    implementation(libs.zxing.core)
 }

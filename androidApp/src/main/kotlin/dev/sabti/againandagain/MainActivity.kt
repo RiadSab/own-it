@@ -23,8 +23,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleShare(intent)
         val dependencies = PhoneWheel.dependencies(applicationContext)
         val reminders = PhoneReminders(this)
+        val scanner = PhoneQrScanner(this)
         setContent {
-            App(dependencies, sharedDrafts = sharedDrafts.receiveAsFlow(), reminders = reminders)
+            App(dependencies, sharedDrafts = sharedDrafts.receiveAsFlow(), reminders = reminders, qrScanner = scanner)
         }
     }
 

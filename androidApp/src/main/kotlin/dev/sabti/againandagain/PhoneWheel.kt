@@ -5,6 +5,9 @@ import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import dev.sabti.againandagain.core.sync.KtorSyncTransport
+import dev.sabti.againandagain.core.sync.PhoneSync
+import dev.sabti.againandagain.core.sync.SyncSettings
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.systemUtcOffset
 import dev.sabti.againandagain.ui.AppDependencies
@@ -25,15 +28,18 @@ object PhoneWheel {
 
     private fun create(context: Context): AppDependencies {
         val database = WheelDatabase(createSqlDriver(context))
+        val repository = CardRepository(database, Dispatchers.IO)
+        val settings = SettingRepository(database, Dispatchers.IO)
         return AppDependencies(
             wheel = RevisionWheel(
-                CardRepository(database, Dispatchers.IO),
-                SettingRepository(database, Dispatchers.IO),
+                repository,
+                settings,
                 Clock.System,
             ),
             // No other process writes to the phone's database, so a periodic reload is enough for cards to become due.
             refreshSignals = everyInterval(1.minutes),
             utcOffset = ::systemUtcOffset,
+            phoneSync = PhoneSync(repository, SyncSettings(settings), KtorSyncTransport(), Clock.System),
         )
     }
 }

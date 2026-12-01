@@ -24,6 +24,9 @@ import dev.sabti.againandagain.ui.editor.CardEditorViewModel
 import dev.sabti.againandagain.ui.pairing.DesktopPairing
 import dev.sabti.againandagain.ui.pairing.DesktopPairingScreen
 import dev.sabti.againandagain.ui.pairing.DesktopPairingViewModel
+import dev.sabti.againandagain.ui.pairing.PhonePairingScreen
+import dev.sabti.againandagain.ui.pairing.PhonePairingViewModel
+import dev.sabti.againandagain.ui.pairing.QrScanner
 import dev.sabti.againandagain.ui.settings.SettingsScreen
 import dev.sabti.againandagain.ui.settings.SettingsViewModel
 import dev.sabti.againandagain.ui.wheel.WheelScreen
@@ -44,6 +47,7 @@ fun App(
     sharedDrafts: Flow<CardDraft> = emptyFlow(),
     reminders: Reminders? = null,
     desktopPairing: DesktopPairing? = null,
+    qrScanner: QrScanner? = null,
 ) {
     var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
     var visits by remember { mutableIntStateOf(0) }
@@ -97,12 +101,23 @@ fun App(
                 Destination.Settings -> SettingsScreen(
                     viewModel = viewModel { SettingsViewModel(dependencies.wheel, reminders) },
                     onBack = goHome,
-                    onPair = desktopPairing?.let { { destination = Destination.Pairing } },
+                    onPair = if (desktopPairing != null || dependencies.phoneSync != null) {
+                        { destination = Destination.Pairing }
+                    } else {
+                        null
+                    },
+                    pairingLabel = if (dependencies.phoneSync != null) "Pair a computer" else "Pair a phone",
                 )
 
-                Destination.Pairing -> desktopPairing?.let { pairing ->
-                    DesktopPairingScreen(
-                        viewModel = viewModel { DesktopPairingViewModel(pairing) },
+                Destination.Pairing -> when {
+                    desktopPairing != null -> DesktopPairingScreen(
+                        viewModel = viewModel { DesktopPairingViewModel(desktopPairing) },
+                        onBack = { destination = Destination.Settings },
+                    )
+
+                    dependencies.phoneSync != null -> PhonePairingScreen(
+                        viewModel = viewModel { PhonePairingViewModel(dependencies.phoneSync) },
+                        scanner = qrScanner,
                         onBack = { destination = Destination.Settings },
                     )
                 }
