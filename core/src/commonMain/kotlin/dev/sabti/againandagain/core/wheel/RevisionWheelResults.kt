@@ -2,6 +2,7 @@ package dev.sabti.againandagain.core.wheel
 
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.NewCardProblem
+import kotlin.time.Duration
 
 /** The result of [RevisionWheel.add]. */
 sealed interface AddCardResult {
@@ -43,4 +44,34 @@ sealed interface BringBackCardResult {
 
     /** No card has this id. */
     data object CardNotFound : BringBackCardResult
+}
+
+/** The result of [RevisionWheel.edit]. */
+sealed interface EditCardResult {
+    /** The new texts were saved; the schedule and the reviews are unchanged. */
+    data class Edited(val card: Card) : EditCardResult
+
+    /** Nothing was saved, for every reason in [problems]. */
+    data class Invalid(val problems: List<NewCardProblem>) : EditCardResult
+
+    /** No card has this id. */
+    data object CardNotFound : EditCardResult
+}
+
+/** The result of [RevisionWheel.delete]. */
+sealed interface DeleteCardResult {
+    /** The card and its reviews are gone. */
+    data object Deleted : DeleteCardResult
+
+    /** No card has this id. */
+    data object CardNotFound : DeleteCardResult
+}
+
+/** The result of [RevisionWheel.setJoinDelay]. */
+sealed interface JoinDelayResult {
+    /** The delay was saved and applies to cards created from now on. */
+    data class Saved(val delay: Duration) : JoinDelayResult
+
+    /** The delay is negative or longer than [Scheduler.MAX_JOIN_DELAY], so nothing was saved. */
+    data object OutOfRange : JoinDelayResult
 }

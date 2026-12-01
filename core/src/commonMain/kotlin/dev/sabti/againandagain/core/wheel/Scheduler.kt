@@ -15,12 +15,10 @@ import kotlin.time.Instant
 /**
  * The scheduling rules of the wheel. Every function is pure: it takes the current time and returns a new card.
  *
- * @property joinDelay how long a new card waits before it joins the wheel.
  * @property gaps the review ladder: the gap after each review in a row that the user remembers.
  * @property gapAfterForgetting the gap after a review that the user forgot.
  */
 class Scheduler(
-    val joinDelay: Duration = DEFAULT_JOIN_DELAY,
     val gaps: List<Duration> = DEFAULT_GAPS,
     val gapAfterForgetting: Duration = DEFAULT_GAP_AFTER_FORGETTING,
 ) {
@@ -29,7 +27,7 @@ class Scheduler(
     }
 
     /** Creates a card that joins the wheel after [joinDelay], or explains why [newCard] is not valid. */
-    fun create(newCard: NewCard, id: String, now: Instant): NewCardResult {
+    fun create(newCard: NewCard, id: String, now: Instant, joinDelay: Duration = DEFAULT_JOIN_DELAY): NewCardResult {
         val card = newCard.trimmed()
         val problems = card.problems()
         if (problems.isNotEmpty()) return NewCardResult.Invalid(problems)
@@ -48,6 +46,28 @@ class Scheduler(
             ),
         )
     }
+
+    /**
+     * Replaces the texts of [card] with those of [texts], keeping its schedule and its reviews (D-040),
+     * or explains why [texts] are not valid.
+     */
+    fun edit(card: Card, texts: NewCard): EditResult {
+        val trimmed = texts.trimmed()
+        val problems = trimmed.problems()
+        if (problems.isNotEmpty()) return EditResult.Invalid(problems)
+
+        return EditResult.Edited(
+            card.copy(
+                topic = trimmed.topic,
+                question = trimmed.question,
+                answer = trimmed.answer,
+                source = trimmed.source,
+            ),
+        )
+    }
+
+    /** Returns whether [delay] can be used as the join delay: from no wait at all up to [MAX_JOIN_DELAY]. */
+    fun isValidJoinDelay(delay: Duration): Boolean = delay >= Duration.ZERO && delay <= MAX_JOIN_DELAY
 
     /**
      * Records a review made at [now] and reschedules the card from that moment.
@@ -102,8 +122,11 @@ class Scheduler(
         }
 
     companion object {
-        /** A new card joins the wheel one day after it is saved (D-022). */
+        /** A new card joins the wheel one day after it is saved, unless the settings say otherwise (D-022). */
         val DEFAULT_JOIN_DELAY: Duration = 1.days
+
+        /** The longest join delay the settings accept. */
+        val MAX_JOIN_DELAY: Duration = 30.days
 
         /** The review ladder: 3, 7, 14, 30, then 60 days (D-021). */
         val DEFAULT_GAPS: List<Duration> = listOf(3.days, 7.days, 14.days, 30.days, 60.days)

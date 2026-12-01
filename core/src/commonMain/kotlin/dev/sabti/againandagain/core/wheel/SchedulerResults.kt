@@ -29,3 +29,12 @@ sealed interface BringBackResult {
     /** The card was not learned, so it is returned unchanged. */
     data class AlreadyOnWheel(val card: Card) : BringBackResult
 }
+
+/** The result of [Scheduler.edit]. */
+sealed interface EditResult {
+    /** The card has the new texts; it is not saved yet. */
+    data class Edited(val card: Card) : EditResult
+
+    /** The texts cannot be used, for every reason in [problems]. */
+    data class Invalid(val problems: List<NewCardProblem>) : EditResult
+}

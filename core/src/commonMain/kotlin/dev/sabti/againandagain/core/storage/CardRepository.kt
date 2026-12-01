@@ -34,6 +34,19 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
         }
     }
 
+    /** Deletes the card with this [id] and its reviews. Returns `false` when there was no such card. */
+    suspend fun delete(id: String): Boolean = withContext(dispatcher) {
+        queries.transactionWithResult {
+            queries.takeWriteLock()
+            val exists = queries.selectCard(id).executeAsOneOrNull() != null
+            if (exists) {
+                queries.deleteReviewsOfCard(id)
+                queries.deleteCard(id)
+            }
+            exists
+        }
+    }
+
     /** Returns the card with this [id], or `null` when there is none. */
     suspend fun find(id: String): Card? = withContext(dispatcher) {
         queries.transactionWithResult { read(id) }

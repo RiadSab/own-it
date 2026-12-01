@@ -7,8 +7,10 @@ import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.card.sampleNewCard
 import dev.sabti.againandagain.core.storage.CardRepository
+import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createTestSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -119,6 +121,65 @@ class RevisionWheelTest {
     }
 
     @Test
+    fun newCardsUseTheJoinDelayFromTheSettings() = runWheelTest { wheel ->
+        assertEquals(1.days, wheel.joinDelay())
+
+        assertEquals(JoinDelayResult.Saved(2.hours), wheel.setJoinDelay(2.hours))
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+
+        assertEquals(DAY_ONE + 2.hours, card.joinsWheelAt)
+        assertEquals(2.hours, wheel.joinDelay())
+    }
+
+    @Test
+    fun joinDelayOutOfRangeIsNotSaved() = runWheelTest { wheel ->
+        assertEquals(JoinDelayResult.OutOfRange, wheel.setJoinDelay(31.days))
+        assertEquals(JoinDelayResult.OutOfRange, wheel.setJoinDelay((-1).hours))
+        assertEquals(1.days, wheel.joinDelay())
+    }
+
+    @Test
+    fun editedCardKeepsItsPlaceOnTheWheel() = runWheelTest { wheel ->
+        val card = addAndWaitUntilDue(wheel)
+        wheel.review(card.id, Recall.REMEMBERED)
+        val before = wheel.find(card.id)
+
+        val result = wheel.edit(
+            card.id,
+            sampleNewCard(question = "What does REQUIRES_NEW do to the outer transaction?"),
+        )
+
+        val edited = assertIs<EditCardResult.Edited>(result).card
+        assertEquals("What does REQUIRES_NEW do to the outer transaction?", edited.question)
+        assertEquals(before?.schedule, edited.schedule)
+        assertEquals(before?.reviews, edited.reviews)
+        assertEquals(edited, wheel.find(card.id))
+    }
+
+    @Test
+    fun editWithBlankTextsSavesNothing() = runWheelTest { wheel ->
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+
+        assertEquals(
+            EditCardResult.Invalid(listOf(NewCardProblem.BLANK_QUESTION)),
+            wheel.edit(card.id, sampleNewCard(question = "")),
+        )
+        assertEquals(card, wheel.find(card.id))
+    }
+
+    @Test
+    fun deletedCardLeavesTheWheel() = runWheelTest { wheel ->
+        val card = addAndWaitUntilDue(wheel)
+
+        assertEquals(DeleteCardResult.Deleted, wheel.delete(card.id))
+
+        assertNull(wheel.find(card.id))
+        assertNull(wheel.next())
+        assertEquals(DeleteCardResult.CardNotFound, wheel.delete(card.id))
+        assertEquals(EditCardResult.CardNotFound, wheel.edit(card.id, sampleNewCard()))
+    }
+
+    @Test
     fun invalidCardIsNotSaved() = runWheelTest { wheel ->
         val result = wheel.add(sampleNewCard(answer = " "))
 
@@ -174,7 +235,7 @@ class RevisionWheelTest {
     fun anotherWheelOnTheSameDatabaseSeesTheSameCards() = runWheelTest { wheel ->
         // The desktop app and the MCP server open the same file, each with its own wheel.
         val card = addAndWaitUntilDue(wheel)
-        val other = RevisionWheel(CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler)), clock)
+        val other = newWheel(StandardTestDispatcher(testScheduler))
 
         other.review(card.id, Recall.REMEMBERED)
 
@@ -193,7 +254,7 @@ class RevisionWheelTest {
 
     @Test
     fun defaultIdsAreRandomUuids() = runTest {
-        val wheel = RevisionWheel(CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler)), clock)
+        val wheel = newWheel(StandardTestDispatcher(testScheduler))
 
         val first = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
         val second = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
@@ -205,8 +266,18 @@ class RevisionWheelTest {
     private suspend fun addAndWaitUntilDue(wheel: RevisionWheel) =
         assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card.also { clock.advanceBy(1.days) }
 
+    private fun newWheel(dispatcher: CoroutineDispatcher, newId: (() -> String)? = null): RevisionWheel {
+        val database = WheelDatabase(driver)
+        val cards = CardRepository(database, dispatcher)
+        val settings = SettingRepository(database, dispatcher)
+        return if (newId == null) {
+            RevisionWheel(cards, settings, clock)
+        } else {
+            RevisionWheel(cards, settings, clock, newId = newId)
+        }
+    }
+
     private fun runWheelTest(block: suspend TestScope.(RevisionWheel) -> Unit) = runTest {
-        val repository = CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
-        block(RevisionWheel(repository, clock, newId = { "card-${++lastId}" }))
+        block(newWheel(StandardTestDispatcher(testScheduler), newId = { "card-${++lastId}" }))
     }
 }

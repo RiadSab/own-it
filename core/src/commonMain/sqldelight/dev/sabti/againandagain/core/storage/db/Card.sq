@@ -43,6 +43,9 @@ SELECT * FROM card WHERE id = ?;
 selectAllCards:
 SELECT * FROM card ORDER BY created_at, id;
 
+deleteCard:
+DELETE FROM card WHERE id = ?;
+
 deleteReviewsOfCard:
 DELETE FROM review WHERE card_id = ?;
 

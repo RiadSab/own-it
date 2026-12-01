@@ -6,6 +6,7 @@ import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.DAY_ONE
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.storage.CardRepository
+import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createTestSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.wheel.RevisionWheel
@@ -295,8 +296,14 @@ class AssistantToolsTest {
         utcOffsetHours: Int = 0,
         block: suspend TestScope.(AssistantTools, RevisionWheel) -> Unit,
     ) = runTest {
-        val repository = CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
-        val wheel = RevisionWheel(repository, clock, newId = { "card-${++lastId}" })
+        val database = WheelDatabase(driver)
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val wheel = RevisionWheel(
+            CardRepository(database, dispatcher),
+            SettingRepository(database, dispatcher),
+            clock,
+            newId = { "card-${++lastId}" },
+        )
         block(AssistantTools(wheel, utcOffset = { utcOffsetHours.hours }), wheel)
     }
 }

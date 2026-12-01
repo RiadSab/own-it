@@ -10,7 +10,10 @@ import dev.sabti.againandagain.core.card.sampleNewCard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -20,7 +23,8 @@ class SchedulerTest {
 
     @Test
     fun defaultsMatchTheAgreedRules() {
-        assertEquals(1.days, scheduler.joinDelay)
+        assertEquals(1.days, Scheduler.DEFAULT_JOIN_DELAY)
+        assertEquals(30.days, Scheduler.MAX_JOIN_DELAY)
         assertEquals(listOf(3.days, 7.days, 14.days, 30.days, 60.days), scheduler.gaps)
         assertEquals(1.days, scheduler.gapAfterForgetting)
     }
@@ -42,7 +46,7 @@ class SchedulerTest {
 
     @Test
     fun joinDelayComesFromTheSettings() {
-        val card = Scheduler(joinDelay = 3.days).create(sampleNewCard(), id = "card-1", now = DAY_ONE)
+        val card = scheduler.create(sampleNewCard(), id = "card-1", now = DAY_ONE, joinDelay = 3.days)
 
         assertEquals(DAY_ONE + 3.days, assertIs<NewCardResult.Created>(card).card.joinsWheelAt)
     }
@@ -230,6 +234,37 @@ class SchedulerTest {
     @Test
     fun cardWithoutReviewsHasNothingToCorrect() {
         assertEquals(CorrectionResult.NoReview, scheduler.correctLastReview(newCard(), Recall.FORGOT))
+    }
+
+    @Test
+    fun editReplacesTheTextsAndKeepsTheScheduleAndReviews() {
+        val reviewed = scheduler.review(cardOnStep(2), Recall.REMEMBERED, DAY_ONE + 3.days)
+        val texts =
+            sampleNewCard(topic = " Spring ", question = "What does REQUIRES_NEW suspend?", answer = "The outer one.")
+
+        val edited = assertIs<EditResult.Edited>(scheduler.edit(reviewed, texts)).card
+
+        assertEquals("Spring", edited.topic)
+        assertEquals("What does REQUIRES_NEW suspend?", edited.question)
+        assertEquals("The outer one.", edited.answer)
+        assertEquals(reviewed.schedule, edited.schedule)
+        assertEquals(reviewed.reviews, edited.reviews)
+        assertEquals(reviewed.createdAt, edited.createdAt)
+    }
+
+    @Test
+    fun editWithBlankTextsIsRejected() {
+        val result = scheduler.edit(newCard(), sampleNewCard(topic = "", answer = " "))
+
+        assertEquals(EditResult.Invalid(listOf(NewCardProblem.BLANK_TOPIC, NewCardProblem.BLANK_ANSWER)), result)
+    }
+
+    @Test
+    fun joinDelayMayBeZeroUpToThirtyDays() {
+        assertTrue(scheduler.isValidJoinDelay(Duration.ZERO))
+        assertTrue(scheduler.isValidJoinDelay(30.days))
+        assertFalse(scheduler.isValidJoinDelay(30.days + 1.hours))
+        assertFalse(scheduler.isValidJoinDelay((-1).hours))
     }
 
     private fun newCard(): Card =

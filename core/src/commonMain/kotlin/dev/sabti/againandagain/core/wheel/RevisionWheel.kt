@@ -6,6 +6,7 @@ import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.CardUpdate
+import dev.sabti.againandagain.core.storage.SettingRepository
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -13,19 +14,20 @@ import kotlin.uuid.Uuid
 
 /**
  * The wheel as the apps and the MCP server use it: it applies the [scheduler]'s rules at the current time
- * and stores every change in the [repository].
+ * and stores every change in the [repository], with the shared [settings].
  *
  * @param newId creates the id of a new card; random UUIDs keep ids unique across devices.
  */
 class RevisionWheel(
     private val repository: CardRepository,
+    private val settings: SettingRepository,
     private val clock: Clock,
     private val scheduler: Scheduler = Scheduler(),
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
-    /** Saves a new card, which joins the wheel after the scheduler's delay. */
+    /** Saves a new card, which joins the wheel after the join delay from the settings (D-038). */
     suspend fun add(newCard: NewCard): AddCardResult =
-        when (val result = scheduler.create(newCard, id = newId(), now = now())) {
+        when (val result = scheduler.create(newCard, id = newId(), now = now(), joinDelay = settings.joinDelay())) {
             is NewCardResult.Invalid -> AddCardResult.Invalid(result.problems)
 
             is NewCardResult.Created -> {
@@ -54,6 +56,40 @@ class RevisionWheel(
 
     /** Returns the card with this [id], or `null` when there is none. */
     suspend fun find(id: String): Card? = repository.find(id)
+
+    /** Replaces the texts of a card, keeping its schedule and reviews (D-040). */
+    suspend fun edit(id: String, texts: NewCard): EditCardResult {
+        var problems = emptyList<NewCardProblem>()
+        val update = repository.update(id) { card ->
+            when (val result = scheduler.edit(card, texts)) {
+                is EditResult.Edited -> result.card
+
+                is EditResult.Invalid -> {
+                    problems = result.problems
+                    null
+                }
+            }
+        }
+        return when (update) {
+            is CardUpdate.Saved -> EditCardResult.Edited(update.card)
+            is CardUpdate.Unchanged -> EditCardResult.Invalid(problems)
+            CardUpdate.NotFound -> EditCardResult.CardNotFound
+        }
+    }
+
+    /** Deletes a card and its reviews (D-040). */
+    suspend fun delete(id: String): DeleteCardResult =
+        if (repository.delete(id)) DeleteCardResult.Deleted else DeleteCardResult.CardNotFound
+
+    /** Returns the delay before a new card joins the wheel, shared by every process (D-038). */
+    suspend fun joinDelay(): Duration = settings.joinDelay()
+
+    /** Changes the join delay for cards created from now on. Cards already saved keep their join time. */
+    suspend fun setJoinDelay(delay: Duration): JoinDelayResult {
+        if (!scheduler.isValidJoinDelay(delay)) return JoinDelayResult.OutOfRange
+        settings.saveJoinDelay(delay)
+        return JoinDelayResult.Saved(delay)
+    }
 
     /** Records the answer to a review made now and reschedules the card. */
     suspend fun review(id: String, recall: Recall): ReviewResult {

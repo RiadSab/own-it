@@ -14,7 +14,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -110,6 +112,25 @@ class CardRepositoryTest {
     @Test
     fun updateOfAnUnknownCardIsNotFound() = runRepositoryTest { repository ->
         assertEquals(CardUpdate.NotFound, repository.update("missing") { it })
+    }
+
+    @Test
+    fun deleteRemovesTheCardAndItsReviews() = runRepositoryTest { repository ->
+        repository.save(card("card-1").copy(reviews = listOf(Review(DAY_ONE + 1.days, Recall.REMEMBERED, 0))))
+        repository.save(card("card-2"))
+
+        assertTrue(repository.delete("card-1"))
+
+        assertNull(repository.find("card-1"))
+        assertEquals(listOf("card-2"), repository.all().map { it.id })
+        // Saving a card with the same id again starts without the old reviews.
+        repository.save(card("card-1"))
+        assertEquals(emptyList(), repository.find("card-1")?.reviews)
+    }
+
+    @Test
+    fun deletingAnUnknownCardReportsIt() = runRepositoryTest { repository ->
+        assertFalse(repository.delete("missing"))
     }
 
     private fun runRepositoryTest(block: suspend TestScope.(CardRepository) -> Unit) = runTest {

@@ -28,7 +28,13 @@ class SharedDatabaseFileTest {
             createSqlDriver(file).use { first ->
                 createSqlDriver(file).use { second ->
                     val wheels = listOf(first, second).map { driver ->
-                        RevisionWheel(CardRepository(WheelDatabase(driver), Dispatchers.IO), Clock.System)
+                        WheelDatabase(driver).let { database ->
+                            RevisionWheel(
+                                CardRepository(database, Dispatchers.IO),
+                                SettingRepository(database, Dispatchers.IO),
+                                Clock.System,
+                            )
+                        }
                     }
                     runBlocking {
                         val card = assertIs<AddCardResult.Added>(wheels[0].add(sampleNewCard())).card

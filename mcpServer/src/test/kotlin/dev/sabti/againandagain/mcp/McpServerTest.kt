@@ -3,6 +3,7 @@ package dev.sabti.againandagain.mcp
 import dev.sabti.againandagain.core.assistant.AssistantTools
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.DATABASE_FILE_NAME
+import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.wheel.RevisionWheel
@@ -45,7 +46,12 @@ class McpServerTest {
         val folder = createTempDirectory("again-and-again-mcp")
         try {
             createSqlDriver(folder.resolve(DATABASE_FILE_NAME)).use { driver ->
-                val wheel = RevisionWheel(CardRepository(WheelDatabase(driver), Dispatchers.IO), Clock.System)
+                val database = WheelDatabase(driver)
+                val wheel = RevisionWheel(
+                    CardRepository(database, Dispatchers.IO),
+                    SettingRepository(database, Dispatchers.IO),
+                    Clock.System,
+                )
                 val server = createMcpServer(AssistantTools(wheel, utcOffset = { Duration.ZERO }))
                 val toServer = PipedOutputStream()
                 val fromServer = PipedInputStream()

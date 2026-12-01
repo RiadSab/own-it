@@ -3,6 +3,7 @@ package dev.sabti.againandagain.mcp
 import dev.sabti.againandagain.core.AppInfo
 import dev.sabti.againandagain.core.assistant.AssistantTools
 import dev.sabti.againandagain.core.storage.CardRepository
+import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.storage.defaultDatabaseFile
@@ -31,7 +32,12 @@ fun main() {
     System.err.println("${AppInfo.TECHNICAL_NAME} MCP server ${AppInfo.VERSION}, wheel at $databaseFile")
 
     createSqlDriver(databaseFile).use { driver ->
-        val wheel = RevisionWheel(CardRepository(WheelDatabase(driver), Dispatchers.IO), Clock.System)
+        val database = WheelDatabase(driver)
+        val wheel = RevisionWheel(
+            CardRepository(database, Dispatchers.IO),
+            SettingRepository(database, Dispatchers.IO),
+            Clock.System,
+        )
         val server = createMcpServer(AssistantTools(wheel, utcOffset = ::systemUtcOffset))
         runBlocking {
             server.serve(input = System.`in`.asSource().buffered(), output = mcpOutput.asSink().buffered())

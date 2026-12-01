@@ -1,0 +1,5 @@
+-- Version 1 to 2: settings shared by every process (D-038).
+CREATE TABLE setting (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
