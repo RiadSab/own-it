@@ -22,8 +22,9 @@ class MainActivity : ComponentActivity() {
         // A recreated activity, after a rotation for example, has already handled its intent.
         if (savedInstanceState == null) handleShare(intent)
         val dependencies = PhoneWheel.dependencies(applicationContext)
+        val reminders = PhoneReminders(this)
         setContent {
-            App(dependencies, sharedDrafts = sharedDrafts.receiveAsFlow())
+            App(dependencies, sharedDrafts = sharedDrafts.receiveAsFlow(), reminders = reminders)
         }
     }
 

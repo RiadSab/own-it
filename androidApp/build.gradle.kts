@@ -36,4 +36,5 @@ dependencies {
     implementation(projects.ui)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.work.runtime)
 }
