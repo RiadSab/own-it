@@ -79,6 +79,28 @@ class WheelOrderTest {
     }
 
     @Test
+    fun wheelQueueShowsDueCardsFirstThenTheNextUpcomingOnes() {
+        val dueLastWeek = card(id = "a", nextReviewAt = now - 7.days)
+        val dueNow = card(id = "b", nextReviewAt = now)
+        val tomorrow = card(id = "c", nextReviewAt = now + 1.days)
+        val waiting = card(id = "d", joinsWheelAt = now + 2.hours, nextReviewAt = now + 2.hours)
+        val nextWeek = card(id = "e", nextReviewAt = now + 7.days)
+        val learned = card(id = "f", nextReviewAt = now).copy(schedule = CardSchedule.Learned(now))
+        val cards = listOf(nextWeek, learned, tomorrow, dueNow, waiting, dueLastWeek)
+
+        assertEquals(listOf("a", "b", "d", "c", "e"), cards.wheelQueueAt(now).map { it.id })
+        assertEquals(listOf("a", "b", "d"), cards.wheelQueueAt(now, count = 3).map { it.id })
+    }
+
+    @Test
+    fun wheelQueueHoldsSevenCardsByDefault() {
+        val many = (1..20).map { card(id = "card-$it", nextReviewAt = now + it.hours) }
+
+        assertEquals(WHEEL_QUEUE_SIZE, many.wheelQueueAt(now).size)
+        assertEquals(7, WHEEL_QUEUE_SIZE)
+    }
+
+    @Test
     fun wheelPointsAtNothingWhenNoCardIsDue() {
         assertNull(listOf(card(nextReviewAt = now + 1.days)).nextAt(now))
         assertNull(emptyList<Card>().nextAt(now))
