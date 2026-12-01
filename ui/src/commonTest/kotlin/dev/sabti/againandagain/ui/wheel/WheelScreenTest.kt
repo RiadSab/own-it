@@ -42,7 +42,7 @@ class WheelScreenTest {
 
         onNodeWithText("Show answer").performClick()
 
-        assertEquals(listOf<WheelUiEvent>(WheelUiEvent.ShowAnswer), events)
+        assertEquals(listOf<WheelUiEvent>(WheelUiEvent.ShowAnswer(review.cardId, WheelMode.REVIEW)), events)
     }
 
     @Test
@@ -57,7 +57,10 @@ class WheelScreenTest {
         onNodeWithText("Forgot").performClick()
 
         assertEquals(
-            listOf<WheelUiEvent>(WheelUiEvent.Answer(remembered = true), WheelUiEvent.Answer(remembered = false)),
+            listOf<WheelUiEvent>(
+                WheelUiEvent.Answer(remembered = true, cardId = review.cardId),
+                WheelUiEvent.Answer(remembered = false, cardId = review.cardId),
+            ),
             events,
         )
     }

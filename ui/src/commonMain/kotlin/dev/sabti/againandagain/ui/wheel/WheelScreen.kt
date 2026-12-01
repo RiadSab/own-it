@@ -64,11 +64,14 @@ fun WheelScreen(
                 onSettings = onSettings,
             )
             WheelModeControls(uiState = uiState, onUiEvent = onUiEvent)
+            val motion = if (uiState.mode == WheelMode.BROWSE) rememberWheelMotionState(uiState, onUiEvent) else null
             val wheel: @Composable (Modifier) -> Unit = { wheelModifier ->
                 Column(modifier = wheelModifier) {
                     HalfWheel(
                         slots = uiState.slots,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
+                        motion = motion,
+                        browseIndex = uiState.browseIndex,
                         onSelectSlot = if (uiState.mode == WheelMode.BROWSE) {
                             { onUiEvent(WheelUiEvent.BrowseTo(uiState.browseIndex + it.position)) }
                         } else {

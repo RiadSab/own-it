@@ -29,13 +29,14 @@ enum class WheelMode { REVIEW, BROWSE }
 data class BrowsedCard(val card: ReviewCard, val savedDate: String, val status: String)
 
 /** A navigation request, separate from the selection reported during a drag or fling. */
-data class BrowseScrollRequest(val index: Int = 0, val sequence: Long = 0)
+data class BrowseScrollRequest(val index: Int = 0, val sequence: Long = 0, val animated: Boolean = true)
 
 /**
  * One card on the half-wheel (D-037).
  *
  * @property key stays the same while the card moves along the wheel, so its move can be animated.
- * @property position the slot: 0 under the pointer, 1 to 6 below it, -1 to -6 above it for the cards just reviewed.
+ * @property position the slot relative to the pointer: 0 selected, positive below, negative above. In Review,
+ * negative slots are cards just reviewed; in Browse, they are newer saved cards.
  * @property label a short note such as "due now", "tomorrow" or "remembered".
  */
 data class WheelSlot(
@@ -49,7 +50,7 @@ data class WheelSlot(
 
 /** What a slot on the half-wheel holds. */
 enum class SlotKind {
-    /** The due card under the pointer. */
+    /** The selected card under the pointer. */
     CURRENT,
 
     /** A card due now, waiting for its turn. */

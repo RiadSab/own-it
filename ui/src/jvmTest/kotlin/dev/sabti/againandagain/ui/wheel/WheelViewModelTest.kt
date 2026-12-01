@@ -79,7 +79,7 @@ class WheelViewModelTest {
         testWheel.advanceBy(1.days)
         val viewModel = loadedViewModel()
 
-        viewModel.onUiEvent(WheelUiEvent.ShowAnswer)
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer())
         viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true))
         advanceUntilIdle()
 
@@ -147,7 +147,7 @@ class WheelViewModelTest {
         testWheel.advanceBy(1.days)
         val viewModel = loadedViewModel()
 
-        viewModel.onUiEvent(WheelUiEvent.ShowAnswer)
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer())
         refreshSignals.emit(Unit)
         advanceUntilIdle()
 
@@ -231,7 +231,7 @@ class WheelViewModelTest {
         val viewModel = loadedViewModel()
         viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
         viewModel.onUiEvent(WheelUiEvent.BrowseScrolled(1))
-        viewModel.onUiEvent(WheelUiEvent.ShowAnswer)
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer())
         assertEquals("learned", viewModel.uiState.value.browsedCard?.status)
         assertTrue(viewModel.uiState.value.browsedCard?.card?.isAnswerShown == true)
         viewModel.onUiEvent(WheelUiEvent.Answer(remembered = false))
@@ -252,7 +252,7 @@ class WheelViewModelTest {
         val viewModel = loadedViewModel()
         viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
         viewModel.onUiEvent(WheelUiEvent.BrowseTo(1))
-        viewModel.onUiEvent(WheelUiEvent.ShowAnswer)
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer())
         testWheel.advanceBy(1.days)
         testWheel.add("Arrived from sync")
         refreshSignals.emit(Unit)
@@ -299,6 +299,28 @@ class WheelViewModelTest {
         advanceUntilIdle()
         assertEquals(id, viewModel.uiState.value.browsedCard?.card?.cardId)
         assertEquals(0, viewModel.uiState.value.browseIndex)
+    }
+
+    @Test
+    fun actionsFromAnOutgoingCardCannotRevealOrGradeTheNextCard() = runTest(dispatcher) {
+        val first = testWheel.add("First due")
+        val second = testWheel.add("Second due")
+        testWheel.advanceBy(1.days)
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer(first, WheelMode.REVIEW))
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = first))
+        advanceUntilIdle()
+        assertEquals(second, viewModel.uiState.value.review?.cardId)
+
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer(first, WheelMode.REVIEW))
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = first))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.review?.isAnswerShown ?: true)
+        assertEquals(0, testWheel.wheel.find(second)?.reviews?.size)
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer(first, WheelMode.REVIEW))
+        assertFalse(viewModel.uiState.value.browsedCard?.card?.isAnswerShown ?: true)
     }
 
     private fun TestScope.loadedViewModel(): WheelViewModel {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -21,14 +22,18 @@ import kotlin.math.roundToInt
 @Composable
 fun WheelModeControls(uiState: WheelUiState, onUiEvent: (WheelUiEvent) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier = modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(
+        FilterChip(
+            selected = uiState.mode == WheelMode.REVIEW,
             onClick = { onUiEvent(WheelUiEvent.ChangeMode(WheelMode.REVIEW)) },
-            enabled = uiState.mode != WheelMode.REVIEW,
-        ) { Text("Review") }
-        TextButton(
+            enabled = !uiState.isLoading,
+            label = { Text("Review") },
+        )
+        FilterChip(
+            selected = uiState.mode == WheelMode.BROWSE,
             onClick = { onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE)) },
-            enabled = uiState.mode != WheelMode.BROWSE,
-        ) { Text("Browse") }
+            enabled = !uiState.isLoading,
+            label = { Text("Browse") },
+        )
     }
 }
 
@@ -37,6 +42,7 @@ fun WheelModeControls(uiState: WheelUiState, onUiEvent: (WheelUiEvent) -> Unit, 
 fun WheelBrowseControls(uiState: WheelUiState, onUiEvent: (WheelUiEvent) -> Unit, modifier: Modifier = Modifier) {
     val count = uiState.cardCount
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Text(text = "Drag or scroll · newest to oldest", style = MaterialTheme.typography.bodySmall)
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(
                 onClick = { onUiEvent(WheelUiEvent.BrowseTo(uiState.browseIndex - 1)) },
@@ -54,7 +60,7 @@ fun WheelBrowseControls(uiState: WheelUiState, onUiEvent: (WheelUiEvent) -> Unit
         }
         Slider(
             value = uiState.browseIndex.toFloat(),
-            onValueChange = { onUiEvent(WheelUiEvent.BrowseTo(it.roundToInt())) },
+            onValueChange = { onUiEvent(WheelUiEvent.BrowseTo(it.roundToInt(), animated = false)) },
             valueRange = 0f..(count - 1).coerceAtLeast(1).toFloat(),
             enabled = count > 1,
             modifier = Modifier.semantics { contentDescription = "Saved cards, newest to oldest" },

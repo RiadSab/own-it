@@ -4,6 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,15 +18,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -36,10 +44,31 @@ import kotlin.math.roundToInt
  * glides to its new slot when the wheel turns.
  */
 @Composable
-fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier, onSelectSlot: ((WheelSlot) -> Unit)? = null) {
+internal fun HalfWheel(
+    slots: List<WheelSlot>,
+    modifier: Modifier = Modifier,
+    onSelectSlot: ((WheelSlot) -> Unit)? = null,
+    motion: WheelMotionState? = null,
+    browseIndex: Int = 0,
+) {
     val outline = MaterialTheme.colorScheme.outlineVariant
     val pointer = MaterialTheme.colorScheme.primary
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    val fling = rememberWheelFlingBehavior()
+    val movement = if (motion == null) {
+        Modifier
+    } else {
+        Modifier
+            .scrollable(state = motion.scrollableState, orientation = Orientation.Vertical, flingBehavior = fling)
+            // scrollable deliberately excludes mouse dragging. draggable shares its same mutation lock.
+            .draggable(
+                state = motion,
+                orientation = Orientation.Vertical,
+                startDragImmediately = motion.scrollableState.isScrollInProgress,
+                onDragStopped = { velocity -> motion.fling(velocity, fling) },
+            )
+            .semantics { contentDescription = "Saved card wheel. Drag or scroll to browse." }
+    }
+    BoxWithConstraints(modifier = modifier.fillMaxSize().clipToBounds().then(movement).testTag("wheel")) {
         // Thirteen slot heights fill the height, and the wheel leaves room on its right for a chip and the pointer.
         val spacing = minOf(
             MAX_SPACING.value,
@@ -49,6 +78,8 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier, onSelectSlo
         // The chips grow into the free width on the right of the wheel, so that topics are cut as little as possible.
         val chipWidth = (2 * (maxWidth.value - wheelRadius(spacing.value) - POINTER_ROOM.value))
             .coerceIn(MIN_CHIP_WIDTH.value, MAX_CHIP_WIDTH.value)
+        val density = LocalDensity.current
+        SideEffect { motion?.spacingPx = with(density) { spacing.toPx() } }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val centerY = size.height / 2f
             val radiusPx = wheelRadius(spacing.toPx())
@@ -67,8 +98,11 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier, onSelectSlo
             key(slot.key) {
                 // A card that just appeared starts one slot further on, so it slides in from the left.
                 val position = remember { Animatable(slot.position + 1f) }
-                LaunchedEffect(slot.position) {
-                    position.animateTo(slot.position.toFloat(), tween(durationMillis = TURN_MILLIS))
+                LaunchedEffect(slot.position, motion) {
+                    if (motion == null) position.animateTo(slot.position.toFloat(), tween(durationMillis = TURN_MILLIS))
+                }
+                val displayedPosition = {
+                    if (motion == null) position.value else slot.position + browseIndex - motion.position
                 }
                 WheelChip(
                     slot = slot,
@@ -77,9 +111,9 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier, onSelectSlo
                     onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
                         .centeredAt { centerY ->
-                            slotCenter(position.value, spacing.toPx(), centerY)
+                            slotCenter(displayedPosition(), spacing.toPx(), centerY)
                         }
-                        .graphicsLayer { alpha = slotAlpha(position.value) },
+                        .graphicsLayer { alpha = slotAlpha(displayedPosition()) },
                 )
             }
         }

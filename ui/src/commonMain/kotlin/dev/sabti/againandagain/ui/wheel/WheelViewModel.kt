@@ -50,7 +50,13 @@ class WheelViewModel(
     /** Handles what the user does on the screen. */
     fun onUiEvent(event: WheelUiEvent) {
         when (event) {
-            WheelUiEvent.ShowAnswer -> _uiState.update { state ->
+            is WheelUiEvent.ShowAnswer -> _uiState.update { state ->
+                val selected = if (state.mode == WheelMode.BROWSE) state.browsedCard?.card else state.review
+                if ((event.cardId != null && event.cardId != selected?.cardId) ||
+                    (event.mode != null && event.mode != state.mode)
+                ) {
+                    return@update state
+                }
                 if (state.mode == WheelMode.BROWSE) {
                     state.copy(
                         browsedCard = state.browsedCard?.let {
@@ -67,12 +73,17 @@ class WheelViewModel(
                 val state = _uiState.value
                 if (state.mode != WheelMode.REVIEW) return
                 val review = state.review ?: return
+                if (event.cardId != null && event.cardId != review.cardId) return
                 viewModelScope.launch { answer(review, event.remembered) }
             }
 
             is WheelUiEvent.ChangeMode -> publish(mode = event.mode)
 
-            is WheelUiEvent.BrowseTo -> publish(browseIndex = event.index, requestScroll = true)
+            is WheelUiEvent.BrowseTo -> publish(
+                browseIndex = event.index,
+                requestScroll = true,
+                animated = event.animated,
+            )
 
             is WheelUiEvent.BrowseScrolled -> {
                 if (_uiState.value.mode == WheelMode.BROWSE) publish(browseIndex = event.index)
@@ -106,6 +117,7 @@ class WheelViewModel(
         mode: WheelMode? = null,
         requestScroll: Boolean = false,
         preserveSelection: Boolean = false,
+        animated: Boolean = true,
     ) {
         val now = wheel.currentTime()
         val offset = utcOffset()
@@ -161,7 +173,12 @@ class WheelViewModel(
             val selectionMoved = index != state.browseIndex || selected?.id != state.browsedCard?.card?.cardId
             val needsScroll = requestScroll || (preserveSelection && selectionMoved)
             val scrollRequest = if (needsScroll) {
-                BrowseScrollRequest(index, state.browseScrollRequest.sequence + 1)
+                BrowseScrollRequest(
+                    index,
+                    state.browseScrollRequest.sequence + 1,
+                    animated =
+                    animated && !preserveSelection,
+                )
             } else {
                 state.browseScrollRequest
             }
