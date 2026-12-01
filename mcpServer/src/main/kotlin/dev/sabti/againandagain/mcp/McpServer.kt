@@ -22,6 +22,7 @@ fun createMcpServer(tools: AssistantTools): Server {
     val server = Server(
         Implementation(name = AppInfo.TECHNICAL_NAME, version = AppInfo.VERSION),
         ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
+        instructions = tools.instructions,
     )
     tools.tools.forEach { tool ->
         server.addTool(

@@ -1,6 +1,6 @@
 package dev.sabti.againandagain.core.assistant
 
-// What each tool is for and when to call it. The assistant reads these to decide when to call a tool,
+// How the assistant should use the wheel, and what each tool is for and when to call it. The assistant reads these to decide when to call a tool,
 // so they are written as instructions to the assistant.
 
 internal const val REMEMBER_DESCRIPTION =
@@ -41,3 +41,15 @@ internal const val RECORD_ANSWER_DESCRIPTION =
         "If the user disagrees with your grade, call it again for the same card with correction=true " +
         "and the other value: this replaces the last review instead of adding one. " +
         "Tell the user the next review date from the result."
+
+internal const val SERVER_INSTRUCTIONS =
+    "again&again is the user's revision wheel for technical knowledge. Use its tools in every conversation:\n" +
+        "1. Before you answer a technical question (programming, frameworks, tools, databases, systems), " +
+        "call asked_before with 3 to 8 keywords and synonyms for it.\n" +
+        "2. If a returned card covers the question, even in other words, do not answer yet: " +
+        "tell the user they asked this before and when, ask them to answer first, " +
+        "compare their answer with the saved one, then call record_answer.\n" +
+        "3. Otherwise answer the question, then call remember once with its key point " +
+        "as one short question and a short answer.\n" +
+        "4. When the user wants to revise or be quizzed, call due_today and ask the questions one at a time.\n" +
+        "5. If the user disagrees with a grade, call record_answer again with correction=true."

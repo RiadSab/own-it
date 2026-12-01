@@ -30,6 +30,14 @@ import kotlin.time.Instant
  * @param utcOffset the current offset of the user's time zone from UTC, read at each call.
  */
 class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: () -> Duration) {
+    /**
+     * How the assistant should use the wheel, sent once when the assistant app connects.
+     *
+     * Assistant apps may load tool descriptions only when a tool is about to be used, so the flow that decides
+     * when to call a tool must reach the model through these instructions.
+     */
+    val instructions: String = SERVER_INSTRUCTIONS
+
     /** The tools as MCP lists them. */
     val tools: List<AssistantTool> = listOf(
         AssistantTool(

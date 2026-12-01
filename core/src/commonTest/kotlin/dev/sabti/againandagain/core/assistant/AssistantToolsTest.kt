@@ -55,6 +55,12 @@ class AssistantToolsTest {
     }
 
     @Test
+    fun instructionsNameEveryTool() = runToolsTest { tools, _ ->
+        tools.tools.forEach { tool -> assertContains(tools.instructions, tool.name) }
+        assertContains(tools.instructions, "Before you answer a technical question")
+    }
+
+    @Test
     fun rememberSavesACardFromTheChat() = runToolsTest { tools, wheel ->
         val reply = tools.call("remember", rememberArguments())
 

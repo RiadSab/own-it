@@ -75,6 +75,8 @@ class McpServerTest {
                             "again-and-again",
                             initialize["serverInfo"]?.jsonObject?.get("name")?.jsonPrimitive?.content,
                         )
+                        val instructions = initialize["instructions"]?.jsonPrimitive?.content.orEmpty()
+                        assertTrue("call asked_before" in instructions, instructions)
                         client.notify("notifications/initialized")
 
                         val tools = client.request("tools/list").getValue("tools").jsonArray.map {
