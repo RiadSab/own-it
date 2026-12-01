@@ -1,0 +1,75 @@
+package dev.sabti.againandagain.core.sync
+
+import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.card.CardDeletion
+import dev.sabti.againandagain.core.card.CardSchedule
+import dev.sabti.againandagain.core.card.CardSource
+import dev.sabti.againandagain.core.card.DAY_ONE
+import dev.sabti.againandagain.core.card.Recall
+import dev.sabti.againandagain.core.card.Review
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.days
+
+class SyncJsonTest {
+    @Test
+    fun requestAndReplyRoundTripEveryDomainField() {
+        val active = Card(
+            "a", "SQL \"indexes\"", "Why?\nHow?", "Café & 日本語", CardSource.Link("https://example.org"),
+            DAY_ONE, DAY_ONE + 1.days, CardSchedule.Active(DAY_ONE + 4.days, 1),
+            listOf(Review(DAY_ONE + 1.days, Recall.REMEMBERED, 0)), DAY_ONE + 2.days, DAY_ONE + 1.days,
+        )
+        val learned = active.copy(
+            id = "b",
+            source = CardSource.Chat,
+            schedule = CardSchedule.Learned(DAY_ONE + 100.days),
+        )
+        val changes = CardChanges(listOf(active, learned), listOf(CardDeletion("c", DAY_ONE)))
+        val request = SyncRequest("database", 42, changes)
+        val reply = SyncReply("database", 43, changes)
+        assertEquals(
+            request,
+            assertIs<SyncDecode.Valid<SyncRequest>>(SyncJson.decodeRequest(SyncJson.encodeRequest(request))).value,
+        )
+        assertEquals(
+            reply,
+            assertIs<SyncDecode.Valid<SyncReply>>(SyncJson.decodeReply(SyncJson.encodeReply(reply))).value,
+        )
+    }
+
+    @Test
+    fun rejectsMalformedMessagesAndUnsupportedVersions() {
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("not json"))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("{}"))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("{\"databaseId\":\"d\",\"cursor\":-1}"))
+        assertEquals(
+            SyncDecode.UnsupportedVersion,
+            SyncJson.decodeRequest("{\"version\":2,\"databaseId\":\"d\",\"cursor\":0}"),
+        )
+    }
+
+    @Test
+    fun invalidCardsRejectTheWholeBatch() {
+        val invalid = Card(
+            "a",
+            "SQL",
+            "Why?",
+            "Answer",
+            CardSource.Chat,
+            DAY_ONE,
+            DAY_ONE,
+            CardSchedule.Active(DAY_ONE, -1),
+        )
+        val request = SyncRequest("database", changes = CardChanges(listOf(invalid)))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest(SyncJson.encodeRequest(request)))
+    }
+
+    @Test
+    fun settingsNeverAppearOnTheWire() {
+        val json = SyncJson.encodeRequest(SyncRequest("database"))
+        assertEquals(false, json.contains("setting"))
+        assertEquals(false, json.contains("reminder"))
+        assertIs<SyncDecode.Valid<SyncRequest>>(SyncJson.decodeRequest(json.dropLast(1) + ",\"futureField\":true}"))
+    }
+}

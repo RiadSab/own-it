@@ -1,8 +1,15 @@
 package dev.sabti.againandagain.core.storage
 
 import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.card.CardDeletion
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import dev.sabti.againandagain.core.sync.CardChanges
+import dev.sabti.againandagain.core.sync.ChangeBatch
+import dev.sabti.againandagain.core.sync.mergeCardChanges
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
@@ -14,6 +21,10 @@ import kotlin.time.Instant
 class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineDispatcher) {
     private val queries = database.cardQueries
     private val syncQueries = database.syncQueries
+    private val _changes = MutableStateFlow(0L)
+
+    /** Emits a new value after a change made through this repository, including a received sync change. */
+    val changes: StateFlow<Long> = _changes.asStateFlow()
 
     /** Inserts [card], or replaces the stored card with the same id, together with its whole review history. */
     suspend fun save(card: Card) {
@@ -22,6 +33,7 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
                 queries.takeWriteLock()
                 if (syncQueries.selectDeletion(card.id).executeAsOneOrNull() == null) write(card)
             }
+            signalChanges()
         }
     }
 
@@ -36,7 +48,7 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
             val changed = change(card) ?: return@transactionWithResult CardUpdate.Unchanged(card)
             write(changed)
             CardUpdate.Saved(changed)
-        }
+        }.also { signalChanges() }
     }
 
     /** Deletes the card and its reviews, leaving a permanent mark at [deletedAt] for sync (D-049). */
@@ -51,7 +63,7 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
                 syncQueries.recordChange(id)
             }
             exists
-        }
+        }.also { signalChanges() }
     }
 
     /** Returns the card with this [id], or `null` when there is none. */
@@ -65,6 +77,43 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
             val reviewsByCard = queries.selectAllReviews().executeAsList().groupBy { it.card_id }
             queries.selectAllCards().executeAsList().map { row -> row.toCard(reviewsByCard[row.id].orEmpty()) }
         }
+    }
+
+    /** Reads all changes after [sequence], with a cursor captured in the same transaction (D-054). */
+    suspend fun changesSince(sequence: Long = 0): ChangeBatch = withContext(dispatcher) {
+        queries.transactionWithResult { readBatch(sequence) }
+    }
+
+    /** Merges and stores a whole batch under the write lock, then reads the reply without an intervening writer. */
+    suspend fun exchange(incoming: CardChanges, since: Long = 0): ChangeBatch = withContext(dispatcher) {
+        queries.transactionWithResult {
+            queries.takeWriteLock()
+            val ids = (incoming.cards.map { it.id } + incoming.deletions.map { it.id }).toSet()
+            val existing = CardChanges(ids.mapNotNull(::read), ids.mapNotNull(::readDeletion))
+            val merged = mergeCardChanges(existing, incoming)
+            merged.cards.filter { it != existing.cards.find { old -> old.id == it.id } }.forEach(::write)
+            merged.deletions.filter { it != existing.deletions.find { old -> old.id == it.id } }.forEach { mark ->
+                queries.deleteReviewsOfCard(mark.id)
+                queries.deleteCard(mark.id)
+                syncQueries.saveDeletion(mark.id, mark.deletedAt.toEpochMilliseconds())
+                syncQueries.recordChange(mark.id)
+            }
+            readBatch(since)
+        }.also { signalChanges() }
+    }
+
+    private fun readDeletion(id: String): CardDeletion? = syncQueries.selectDeletion(id).executeAsOneOrNull()
+        ?.let { CardDeletion(it.id, Instant.fromEpochMilliseconds(it.deleted_at)) }
+
+    private fun readBatch(sequence: Long): ChangeBatch {
+        val ids = syncQueries.changesAfter(sequence).executeAsList()
+        return ChangeBatch(
+            syncQueries.lastSequence().executeAsOne(),
+            CardChanges(
+                ids.mapNotNull(::read),
+                ids.mapNotNull(::readDeletion),
+            ),
+        )
     }
 
     private fun read(id: String): Card? =
@@ -82,5 +131,9 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
             )
         }
         syncQueries.recordChange(card.id)
+    }
+
+    private fun signalChanges() {
+        _changes.value = syncQueries.lastSequence().executeAsOne()
     }
 }
