@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.ui.wheel
 
+import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.ui.TestWheel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -191,6 +192,113 @@ class WheelViewModelTest {
         assertFalse(state.isLoading)
         assertNull(state.nextReviewLabel)
         assertEquals(0, state.cardCount)
+    }
+
+    @Test
+    fun browsingReachesTheOldestCardBeyondTheVisibleSlots() = runTest(dispatcher) {
+        val ids = (1..40).map {
+            val id = testWheel.add("Card $it")
+            testWheel.advanceBy(1.days)
+            id
+        }
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
+        assertEquals(ids.last(), viewModel.uiState.value.browsedCard?.card?.cardId)
+
+        viewModel.onUiEvent(WheelUiEvent.BrowseTo(39))
+
+        val state = viewModel.uiState.value
+        assertEquals(ids.first(), state.browsedCard?.card?.cardId)
+        assertEquals(39, state.browseIndex)
+        assertEquals("2026-12-01", state.browsedCard?.savedDate)
+        assertEquals(ids.first(), state.slots.single { it.position == 0 }.cardId)
+        assertTrue(state.slots.size <= 15)
+        viewModel.onUiEvent(WheelUiEvent.BrowseTo(1000))
+        assertEquals(39, viewModel.uiState.value.browseIndex)
+        viewModel.onUiEvent(WheelUiEvent.BrowseTo(-10))
+        assertEquals(0, viewModel.uiState.value.browseIndex)
+    }
+
+    @Test
+    fun browsingLearnedCardsNeverRecordsAReviewOrChangesASchedule() = runTest(dispatcher) {
+        val learned = testWheel.add("Learned SQL")
+        repeat(6) {
+            testWheel.advanceBy(1.days)
+            testWheel.wheel.review(learned, Recall.REMEMBERED)
+        }
+        testWheel.add("New Kotlin")
+        val before = testWheel.wheel.cards()
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
+        viewModel.onUiEvent(WheelUiEvent.BrowseScrolled(1))
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer)
+        assertEquals("learned", viewModel.uiState.value.browsedCard?.status)
+        assertTrue(viewModel.uiState.value.browsedCard?.card?.isAnswerShown == true)
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = false))
+        advanceUntilIdle()
+
+        assertEquals(before, testWheel.wheel.cards())
+        viewModel.onUiEvent(WheelUiEvent.BrowseTo(0))
+        assertFalse(viewModel.uiState.value.browsedCard?.card?.isAnswerShown ?: true)
+    }
+
+    @Test
+    fun browsingPreservesTheSelectedCardAcrossInsertionsAndHandlesItsDeletion() = runTest(dispatcher) {
+        val oldest = testWheel.add("Oldest")
+        testWheel.advanceBy(1.days)
+        val selected = testWheel.add("Selected")
+        testWheel.advanceBy(1.days)
+        testWheel.add("Newest")
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
+        viewModel.onUiEvent(WheelUiEvent.BrowseTo(1))
+        viewModel.onUiEvent(WheelUiEvent.ShowAnswer)
+        testWheel.advanceBy(1.days)
+        testWheel.add("Arrived from sync")
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(selected, viewModel.uiState.value.browsedCard?.card?.cardId)
+        assertEquals(2, viewModel.uiState.value.browseIndex)
+        assertEquals(2, viewModel.uiState.value.browseScrollRequest.index)
+        assertTrue(viewModel.uiState.value.browsedCard?.card?.isAnswerShown == true)
+        testWheel.wheel.delete(selected)
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(oldest, viewModel.uiState.value.browsedCard?.card?.cardId)
+        assertFalse(viewModel.uiState.value.browsedCard?.card?.isAnswerShown ?: true)
+    }
+
+    @Test
+    fun switchingToBrowseCancelsAQueuedReviewAndReturningKeepsTheDueOrder() = runTest(dispatcher) {
+        val first = testWheel.add("First due")
+        testWheel.advanceBy(1.days)
+        testWheel.add("New card")
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true))
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
+        advanceUntilIdle()
+        assertEquals(0, testWheel.wheel.find(first)?.reviews?.size)
+
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.REVIEW))
+
+        assertEquals(first, viewModel.uiState.value.review?.cardId)
+        assertEquals(first, viewModel.uiState.value.slots.single { it.position == 0 }.cardId)
+    }
+
+    @Test
+    fun anEmptyCollectionCanBeBrowsedAndRefilled() = runTest(dispatcher) {
+        val viewModel = loadedViewModel()
+        viewModel.onUiEvent(WheelUiEvent.ChangeMode(WheelMode.BROWSE))
+        viewModel.onUiEvent(WheelUiEvent.BrowseTo(5))
+        assertNull(viewModel.uiState.value.browsedCard)
+        assertEquals(emptyList(), viewModel.uiState.value.slots)
+        val id = testWheel.add("First saved card")
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+        assertEquals(id, viewModel.uiState.value.browsedCard?.card?.cardId)
+        assertEquals(0, viewModel.uiState.value.browseIndex)
     }
 
     private fun TestScope.loadedViewModel(): WheelViewModel {

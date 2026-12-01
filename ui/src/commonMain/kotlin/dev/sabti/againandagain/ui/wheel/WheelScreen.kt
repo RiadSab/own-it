@@ -63,6 +63,23 @@ fun WheelScreen(
                 onAllCards = onAllCards,
                 onSettings = onSettings,
             )
+            WheelModeControls(uiState = uiState, onUiEvent = onUiEvent)
+            val wheel: @Composable (Modifier) -> Unit = { wheelModifier ->
+                Column(modifier = wheelModifier) {
+                    HalfWheel(
+                        slots = uiState.slots,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        onSelectSlot = if (uiState.mode == WheelMode.BROWSE) {
+                            { onUiEvent(WheelUiEvent.BrowseTo(uiState.browseIndex + it.position)) }
+                        } else {
+                            null
+                        },
+                    )
+                    if (uiState.mode == WheelMode.BROWSE) {
+                        WheelBrowseControls(uiState = uiState, onUiEvent = onUiEvent)
+                    }
+                }
+            }
             val panel: @Composable (Modifier) -> Unit = { panelModifier ->
                 Box(modifier = panelModifier, contentAlignment = Alignment.Center) {
                     if (!uiState.isLoading) {
@@ -71,18 +88,20 @@ fun WheelScreen(
                             nextReviewLabel = uiState.nextReviewLabel,
                             onUiEvent = onUiEvent,
                             onAddCard = onAddCard,
+                            isBrowsing = uiState.mode == WheelMode.BROWSE,
+                            browsedCard = uiState.browsedCard,
                         )
                     }
                 }
             }
             if (isNarrow) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    HalfWheel(slots = uiState.slots, modifier = Modifier.weight(0.55f).fillMaxWidth())
+                    wheel(Modifier.weight(0.55f).fillMaxWidth())
                     panel(Modifier.weight(0.45f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
                 }
             } else {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    HalfWheel(slots = uiState.slots, modifier = Modifier.weight(0.45f))
+                    wheel(Modifier.weight(0.45f))
                     panel(Modifier.weight(0.55f).fillMaxSize().padding(24.dp))
                 }
             }

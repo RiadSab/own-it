@@ -129,6 +129,49 @@ class WheelScreenTest {
         ).assertIsDisplayed()
     }
 
+    @Test
+    fun browsingShowsTheSavedCardAndAnswerWithoutGradingControls() = runComposeUiTest {
+        setContent {
+            screen(
+                WheelUiState(
+                    isLoading = false,
+                    mode = WheelMode.BROWSE,
+                    cardCount = 40,
+                    browseIndex = 39,
+                    browsedCard = BrowsedCard(review.copy(isAnswerShown = true), "2026-06-01", "learned"),
+                ),
+                mutableListOf(),
+            )
+        }
+
+        onNodeWithTag("question").assertIsDisplayed()
+        onNodeWithTag("answer").assertIsDisplayed()
+        onNodeWithText("Saved 2026-06-01 · learned").assertIsDisplayed()
+        onNodeWithText("40 of 40").assertIsDisplayed()
+        onNodeWithText("Remembered").assertDoesNotExist()
+        onNodeWithText("Forgot").assertDoesNotExist()
+    }
+
+    @Test
+    fun browsingNavigationSelectsSavedCards() = runComposeUiTest {
+        val events = mutableListOf<WheelUiEvent>()
+        setContent {
+            screen(
+                WheelUiState(isLoading = false, mode = WheelMode.BROWSE, cardCount = 40, browseIndex = 20),
+                events,
+            )
+        }
+
+        onNodeWithText("Newer").performClick()
+        onNodeWithText("Older").performClick()
+        onNodeWithText("Review").performClick()
+
+        assertEquals(
+            listOf(WheelUiEvent.BrowseTo(19), WheelUiEvent.BrowseTo(21), WheelUiEvent.ChangeMode(WheelMode.REVIEW)),
+            events,
+        )
+    }
+
     @Composable
     private fun screen(uiState: WheelUiState, events: MutableList<WheelUiEvent>) {
         WheelScreen(uiState = uiState, onUiEvent = { events += it }, onAddCard = {}, onAllCards = {}, onSettings = {})

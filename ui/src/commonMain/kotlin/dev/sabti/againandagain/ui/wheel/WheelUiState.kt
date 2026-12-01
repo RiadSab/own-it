@@ -16,7 +16,20 @@ data class WheelUiState(
     val review: ReviewCard? = null,
     val nextReviewLabel: String? = null,
     val cardCount: Int = 0,
+    val mode: WheelMode = WheelMode.REVIEW,
+    val browseIndex: Int = 0,
+    val browsedCard: BrowsedCard? = null,
+    val browseScrollRequest: BrowseScrollRequest = BrowseScrollRequest(),
 )
+
+/** Reviewing keeps the due order; browsing follows saved dates without changing schedules. */
+enum class WheelMode { REVIEW, BROWSE }
+
+/** The saved card selected while browsing. */
+data class BrowsedCard(val card: ReviewCard, val savedDate: String, val status: String)
+
+/** A navigation request, separate from the selection reported during a drag or fling. */
+data class BrowseScrollRequest(val index: Int = 0, val sequence: Long = 0)
 
 /**
  * One card on the half-wheel (D-037).
@@ -50,6 +63,9 @@ enum class SlotKind {
 
     /** A card reviewed in this sitting and forgotten. */
     FORGOT,
+
+    /** A saved card being browsed, with no review action attached. */
+    SAVED,
 }
 
 /**

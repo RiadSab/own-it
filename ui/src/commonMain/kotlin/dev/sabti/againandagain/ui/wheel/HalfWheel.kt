@@ -3,6 +3,7 @@ package dev.sabti.againandagain.ui.wheel
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,7 +36,7 @@ import kotlin.math.roundToInt
  * glides to its new slot when the wheel turns.
  */
 @Composable
-fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier) {
+fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier, onSelectSlot: ((WheelSlot) -> Unit)? = null) {
     val outline = MaterialTheme.colorScheme.outlineVariant
     val pointer = MaterialTheme.colorScheme.primary
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -73,6 +74,7 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier) {
                     slot = slot,
                     width = chipWidth.dp,
                     isCompact = spacing < TWO_LINE_SPACING,
+                    onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
                         .centeredAt { centerY ->
                             slotCenter(position.value, spacing.toPx(), centerY)
@@ -85,17 +87,28 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WheelChip(slot: WheelSlot, width: Dp, isCompact: Boolean, modifier: Modifier = Modifier) {
+private fun WheelChip(
+    slot: WheelSlot,
+    width: Dp,
+    isCompact: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val (container, content) = when (slot.kind) {
         SlotKind.CURRENT -> colors.primaryContainer to colors.onPrimaryContainer
+
         SlotKind.DUE -> colors.secondaryContainer to colors.onSecondaryContainer
-        SlotKind.UPCOMING, SlotKind.REMEMBERED, SlotKind.FORGOT -> colors.surfaceVariant to colors.onSurfaceVariant
+
+        SlotKind.UPCOMING, SlotKind.REMEMBERED, SlotKind.FORGOT, SlotKind.SAVED ->
+            colors.surfaceVariant to
+                colors.onSurfaceVariant
     }
-    val dimmed = slot.kind != SlotKind.CURRENT && slot.kind != SlotKind.DUE
+    val dimmed = slot.kind != SlotKind.CURRENT && slot.kind != SlotKind.DUE && slot.kind != SlotKind.SAVED
     Surface(
         modifier = modifier
             .width(width)
+            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .graphicsLayer { if (dimmed) alpha = DIMMED_ALPHA }
             .testTag("slot-${slot.position}"),
         shape = RoundedCornerShape(12.dp),

@@ -29,13 +29,26 @@ fun ReviewPanel(
     onUiEvent: (WheelUiEvent) -> Unit,
     onAddCard: () -> Unit,
     modifier: Modifier = Modifier,
+    isBrowsing: Boolean = false,
+    browsedCard: BrowsedCard? = null,
 ) {
     OutlinedCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (review == null) {
+            if (isBrowsing) {
+                if (browsedCard == null) {
+                    Text("No saved cards yet.")
+                    OutlinedButton(onClick = onAddCard) { Text("Add a card") }
+                } else {
+                    Text(
+                        text = "Saved ${browsedCard.savedDate} · ${browsedCard.status}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Question(review = browsedCard.card, onUiEvent = onUiEvent, canReview = false)
+                }
+            } else if (review == null) {
                 NothingDue(nextReviewLabel = nextReviewLabel, onAddCard = onAddCard)
             } else {
                 Question(review = review, onUiEvent = onUiEvent)
@@ -45,7 +58,7 @@ fun ReviewPanel(
 }
 
 @Composable
-private fun Question(review: ReviewCard, onUiEvent: (WheelUiEvent) -> Unit) {
+private fun Question(review: ReviewCard, onUiEvent: (WheelUiEvent) -> Unit, canReview: Boolean = true) {
     Text(text = review.topic, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     Text(text = review.question, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("question"))
     if (!review.isAnswerShown) {
@@ -54,10 +67,12 @@ private fun Question(review: ReviewCard, onUiEvent: (WheelUiEvent) -> Unit) {
     } else {
         HorizontalDivider()
         Text(text = review.answer, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("answer"))
-        Text(text = "Did you remember it?", style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = true)) }) { Text("Remembered") }
-            OutlinedButton(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = false)) }) { Text("Forgot") }
+        if (canReview) {
+            Text(text = "Did you remember it?", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = true)) }) { Text("Remembered") }
+                OutlinedButton(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = false)) }) { Text("Forgot") }
+            }
         }
     }
 }
