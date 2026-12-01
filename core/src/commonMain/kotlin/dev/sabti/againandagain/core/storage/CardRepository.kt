@@ -4,6 +4,7 @@ import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import kotlin.time.Instant
 
 /**
  * Stores cards and their review history in the SQLite database.
@@ -12,11 +13,15 @@ import kotlinx.coroutines.withContext
  */
 class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineDispatcher) {
     private val queries = database.cardQueries
+    private val syncQueries = database.syncQueries
 
     /** Inserts [card], or replaces the stored card with the same id, together with its whole review history. */
     suspend fun save(card: Card) {
         withContext(dispatcher) {
-            queries.transaction { write(card) }
+            queries.transaction {
+                queries.takeWriteLock()
+                if (syncQueries.selectDeletion(card.id).executeAsOneOrNull() == null) write(card)
+            }
         }
     }
 
@@ -34,14 +39,16 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
         }
     }
 
-    /** Deletes the card with this [id] and its reviews. Returns `false` when there was no such card. */
-    suspend fun delete(id: String): Boolean = withContext(dispatcher) {
+    /** Deletes the card and its reviews, leaving a permanent mark at [deletedAt] for sync (D-049). */
+    suspend fun delete(id: String, deletedAt: Instant): Boolean = withContext(dispatcher) {
         queries.transactionWithResult {
             queries.takeWriteLock()
             val exists = queries.selectCard(id).executeAsOneOrNull() != null
             if (exists) {
                 queries.deleteReviewsOfCard(id)
                 queries.deleteCard(id)
+                syncQueries.saveDeletion(id, deletedAt.toEpochMilliseconds())
+                syncQueries.recordChange(id)
             }
             exists
         }
@@ -74,5 +81,6 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
                 ladder_step_before = review.ladderStepBefore.toLong(),
             )
         }
+        syncQueries.recordChange(card.id)
     }
 }

@@ -1,0 +1,19 @@
+-- Version 2 to 3: independent change times, permanent deletion marks and local sync cursors (D-049).
+ALTER TABLE card ADD COLUMN texts_changed_at INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE card ADD COLUMN schedule_changed_at INTEGER NOT NULL DEFAULT 0;
+
+UPDATE card SET texts_changed_at = created_at,
+    schedule_changed_at = max(created_at, coalesce(learned_at, created_at),
+        coalesce((SELECT max(reviewed_at) FROM review WHERE card_id = card.id), created_at));
+
+CREATE TABLE card_deletion (
+    id TEXT NOT NULL PRIMARY KEY,
+    deleted_at INTEGER NOT NULL
+);
+
+CREATE TABLE card_change (
+    sequence INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL UNIQUE
+);
+
+INSERT INTO card_change (card_id) SELECT id FROM card ORDER BY created_at, id;

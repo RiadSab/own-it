@@ -14,6 +14,8 @@ import kotlin.time.Instant
  * @property joinsWheelAt when the card joins the wheel: [createdAt] plus the delay, or the first review if it came earlier.
  * @property schedule whether the card is still on the wheel and when it is due.
  * @property reviews every review of the card, oldest first.
+ * @property textsChangedAt when the topic, question, answer or source last changed.
+ * @property scheduleChangedAt when the join time, schedule or reviews last changed.
  */
 data class Card(
     val id: String,
@@ -25,4 +27,6 @@ data class Card(
     val joinsWheelAt: Instant,
     val schedule: CardSchedule,
     val reviews: List<Review> = emptyList(),
+    val textsChangedAt: Instant = createdAt,
+    val scheduleChangedAt: Instant = createdAt,
 )

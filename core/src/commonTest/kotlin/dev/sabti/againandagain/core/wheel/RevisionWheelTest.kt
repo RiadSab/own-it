@@ -38,6 +38,35 @@ class RevisionWheelTest {
     }
 
     @Test
+    fun textAndScheduleChangesHaveIndependentTimes() = runWheelTest { wheel ->
+        val initial = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+        clock.advanceBy(1.hours)
+        val reviewed = assertIs<ReviewResult.Reviewed>(wheel.review(initial.id, Recall.REMEMBERED)).card
+        assertEquals(initial.textsChangedAt, reviewed.textsChangedAt)
+        assertEquals(clock.now(), reviewed.scheduleChangedAt)
+
+        clock.advanceBy(1.hours)
+        val edited = assertIs<EditCardResult.Edited>(wheel.edit(initial.id, sampleNewCard().copy(topic = "SQL"))).card
+        assertEquals(clock.now(), edited.textsChangedAt)
+        assertEquals(reviewed.scheduleChangedAt, edited.scheduleChangedAt)
+
+        clock.advanceBy(1.hours)
+        val corrected = assertIs<CorrectReviewResult.Corrected>(wheel.correctLastReview(initial.id, Recall.FORGOT)).card
+        assertEquals(edited.textsChangedAt, corrected.textsChangedAt)
+        assertEquals(clock.now(), corrected.scheduleChangedAt)
+        assertEquals(reviewed.reviews.single().reviewedAt, corrected.reviews.single().reviewedAt)
+    }
+
+    @Test
+    fun successiveChangesInOneMillisecondStillAdvanceTheirChangeTime() = runWheelTest { wheel ->
+        val initial = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+        wheel.review(initial.id, Recall.REMEMBERED)
+        val corrected = assertIs<CorrectReviewResult.Corrected>(wheel.correctLastReview(initial.id, Recall.FORGOT)).card
+        assertEquals(DAY_ONE + 2.milliseconds, corrected.scheduleChangedAt)
+        assertEquals(DAY_ONE, corrected.textsChangedAt)
+    }
+
+    @Test
     fun cardGoesThroughTheWholeCycleUntilItIsLearned() = runWheelTest { wheel ->
         val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
 

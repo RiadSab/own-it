@@ -1,0 +1,29 @@
+-- Deletion marks are kept even after every paired device has seen them.
+CREATE TABLE card_deletion (
+    id TEXT NOT NULL PRIMARY KEY,
+    deleted_at INTEGER NOT NULL
+);
+
+-- This local sequence tracks receipt as well as creation of changes. Device clocks are not sync cursors.
+CREATE TABLE card_change (
+    sequence INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL UNIQUE
+);
+
+saveDeletion:
+INSERT OR REPLACE INTO card_deletion (id, deleted_at) VALUES (?, ?);
+
+selectDeletion:
+SELECT * FROM card_deletion WHERE id = ?;
+
+selectAllDeletions:
+SELECT * FROM card_deletion ORDER BY id;
+
+recordChange:
+INSERT OR REPLACE INTO card_change (card_id) VALUES (?);
+
+changesAfter:
+SELECT card_id FROM card_change WHERE sequence > ? ORDER BY sequence;
+
+lastSequence:
+SELECT coalesce(max(sequence), 0) FROM card_change;

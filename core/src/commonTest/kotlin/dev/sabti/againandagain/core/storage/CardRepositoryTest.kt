@@ -119,18 +119,18 @@ class CardRepositoryTest {
         repository.save(card("card-1").copy(reviews = listOf(Review(DAY_ONE + 1.days, Recall.REMEMBERED, 0))))
         repository.save(card("card-2"))
 
-        assertTrue(repository.delete("card-1"))
+        assertTrue(repository.delete("card-1", DAY_ONE + 2.days))
 
         assertNull(repository.find("card-1"))
         assertEquals(listOf("card-2"), repository.all().map { it.id })
-        // Saving a card with the same id again starts without the old reviews.
+        // A stale copy cannot bring back a deleted card.
         repository.save(card("card-1"))
-        assertEquals(emptyList(), repository.find("card-1")?.reviews)
+        assertNull(repository.find("card-1"))
     }
 
     @Test
     fun deletingAnUnknownCardReportsIt() = runRepositoryTest { repository ->
-        assertFalse(repository.delete("missing"))
+        assertFalse(repository.delete("missing", DAY_ONE))
     }
 
     private fun runRepositoryTest(block: suspend TestScope.(CardRepository) -> Unit) = runTest {

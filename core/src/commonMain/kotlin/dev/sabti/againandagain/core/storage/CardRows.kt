@@ -22,6 +22,8 @@ internal fun Card.toRow(): CardRow = CardRow(
     next_review_at = (schedule as? CardSchedule.Active)?.nextReviewAt?.toEpochMilliseconds(),
     ladder_step = ((schedule as? CardSchedule.Active)?.ladderStep ?: 0).toLong(),
     learned_at = (schedule as? CardSchedule.Learned)?.learnedAt?.toEpochMilliseconds(),
+    texts_changed_at = textsChangedAt.toEpochMilliseconds(),
+    schedule_changed_at = scheduleChangedAt.toEpochMilliseconds(),
 )
 
 internal fun CardRow.toCard(reviews: List<ReviewRow>): Card = Card(
@@ -34,6 +36,8 @@ internal fun CardRow.toCard(reviews: List<ReviewRow>): Card = Card(
     joinsWheelAt = Instant.fromEpochMilliseconds(joins_wheel_at),
     schedule = toSchedule(),
     reviews = reviews.map { it.toReview() },
+    textsChangedAt = Instant.fromEpochMilliseconds(texts_changed_at),
+    scheduleChangedAt = Instant.fromEpochMilliseconds(schedule_changed_at),
 )
 
 internal fun ReviewRow.toReview(): Review = Review(

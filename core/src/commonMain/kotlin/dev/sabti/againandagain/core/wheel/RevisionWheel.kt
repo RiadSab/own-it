@@ -10,6 +10,7 @@ import dev.sabti.againandagain.core.storage.CardUpdate
 import dev.sabti.againandagain.core.storage.SettingRepository
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -63,7 +64,7 @@ class RevisionWheel(
         var problems = emptyList<NewCardProblem>()
         val update = repository.update(id) { card ->
             when (val result = scheduler.edit(card, texts)) {
-                is EditResult.Edited -> result.card
+                is EditResult.Edited -> result.card.copy(textsChangedAt = nextChangeTime(card.textsChangedAt))
 
                 is EditResult.Invalid -> {
                     problems = result.problems
@@ -80,7 +81,7 @@ class RevisionWheel(
 
     /** Deletes a card and its reviews (D-040). */
     suspend fun delete(id: String): DeleteCardResult =
-        if (repository.delete(id)) DeleteCardResult.Deleted else DeleteCardResult.CardNotFound
+        if (repository.delete(id, now())) DeleteCardResult.Deleted else DeleteCardResult.CardNotFound
 
     /** Returns the delay before a new card joins the wheel, shared by every process (D-038). */
     suspend fun joinDelay(): Duration = settings.joinDelay()
@@ -105,7 +106,11 @@ class RevisionWheel(
     /** Records the answer to a review made now and reschedules the card. */
     suspend fun review(id: String, recall: Recall): ReviewResult {
         val now = now()
-        return when (val update = repository.update(id) { card -> scheduler.review(card, recall, now) }) {
+        return when (
+            val update = repository.update(id) { card ->
+                scheduler.review(card, recall, now).copy(scheduleChangedAt = nextChangeTime(card.scheduleChangedAt))
+            }
+        ) {
             is CardUpdate.Saved -> ReviewResult.Reviewed(update.card)
             is CardUpdate.Unchanged -> ReviewResult.Reviewed(update.card)
             CardUpdate.NotFound -> ReviewResult.CardNotFound
@@ -116,6 +121,7 @@ class RevisionWheel(
     suspend fun correctLastReview(id: String, recall: Recall): CorrectReviewResult {
         val update = repository.update(id) { card ->
             (scheduler.correctLastReview(card, recall) as? CorrectionResult.Corrected)?.card
+                ?.copy(scheduleChangedAt = nextChangeTime(card.scheduleChangedAt))
         }
         return when (update) {
             is CardUpdate.Saved -> CorrectReviewResult.Corrected(update.card)
@@ -129,6 +135,7 @@ class RevisionWheel(
         val now = now()
         val update = repository.update(id) { card ->
             (scheduler.bringBack(card, now) as? BringBackResult.BroughtBack)?.card
+                ?.copy(scheduleChangedAt = nextChangeTime(card.scheduleChangedAt))
         }
         return when (update) {
             is CardUpdate.Saved -> BringBackCardResult.BroughtBack(update.card)
@@ -139,4 +146,7 @@ class RevisionWheel(
 
     // The database keeps milliseconds, so the wheel works in milliseconds too and a stored card equals the one returned.
     private fun now(): Instant = Instant.fromEpochMilliseconds(clock.now().toEpochMilliseconds())
+
+    // Two taps in one millisecond, or a clock moved backwards, must still produce distinct local changes.
+    private fun nextChangeTime(previous: Instant): Instant = maxOf(now(), previous + 1.milliseconds)
 }

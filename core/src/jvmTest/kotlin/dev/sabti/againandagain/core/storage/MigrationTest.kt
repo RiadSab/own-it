@@ -9,7 +9,9 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
 class MigrationTest {
     @OptIn(ExperimentalPathApi::class)
@@ -40,6 +42,43 @@ class MigrationTest {
                 assertEquals(3.hours, settings.joinDelay())
                 assertEquals(listOf("card-1"), CardRepository(database, dispatcher).all().map { it.id })
                 assertEquals(WheelDatabase.Schema.version, userVersion(file))
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    @Test
+    fun databaseFromVersionTwoKeepsReviewsAndSettingsAndInitializesSyncMetadata() = runTest {
+        val folder = createTempDirectory("again-and-again-migration-two")
+        try {
+            val file = folder.resolve(DATABASE_FILE_NAME)
+            DriverManager.getConnection("jdbc:sqlite:$file").use { connection ->
+                connection.createStatement().use { statement ->
+                    VERSION_ONE_SCHEMA.forEach(statement::execute)
+                    statement.execute("CREATE TABLE setting (key TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL)")
+                    statement.execute("INSERT INTO setting VALUES ('join_delay_millis', '10800000')")
+                    statement.execute(
+                        "INSERT INTO card VALUES ('card-1', 'SQL', 'Question?', 'Answer.', NULL, " +
+                            "1000, 86401000, 345601000, 1, NULL)",
+                    )
+                    statement.execute("INSERT INTO review VALUES (1, 'card-1', 86401000, 'REMEMBERED', 0)")
+                    statement.execute("PRAGMA user_version = 2")
+                }
+            }
+            createSqlDriver(file).use { driver ->
+                val database = WheelDatabase(driver)
+                val dispatcher = StandardTestDispatcher(testScheduler)
+                val repository = CardRepository(database, dispatcher)
+                val card = assertNotNull(repository.find("card-1"))
+                assertEquals(Instant.fromEpochMilliseconds(1000), card.textsChangedAt)
+                assertEquals(card.reviews.single().reviewedAt, card.scheduleChangedAt)
+                assertEquals(3.hours, SettingRepository(database, dispatcher).joinDelay())
+                assertEquals(listOf("card-1"), database.syncQueries.changesAfter(0).executeAsList())
+                assertEquals(3L, userVersion(file))
+                repository.delete(card.id, Instant.fromEpochMilliseconds(90000000))
+                assertEquals(90000000L, database.syncQueries.selectDeletion(card.id).executeAsOne().deleted_at)
             }
         } finally {
             folder.deleteRecursively()

@@ -12,6 +12,8 @@ CREATE TABLE card (
     next_review_at INTEGER,
     ladder_step INTEGER NOT NULL DEFAULT 0 CHECK (ladder_step >= 0),
     learned_at INTEGER,
+    texts_changed_at INTEGER NOT NULL,
+    schedule_changed_at INTEGER NOT NULL,
     CHECK ((next_review_at IS NULL) <> (learned_at IS NULL))
 );
 
@@ -33,7 +35,8 @@ UPDATE card SET id = id WHERE 0;
 
 saveCard:
 INSERT OR REPLACE INTO card (
-    id, topic, question, answer, source_url, created_at, joins_wheel_at, next_review_at, ladder_step, learned_at
+    id, topic, question, answer, source_url, created_at, joins_wheel_at, next_review_at, ladder_step, learned_at,
+    texts_changed_at, schedule_changed_at
 )
 VALUES ?;
 
