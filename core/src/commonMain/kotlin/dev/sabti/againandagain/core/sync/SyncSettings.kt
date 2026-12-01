@@ -21,7 +21,7 @@ class SyncSettings(private val settings: SettingRepository) {
 
     /** Persists both acknowledged cursors together after received changes have been stored. */
     suspend fun savePhonePairing(pairing: PhonePairing) {
-        settings.saveLocalValue("sync_phone_pairing", Json.encodeToString(pairing))
+        settings.saveLocalValue(key = "sync_phone_pairing", value = Json.encodeToString(pairing))
     }
 
     /** Loads the desktop identity, creating its secret with the platform's secure random generator on first use. */
@@ -36,7 +36,7 @@ class SyncSettings(private val settings: SettingRepository) {
             }
         }
         return SyncIdentity(Uuid.random().toString(), newSecret()).also {
-            settings.saveLocalValue("sync_desktop_identity", Json.encodeToString(it))
+            settings.saveLocalValue(key = "sync_desktop_identity", value = Json.encodeToString(it))
         }
     }
 }

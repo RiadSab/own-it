@@ -23,7 +23,7 @@ class PhonePairingViewModel(private val sync: PhoneSync) : ViewModel() {
 
             is PhonePairingUiEvent.CodeChanged -> _uiState.update { it.copy(code = event.code.take(8), message = null) }
 
-            PhonePairingUiEvent.Pair -> pair { sync.pair(_uiState.value.address, _uiState.value.code) }
+            PhonePairingUiEvent.Pair -> pair { sync.pair(address = _uiState.value.address, code = _uiState.value.code) }
 
             PhonePairingUiEvent.Scan -> Unit
         }

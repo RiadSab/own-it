@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
@@ -32,9 +33,15 @@ class PhoneSync(
     private val lock = Mutex()
     private val _state = MutableStateFlow(PhoneSyncState())
     private var pairing: PhonePairing? = null
+    private val manualRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Current status, including the last successful sync even while the computer is offline. */
     val state = _state.asStateFlow()
+
+    /** Requests a manual exchange in the visible app's scope. With the app stopped, no request is started or queued. */
+    fun requestSync() {
+        manualRequests.tryEmit(Unit)
+    }
 
     /**
      * Runs only in the visible app's lifecycle: on open, after three quiet seconds following a change,
@@ -46,6 +53,7 @@ class PhoneSync(
         launch {
             repository.changes.drop(1).debounce(3.seconds).collect { syncNow() }
         }
+        launch { manualRequests.collect { syncNow() } }
         launch {
             while (isActive) {
                 syncNow()
@@ -71,7 +79,7 @@ class PhoneSync(
     suspend fun pair(address: String, code: String): PhonePairingResult {
         val normalized = normalizeSyncAddress(address) ?: return PhonePairingResult.INVALID_ADDRESS
         val credential = code.trim().let { if (it.length == 8) it.uppercase() else it }
-        val result = lock.withLock { pairAt(normalized, credential) }
+        val result = lock.withLock { pairAt(address = normalized, credential = credential) }
         if (result == PhonePairingResult.PAIRED) syncNow()
         return result
     }
@@ -82,7 +90,13 @@ class PhoneSync(
             (PairingOffer.decode(text) as? SyncDecode.Valid<PairingOffer>)?.value
                 ?: return PhonePairingResult.INVALID_QR
         for (address in offer.addresses) {
-            val result = lock.withLock { pairAt(address, offer.identity.secret, offer.identity.databaseId) }
+            val result = lock.withLock {
+                pairAt(
+                    address = address,
+                    credential = offer.identity.secret,
+                    expectedDatabaseId = offer.identity.databaseId,
+                )
+            }
             if (result == PhonePairingResult.PAIRED) {
                 syncNow()
                 return result

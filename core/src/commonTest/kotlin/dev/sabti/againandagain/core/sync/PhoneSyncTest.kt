@@ -29,6 +29,24 @@ import kotlin.time.Duration.Companion.hours
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneSyncTest {
     @Test
+    fun manualRequestsOnlyRunInTheVisibleScope() = runSyncTest { fixture ->
+        fixture.phoneSync.pair(ADDRESS, "ABCD2345")
+        val initial = fixture.transport.exchanges
+        fixture.phoneSync.requestSync()
+        runCurrent()
+        assertEquals(initial, fixture.transport.exchanges)
+        val job = backgroundScope.launch { fixture.phoneSync.runWhileOpen() }
+        runCurrent()
+        fixture.phoneSync.requestSync()
+        runCurrent()
+        assertEquals(initial + 2, fixture.transport.exchanges)
+        job.cancelAndJoin()
+        fixture.phoneSync.requestSync()
+        runCurrent()
+        assertEquals(initial + 2, fixture.transport.exchanges)
+    }
+
+    @Test
     fun visibleAppSyncsOnOpenAfterChangesAndEveryMinuteAndStopsOnClose() = runSyncTest { fixture ->
         fixture.phoneSync.pair(ADDRESS, "ABCD2345")
         val initial = fixture.transport.exchanges

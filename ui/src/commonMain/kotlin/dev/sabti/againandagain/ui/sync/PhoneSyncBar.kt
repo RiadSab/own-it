@@ -7,7 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -15,15 +14,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sabti.againandagain.core.sync.PhoneSync
 import dev.sabti.againandagain.core.sync.PhoneSyncState
 import dev.sabti.againandagain.core.sync.SyncPhase
-import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 /** The phone's sync status and manual actions, visible on every screen. */
 @Composable
 fun PhoneSyncBar(sync: PhoneSync, utcOffset: Duration, onPair: () -> Unit, modifier: Modifier = Modifier) {
     val state by sync.state.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    PhoneSyncBar(state, utcOffset, onSync = { scope.launch { sync.syncNow() } }, onPair = onPair, modifier = modifier)
+    PhoneSyncBar(state, utcOffset, onSync = sync::requestSync, onPair = onPair, modifier = modifier)
 }
 
 /** Status and actions for a given state, used by previews and tests. */

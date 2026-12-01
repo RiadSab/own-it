@@ -102,18 +102,32 @@ private data class CardDto(
 )
 
 private fun Card.toDto(): CardDto = CardDto(
-    id, topic, question, answer, (source as? CardSource.Link)?.url,
-    createdAt.toEpochMilliseconds(), joinsWheelAt.toEpochMilliseconds(),
-    (schedule as? CardSchedule.Active)?.nextReviewAt?.toEpochMilliseconds(),
-    (schedule as? CardSchedule.Active)?.ladderStep ?: 0,
-    (schedule as? CardSchedule.Learned)?.learnedAt?.toEpochMilliseconds(),
-    reviews.map { ReviewDto(it.reviewedAt.toEpochMilliseconds(), it.recall.name, it.ladderStepBefore) },
-    textsChangedAt.toEpochMilliseconds(), scheduleChangedAt.toEpochMilliseconds(),
+    id = id,
+    topic = topic,
+    question = question,
+    answer = answer,
+    sourceUrl = (source as? CardSource.Link)?.url,
+    createdAt = createdAt.toEpochMilliseconds(),
+    joinsWheelAt = joinsWheelAt.toEpochMilliseconds(),
+    nextReviewAt = (schedule as? CardSchedule.Active)?.nextReviewAt?.toEpochMilliseconds(),
+    ladderStep = (schedule as? CardSchedule.Active)?.ladderStep ?: 0,
+    learnedAt = (schedule as? CardSchedule.Learned)?.learnedAt?.toEpochMilliseconds(),
+    reviews = reviews.map { ReviewDto(it.reviewedAt.toEpochMilliseconds(), it.recall.name, it.ladderStepBefore) },
+    textsChangedAt = textsChangedAt.toEpochMilliseconds(),
+    scheduleChangedAt = scheduleChangedAt.toEpochMilliseconds(),
 )
 
 private fun CardDto.toCard(): Card? {
     val source = sourceUrl?.let(CardSource::Link) ?: CardSource.Chat
-    if (id.isBlank() || NewCard(topic, question, answer, source).problems().isNotEmpty()) return null
+    if (id.isBlank() || NewCard(
+            topic = topic,
+            question = question,
+            answer = answer,
+            source = source,
+        ).problems().isNotEmpty()
+    ) {
+        return null
+    }
     if ((nextReviewAt == null) == (learnedAt == null) || ladderStep !in 0..Scheduler.DEFAULT_GAPS.size) return null
     if (reviews.any { it.ladderStepBefore !in 0..Scheduler.DEFAULT_GAPS.size }) return null
     if (reviews.zipWithNext().any { (a, b) -> a.reviewedAt > b.reviewedAt }) return null
@@ -127,8 +141,16 @@ private fun CardDto.toCard(): Card? {
         CardSchedule.Active(Instant.fromEpochMilliseconds(nextReviewAt ?: return null), ladderStep)
     }
     return Card(
-        id, topic, question, answer, source, Instant.fromEpochMilliseconds(createdAt),
-        Instant.fromEpochMilliseconds(joinsWheelAt), schedule, history, Instant.fromEpochMilliseconds(textsChangedAt),
-        Instant.fromEpochMilliseconds(scheduleChangedAt),
+        id = id,
+        topic = topic,
+        question = question,
+        answer = answer,
+        source = source,
+        createdAt = Instant.fromEpochMilliseconds(createdAt),
+        joinsWheelAt = Instant.fromEpochMilliseconds(joinsWheelAt),
+        schedule = schedule,
+        reviews = history,
+        textsChangedAt = Instant.fromEpochMilliseconds(textsChangedAt),
+        scheduleChangedAt = Instant.fromEpochMilliseconds(scheduleChangedAt),
     )
 }

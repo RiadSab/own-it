@@ -28,7 +28,7 @@ class KtorSyncTransport(
     AutoCloseable {
     /** Exchanges a typed code or QR secret without sending any cards before authentication succeeds. */
     override suspend fun pair(address: String, credential: String): SyncNetworkResult<SyncIdentity> =
-        performRequest(address, "/pair", credential, "") { body ->
+        performRequest(address = address, path = "/pair", credential = credential, body = "") { body ->
             try {
                 val identity = Json.decodeFromString<SyncIdentity>(body)
                 if (identity.databaseId.isBlank() || identity.secret.length < 32) {
@@ -43,7 +43,12 @@ class KtorSyncTransport(
 
     /** Exchanges versioned JSON and validates every received card before returning success. */
     override suspend fun exchange(address: String, secret: String, request: SyncRequest): SyncNetworkResult<SyncReply> =
-        performRequest(address, "/sync", secret, SyncJson.encodeRequest(request)) { body ->
+        performRequest(
+            address = address,
+            path = "/sync",
+            credential = secret,
+            body = SyncJson.encodeRequest(request),
+        ) { body ->
             when (val decoded = SyncJson.decodeReply(body)) {
                 is SyncDecode.Valid -> SyncNetworkResult.Success(decoded.value)
                 SyncDecode.Invalid, SyncDecode.UnsupportedVersion -> SyncNetworkResult.Invalid
