@@ -49,6 +49,18 @@ class LabelsTest {
     }
 
     @Test
+    fun timeOfDayHasTwoDigitsEach() {
+        assertEquals(listOf("00:00", "07:05", "09:00", "20:30"), listOf(0, 425, 540, 1230).map(::timeOfDayLabel))
+    }
+
+    @Test
+    fun reminderTextCountsTheDueCards() {
+        assertEquals(null, reminderText(0))
+        assertEquals("1 card to revise", reminderText(1))
+        assertEquals("3 cards to revise", reminderText(3))
+    }
+
+    @Test
     fun everyProblemHasItsOwnText() {
         val texts = NewCardProblem.entries.map(::problemText)
 

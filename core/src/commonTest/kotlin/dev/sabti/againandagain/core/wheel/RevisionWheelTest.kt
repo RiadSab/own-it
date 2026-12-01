@@ -6,6 +6,7 @@ import dev.sabti.againandagain.core.card.DAY_ONE
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.card.sampleNewCard
+import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createTestSqlDriver
@@ -136,6 +137,15 @@ class RevisionWheelTest {
         assertEquals(JoinDelayResult.OutOfRange, wheel.setJoinDelay(31.days))
         assertEquals(JoinDelayResult.OutOfRange, wheel.setJoinDelay((-1).hours))
         assertEquals(1.days, wheel.joinDelay())
+    }
+
+    @Test
+    fun reminderSettingsAreSavedUnlessTheTimeIsInvalid() = runWheelTest { wheel ->
+        val evening = ReminderSettings(isEnabled = true, minuteOfDay = 20 * 60)
+
+        assertEquals(ReminderSettingsResult.Saved(evening), wheel.setReminderSettings(evening))
+        assertEquals(ReminderSettingsResult.InvalidTime, wheel.setReminderSettings(evening.copy(minuteOfDay = 1440)))
+        assertEquals(evening, wheel.reminderSettings())
     }
 
     @Test

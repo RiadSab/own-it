@@ -4,6 +4,7 @@ import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
+import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.CardUpdate
 import dev.sabti.againandagain.core.storage.SettingRepository
@@ -89,6 +90,16 @@ class RevisionWheel(
         if (!scheduler.isValidJoinDelay(delay)) return JoinDelayResult.OutOfRange
         settings.saveJoinDelay(delay)
         return JoinDelayResult.Saved(delay)
+    }
+
+    /** Returns the daily reminder (D-047). */
+    suspend fun reminderSettings(): ReminderSettings = settings.reminderSettings()
+
+    /** Changes the daily reminder, unless its time is not a time of day. */
+    suspend fun setReminderSettings(reminder: ReminderSettings): ReminderSettingsResult {
+        if (!reminder.isValid()) return ReminderSettingsResult.InvalidTime
+        settings.saveReminderSettings(reminder)
+        return ReminderSettingsResult.Saved(reminder)
     }
 
     /** Records the answer to a review made now and reschedules the card. */

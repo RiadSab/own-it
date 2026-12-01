@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.core.storage
 
+import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.wheel.Scheduler
 import kotlinx.coroutines.CoroutineDispatcher
@@ -8,7 +9,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * Stores the settings that every process shares, such as the join delay (D-038).
+ * Stores the settings that every process shares: the join delay (D-038) and the daily reminder (D-047).
  *
  * @param dispatcher where the blocking database calls run, usually `Dispatchers.IO`.
  */
@@ -30,7 +31,30 @@ class SettingRepository(database: WheelDatabase, private val dispatcher: Corouti
         }
     }
 
+    /** Returns the stored daily reminder, or the default (off, at 09:00) for anything not stored or unreadable. */
+    suspend fun reminderSettings(): ReminderSettings = withContext(dispatcher) {
+        val defaults = ReminderSettings()
+        ReminderSettings(
+            isEnabled = queries.selectSetting(REMINDER_ENABLED_KEY).executeAsOneOrNull()?.toBooleanStrictOrNull()
+                ?: defaults.isEnabled,
+            minuteOfDay = queries.selectSetting(REMINDER_MINUTE_KEY).executeAsOneOrNull()?.toIntOrNull()
+                ?: defaults.minuteOfDay,
+        ).takeIf { it.isValid() } ?: defaults
+    }
+
+    /** Stores the daily reminder. */
+    suspend fun saveReminderSettings(settings: ReminderSettings) {
+        withContext(dispatcher) {
+            queries.transaction {
+                queries.saveSetting(key = REMINDER_ENABLED_KEY, value_ = settings.isEnabled.toString())
+                queries.saveSetting(key = REMINDER_MINUTE_KEY, value_ = settings.minuteOfDay.toString())
+            }
+        }
+    }
+
     private companion object {
         const val JOIN_DELAY_KEY = "join_delay_millis"
+        const val REMINDER_ENABLED_KEY = "reminder_enabled"
+        const val REMINDER_MINUTE_KEY = "reminder_minute_of_day"
     }
 }

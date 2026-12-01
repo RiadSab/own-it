@@ -2,6 +2,7 @@ package dev.sabti.againandagain.core.wheel
 
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.NewCardProblem
+import dev.sabti.againandagain.core.reminder.ReminderSettings
 import kotlin.time.Duration
 
 /** The result of [RevisionWheel.add]. */
@@ -74,4 +75,13 @@ sealed interface JoinDelayResult {
 
     /** The delay is negative or longer than [Scheduler.MAX_JOIN_DELAY], so nothing was saved. */
     data object OutOfRange : JoinDelayResult
+}
+
+/** The result of [RevisionWheel.setReminderSettings]. */
+sealed interface ReminderSettingsResult {
+    /** The reminder was saved. */
+    data class Saved(val settings: ReminderSettings) : ReminderSettingsResult
+
+    /** The time is not between 00:00 and 23:59, so nothing was saved. */
+    data object InvalidTime : ReminderSettingsResult
 }

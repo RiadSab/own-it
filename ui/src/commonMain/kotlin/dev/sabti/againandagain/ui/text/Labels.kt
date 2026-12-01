@@ -55,4 +55,15 @@ fun problemText(problem: NewCardProblem): String = when (problem) {
     NewCardProblem.BLANK_SOURCE_URL -> "Write the link, or leave the field empty."
 }
 
+/** Shows a time of day given in minutes after midnight, for example "09:00" or "20:30". */
+fun timeOfDayLabel(minuteOfDay: Int): String =
+    "${(minuteOfDay / 60).toString().padStart(2, '0')}:${(minuteOfDay % 60).toString().padStart(2, '0')}"
+
+/** The text of the daily reminder, for example "3 cards to revise", or `null` when nothing is due. */
+fun reminderText(dueCount: Int): String? = when {
+    dueCount <= 0 -> null
+    dueCount == 1 -> "1 card to revise"
+    else -> "$dueCount cards to revise"
+}
+
 private fun plural(count: Long, word: String): String = if (count == 1L) "1 $word" else "$count ${word}s"
