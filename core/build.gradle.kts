@@ -33,6 +33,11 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(libs.ktor.server.core)
+            implementation(libs.ktor.server.cio)
+        }
+        jvmTest.dependencies {
+            implementation(libs.ktor.server.test.host)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

@@ -16,6 +16,16 @@ import kotlin.time.Duration.Companion.milliseconds
 class SettingRepository(database: WheelDatabase, private val dispatcher: CoroutineDispatcher) {
     private val queries = database.settingQueries
 
+    /** Reads device-local configuration, such as sync credentials. These values never enter card sync. */
+    suspend fun localValue(key: String): String? = withContext(dispatcher) {
+        queries.selectSetting(key).executeAsOneOrNull()
+    }
+
+    /** Stores device-local configuration, such as a pairing or a sync checkpoint. */
+    suspend fun saveLocalValue(key: String, value: String) {
+        withContext(dispatcher) { queries.saveSetting(key, value) }
+    }
+
     /** Returns the stored join delay, or [Scheduler.DEFAULT_JOIN_DELAY] when none is stored or it cannot be read. */
     suspend fun joinDelay(): Duration = withContext(dispatcher) {
         queries.selectSetting(JOIN_DELAY_KEY).executeAsOneOrNull()

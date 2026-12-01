@@ -11,13 +11,21 @@ import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.storage.defaultDatabaseFile
+import dev.sabti.againandagain.core.sync.LocalSyncServer
+import dev.sabti.againandagain.core.sync.SyncSettings
+import dev.sabti.againandagain.core.sync.newSyncSecret
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.systemUtcOffset
 import dev.sabti.againandagain.ui.App
 import dev.sabti.againandagain.ui.AppDependencies
 import dev.sabti.againandagain.ui.everyInterval
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
@@ -26,10 +34,16 @@ fun main() {
     val databaseFile = defaultDatabaseFile()
     val driver = createSqlDriver(databaseFile)
     val database = WheelDatabase(driver)
+    val repository = CardRepository(database, Dispatchers.IO)
+    val settings = SettingRepository(database, Dispatchers.IO)
+    val identity = runBlocking { SyncSettings(settings).desktopIdentity(::newSyncSecret) }
+    val syncServer = LocalSyncServer(repository, identity, Clock.System)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    scope.launch { syncServer.start() }
     val dependencies = AppDependencies(
         wheel = RevisionWheel(
-            CardRepository(database, Dispatchers.IO),
-            SettingRepository(database, Dispatchers.IO),
+            repository,
+            settings,
             Clock.System,
         ),
         // Cards saved by an assistant through the MCP server show up within 2 seconds (D-039).
@@ -39,6 +53,8 @@ fun main() {
     application {
         Window(
             onCloseRequest = {
+                scope.cancel()
+                syncServer.close()
                 driver.close()
                 exitApplication()
             },
