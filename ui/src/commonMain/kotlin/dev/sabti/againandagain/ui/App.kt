@@ -12,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.sabti.againandagain.ui.cards.AllCardsScreen
 import dev.sabti.againandagain.ui.cards.AllCardsViewModel
 import dev.sabti.againandagain.ui.editor.CardEditorScreen
@@ -27,6 +30,13 @@ fun App(dependencies: AppDependencies, modifier: Modifier = Modifier) {
     var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
     var visits by remember { mutableIntStateOf(0) }
     val goHome = { destination = Destination.Wheel }
+
+    // The system Back button, or Esc on the desktop, leads back like the screens' own Back buttons.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = destination != Destination.Wheel,
+        onBackCompleted = { destination = destination.previous() },
+    )
 
     MaterialTheme {
         Surface(modifier = modifier.fillMaxSize().safeDrawingPadding()) {

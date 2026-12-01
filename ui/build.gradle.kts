@@ -24,6 +24,7 @@ kotlin {
         commonMain.dependencies {
             implementation(projects.core)
             implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.navigationevent.compose)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.runtime)
@@ -38,6 +39,8 @@ kotlin {
         jvmTest.dependencies {
             // Compose UI tests on the desktop need the Skia binaries of the current OS.
             implementation(compose.desktop.currentOs)
+            // The view models run on Dispatchers.Main, which the desktop gets from Swing.
+            implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.sqldelight.sqlite.driver)
         }
     }
