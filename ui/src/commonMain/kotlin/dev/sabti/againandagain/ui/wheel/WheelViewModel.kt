@@ -77,9 +77,16 @@ class WheelViewModel(
         val now = wheel.currentTime()
         val offset = utcOffset()
         val cards = wheel.cards()
-        val queue = cards.wheelQueueAt(now)
-        val current = queue.firstOrNull()?.takeIf { it.statusAt(now) == CardStatus.DUE }
+        // A card reviewed in this sitting stays above the pointer only, so that no card shows twice.
         val reviewedIds = reviewed.map { it.cardId }.toSet()
+        val queue = cards.filterNot { it.id in reviewedIds }.wheelQueueAt(now)
+        val current = queue.firstOrNull()?.takeIf { it.statusAt(now) == CardStatus.DUE }
+        // The next review counts every card, the ones just reviewed included.
+        val nextReviewLabel = if (current == null) {
+            cards.wheelQueueAt(now).firstOrNull()?.nextReviewAt()?.let { relativeDay(now, it, offset) }
+        } else {
+            null
+        }
 
         val reviewedSlots = reviewed.mapIndexed { index, card ->
             WheelSlot(
@@ -93,8 +100,7 @@ class WheelViewModel(
         }
         val queueSlots = queue.mapIndexed { index, card ->
             WheelSlot(
-                // A card reviewed a moment ago can be back in the queue; its key must stay unique.
-                key = if (card.id in reviewedIds) "${card.id}-again" else card.id,
+                key = card.id,
                 cardId = card.id,
                 topic = card.topic,
                 label = slotLabel(card, now, offset),
@@ -113,13 +119,7 @@ class WheelViewModel(
                 slots = reviewedSlots + queueSlots,
                 dueCount = cards.dueAt(now).size,
                 review = current?.toReviewCard(keepAnswerShown = state.review),
-                nextReviewLabel = if (current ==
-                    null
-                ) {
-                    queue.firstOrNull()?.nextReviewAt()?.let { relativeDay(now, it, offset) }
-                } else {
-                    null
-                },
+                nextReviewLabel = nextReviewLabel,
                 cardCount = cards.size,
             )
         }

@@ -74,11 +74,24 @@ class WheelViewModelTest {
         assertEquals(SlotKind.REMEMBERED, reviewed.kind)
         assertEquals(second, state.review?.cardId)
         assertFalse(state.review?.isAnswerShown ?: true)
-        // The first card is back in the queue for its next review, under another key.
-        val again = state.slots.single { it.key == "$first-again" }
-        assertEquals("in 3 days", again.label)
-        assertEquals(SlotKind.UPCOMING, again.kind)
+        // The reviewed card shows only once, above the pointer, even though its next review is in the queue's range.
+        assertEquals(listOf(-1, 0), state.slots.map { it.position })
         assertEquals(1, state.dueCount)
+    }
+
+    @Test
+    fun withTheOnlyCardReviewedThePanelStillGivesItsNextReview() = runTest(dispatcher) {
+        testWheel.add("Spring transactions")
+        testWheel.advanceBy(1.days)
+        val viewModel = loadedViewModel()
+
+        viewModel.onUiEvent(WheelUiEvent.Answer(remembered = true))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf(-1), state.slots.map { it.position })
+        assertNull(state.review)
+        assertEquals("in 3 days", state.nextReviewLabel)
     }
 
     @Test
