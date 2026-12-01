@@ -1,15 +1,21 @@
 package dev.sabti.againandagain.ui.wheel
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class WheelScreenTest {
@@ -85,6 +91,33 @@ class WheelScreenTest {
         onNodeWithText("Add a card").performClick()
 
         assertEquals(1, addCardClicks)
+    }
+
+    @Test
+    fun onAPhoneTheReviewPanelSitsBelowTheWheel() = runComposeUiTest {
+        setContent {
+            Box(modifier = Modifier.size(width = 400.dp, height = 820.dp)) {
+                screen(WheelUiState(isLoading = false, slots = slots, review = review), mutableListOf())
+            }
+        }
+
+        val current = onNodeWithTag("slot-0").getBoundsInRoot()
+        val question = onNodeWithTag("question").getBoundsInRoot()
+        assertTrue(question.top > current.bottom, "the question is below the wheel")
+        onNodeWithText("Spring transactions · due now").assertIsDisplayed()
+    }
+
+    @Test
+    fun onAWideScreenTheReviewPanelSitsBesideTheWheel() = runComposeUiTest {
+        setContent {
+            Box(modifier = Modifier.size(width = 1000.dp, height = 680.dp)) {
+                screen(WheelUiState(isLoading = false, slots = slots, review = review), mutableListOf())
+            }
+        }
+
+        val current = onNodeWithTag("slot-0").getBoundsInRoot()
+        val question = onNodeWithTag("question").getBoundsInRoot()
+        assertTrue(question.left > current.right, "the question is to the right of the wheel")
     }
 
     @Test

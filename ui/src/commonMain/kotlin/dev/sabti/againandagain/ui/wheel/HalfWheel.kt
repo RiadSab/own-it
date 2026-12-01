@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -38,13 +39,15 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier) {
     val outline = MaterialTheme.colorScheme.outlineVariant
     val pointer = MaterialTheme.colorScheme.primary
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val chipWidth = CHIP_WIDTH.value
         // Thirteen slot heights fill the height, and the wheel leaves room on its right for a chip and the pointer.
         val spacing = minOf(
             MAX_SPACING.value,
             maxHeight.value / (2 * LAST_VISIBLE_POSITION + 1.5f),
-            (maxWidth.value - chipWidth / 2f - POINTER_ROOM.value) / (LAST_VISIBLE_POSITION + 0.5f),
+            (maxWidth.value - MIN_CHIP_WIDTH.value / 2f - POINTER_ROOM.value) / (LAST_VISIBLE_POSITION + 0.5f),
         ).coerceAtLeast(MIN_SPACING.value).dp
+        // The chips grow into the free width on the right of the wheel, so that topics are cut as little as possible.
+        val chipWidth = (2 * (maxWidth.value - wheelRadius(spacing.value) - POINTER_ROOM.value))
+            .coerceIn(MIN_CHIP_WIDTH.value, MAX_CHIP_WIDTH.value)
         Canvas(modifier = Modifier.fillMaxSize()) {
             val centerY = size.height / 2f
             val radiusPx = wheelRadius(spacing.toPx())
@@ -68,6 +71,8 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier) {
                 }
                 WheelChip(
                     slot = slot,
+                    width = chipWidth.dp,
+                    isCompact = spacing < TWO_LINE_SPACING,
                     modifier = Modifier
                         .centeredAt { centerY ->
                             slotCenter(position.value, spacing.toPx(), centerY)
@@ -80,7 +85,7 @@ fun HalfWheel(slots: List<WheelSlot>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun WheelChip(slot: WheelSlot, modifier: Modifier = Modifier) {
+private fun WheelChip(slot: WheelSlot, width: Dp, isCompact: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val (container, content) = when (slot.kind) {
         SlotKind.CURRENT -> colors.primaryContainer to colors.onPrimaryContainer
@@ -90,7 +95,7 @@ private fun WheelChip(slot: WheelSlot, modifier: Modifier = Modifier) {
     val dimmed = slot.kind != SlotKind.CURRENT && slot.kind != SlotKind.DUE
     Surface(
         modifier = modifier
-            .width(CHIP_WIDTH)
+            .width(width)
             .graphicsLayer { if (dimmed) alpha = DIMMED_ALPHA }
             .testTag("slot-${slot.position}"),
         shape = RoundedCornerShape(12.dp),
@@ -98,15 +103,28 @@ private fun WheelChip(slot: WheelSlot, modifier: Modifier = Modifier) {
         contentColor = content,
         tonalElevation = if (slot.kind == SlotKind.CURRENT) 4.dp else 0.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+        val weight = if (slot.kind == SlotKind.CURRENT) FontWeight.Bold else FontWeight.Normal
+        if (isCompact) {
+            // One line when the slots are close together, as on a phone.
             Text(
-                text = slot.topic,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (slot.kind == SlotKind.CURRENT) FontWeight.Bold else FontWeight.Normal,
+                text = "${slot.topic} · ${slot.label}",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = weight,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
             )
-            Text(text = slot.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        } else {
+            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                Text(
+                    text = slot.topic,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = weight,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(text = slot.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
         }
     }
 }
@@ -124,9 +142,13 @@ private fun Modifier.centeredAt(center: Density.(centerY: Float) -> Offset): Mod
         }
     }
 
-private val CHIP_WIDTH = 168.dp
+private val MIN_CHIP_WIDTH = 168.dp
+private val MAX_CHIP_WIDTH = 240.dp
 private val MAX_SPACING = 50.dp
-private val MIN_SPACING = 24.dp
+private val MIN_SPACING = 22.dp
 private val POINTER_ROOM = 40.dp
+
+// Below this spacing, two lines of text no longer fit between two slots.
+private val TWO_LINE_SPACING = 44.dp
 private const val TURN_MILLIS = 450
 private const val DIMMED_ALPHA = 0.6f

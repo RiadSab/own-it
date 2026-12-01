@@ -2,6 +2,7 @@ package dev.sabti.againandagain.ui.wheel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,37 +52,81 @@ fun WheelScreen(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // Below 600 dp, as on a phone held upright, the wheel goes on top and the review panel below it (D-045).
+        val isNarrow = maxWidth < NARROW_WIDTH
+        Column(modifier = Modifier.fillMaxSize()) {
+            Header(
+                uiState = uiState,
+                isNarrow = isNarrow,
+                onAddCard = onAddCard,
+                onAllCards = onAllCards,
+                onSettings = onSettings,
+            )
+            val panel: @Composable (Modifier) -> Unit = { panelModifier ->
+                Box(modifier = panelModifier, contentAlignment = Alignment.Center) {
+                    if (!uiState.isLoading) {
+                        ReviewPanel(
+                            review = uiState.review,
+                            nextReviewLabel = uiState.nextReviewLabel,
+                            onUiEvent = onUiEvent,
+                            onAddCard = onAddCard,
+                        )
+                    }
+                }
+            }
+            if (isNarrow) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    HalfWheel(slots = uiState.slots, modifier = Modifier.weight(0.55f).fillMaxWidth())
+                    panel(Modifier.weight(0.45f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+            } else {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    HalfWheel(slots = uiState.slots, modifier = Modifier.weight(0.45f))
+                    panel(Modifier.weight(0.55f).fillMaxSize().padding(24.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(
+    uiState: WheelUiState,
+    isNarrow: Boolean,
+    onAddCard: () -> Unit,
+    onAllCards: () -> Unit,
+    onSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title: @Composable () -> Unit = {
+        Text(text = AppInfo.NAME, style = MaterialTheme.typography.titleLarge)
+    }
+    val due: @Composable (Modifier) -> Unit = { dueModifier ->
+        Text(text = dueText(uiState), style = MaterialTheme.typography.bodyMedium, modifier = dueModifier)
+    }
+    val actions: @Composable () -> Unit = {
+        TextButton(onClick = onAddCard) { Text("Add card") }
+        TextButton(onClick = onAllCards) { Text("All cards") }
+        TextButton(onClick = onSettings) { Text("Settings") }
+    }
+    if (isNarrow) {
+        Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                title()
+                due(Modifier)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
+        }
+    } else {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = AppInfo.NAME, style = MaterialTheme.typography.titleLarge)
-            Text(
-                text = dueText(uiState),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f).padding(start = 8.dp),
-            )
-            TextButton(onClick = onAddCard) { Text("Add card") }
-            TextButton(onClick = onAllCards) { Text("All cards") }
-            TextButton(onClick = onSettings) { Text("Settings") }
-        }
-        Row(modifier = Modifier.fillMaxSize()) {
-            HalfWheel(slots = uiState.slots, modifier = Modifier.weight(0.45f))
-            Box(
-                modifier = Modifier.weight(0.55f).fillMaxSize().padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (!uiState.isLoading) {
-                    ReviewPanel(
-                        review = uiState.review,
-                        nextReviewLabel = uiState.nextReviewLabel,
-                        onUiEvent = onUiEvent,
-                        onAddCard = onAddCard,
-                    )
-                }
-            }
+            title()
+            due(Modifier.weight(1f).padding(start = 8.dp))
+            actions()
         }
     }
 }
@@ -92,3 +137,5 @@ private fun dueText(uiState: WheelUiState): String = when {
     uiState.dueCount == 1 -> "1 card to revise"
     else -> "${uiState.dueCount} cards to revise"
 }
+
+private val NARROW_WIDTH = 600.dp
