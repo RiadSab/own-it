@@ -21,6 +21,9 @@ import dev.sabti.againandagain.ui.cards.AllCardsViewModel
 import dev.sabti.againandagain.ui.editor.CardDraft
 import dev.sabti.againandagain.ui.editor.CardEditorScreen
 import dev.sabti.againandagain.ui.editor.CardEditorViewModel
+import dev.sabti.againandagain.ui.pairing.DesktopPairing
+import dev.sabti.againandagain.ui.pairing.DesktopPairingScreen
+import dev.sabti.againandagain.ui.pairing.DesktopPairingViewModel
 import dev.sabti.againandagain.ui.settings.SettingsScreen
 import dev.sabti.againandagain.ui.settings.SettingsViewModel
 import dev.sabti.againandagain.ui.wheel.WheelScreen
@@ -40,6 +43,7 @@ fun App(
     modifier: Modifier = Modifier,
     sharedDrafts: Flow<CardDraft> = emptyFlow(),
     reminders: Reminders? = null,
+    desktopPairing: DesktopPairing? = null,
 ) {
     var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
     var visits by remember { mutableIntStateOf(0) }
@@ -93,7 +97,15 @@ fun App(
                 Destination.Settings -> SettingsScreen(
                     viewModel = viewModel { SettingsViewModel(dependencies.wheel, reminders) },
                     onBack = goHome,
+                    onPair = desktopPairing?.let { { destination = Destination.Pairing } },
                 )
+
+                Destination.Pairing -> desktopPairing?.let { pairing ->
+                    DesktopPairingScreen(
+                        viewModel = viewModel { DesktopPairingViewModel(pairing) },
+                        onBack = { destination = Destination.Settings },
+                    )
+                }
             }
         }
     }

@@ -1,0 +1,49 @@
+package dev.sabti.againandagain.core.sync
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** A QR payload containing the computer's local addresses and authenticated pairing identity (D-051). */
+@Serializable
+data class PairingOffer(
+    val addresses: List<String>,
+    val identity: SyncIdentity,
+    val app: String = "again-and-again",
+    val version: Int = 1,
+) {
+    /** Encodes the QR payload. The bearer secret belongs only in the QR code and local settings. */
+    fun toJson(): String = Json.encodeToString(this)
+
+    companion object {
+        /** Rejects QR codes for other apps, unsupported protocols, invalid addresses or missing credentials. */
+        fun decode(text: String): SyncDecode<PairingOffer> = try {
+            if (text.length > 8192) {
+                SyncDecode.Invalid
+            } else {
+                val offer = Json.decodeFromString<PairingOffer>(text)
+                when {
+                    offer.version != 1 -> SyncDecode.UnsupportedVersion
+
+                    offer.app != "again-and-again" || offer.addresses.isEmpty() ||
+                        offer.addresses.any { normalizeSyncAddress(it) == null } ||
+                        offer.identity.databaseId.isBlank() || offer.identity.secret.length < 32 -> SyncDecode.Invalid
+
+                    else -> SyncDecode.Valid(offer)
+                }
+            }
+        } catch (_: IllegalArgumentException) {
+            SyncDecode.Invalid
+        }
+    }
+}
+
+/** Normalizes a typed IPv4 address or localhost with an explicit port, accepting only plain HTTP without a path. */
+fun normalizeSyncAddress(text: String): String? {
+    val value = text.trim().let { if (it.startsWith("http://")) it else "http://$it" }.removeSuffix("/")
+    val match =
+        Regex("^http://(localhost|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}):([0-9]{1,5})$").matchEntire(value) ?: return null
+    val host = match.groupValues[1]
+    if (host != "localhost" && host.split('.').any { (it.toIntOrNull() ?: 256) !in 0..255 }) return null
+    if (match.groupValues[2].toInt() !in 1..65535) return null
+    return value
+}

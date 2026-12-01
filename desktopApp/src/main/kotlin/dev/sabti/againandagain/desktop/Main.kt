@@ -13,12 +13,15 @@ import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.storage.defaultDatabaseFile
 import dev.sabti.againandagain.core.sync.LocalSyncServer
 import dev.sabti.againandagain.core.sync.SyncSettings
+import dev.sabti.againandagain.core.sync.newPairingCode
 import dev.sabti.againandagain.core.sync.newSyncSecret
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.systemUtcOffset
 import dev.sabti.againandagain.ui.App
 import dev.sabti.againandagain.ui.AppDependencies
 import dev.sabti.againandagain.ui.everyInterval
+import dev.sabti.againandagain.ui.pairing.DesktopPairing
+import dev.sabti.againandagain.ui.pairing.encodePairingQr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,7 +64,15 @@ fun main() {
             title = AppInfo.NAME,
             state = rememberWindowState(width = 1000.dp, height = 680.dp),
         ) {
-            App(dependencies)
+            App(
+                dependencies,
+                desktopPairing = DesktopPairing(
+                    syncServer.state,
+                    syncServer.pairing,
+                    ::newPairingCode,
+                    ::encodePairingQr,
+                ),
+            )
         }
     }
 }

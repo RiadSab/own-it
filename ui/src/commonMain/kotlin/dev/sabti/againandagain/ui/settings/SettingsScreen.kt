@@ -30,9 +30,22 @@ import dev.sabti.againandagain.ui.text.timeOfDayLabel
 
 /** The settings: the delay before a new card joins the wheel, and the daily reminder where there is one. */
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    onPair: (() -> Unit)? = null,
+    pairingLabel: String = "Pair a phone",
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsScreen(uiState = uiState, onUiEvent = viewModel::onUiEvent, onBack = onBack, modifier = modifier)
+    SettingsScreen(
+        uiState = uiState,
+        onUiEvent = viewModel::onUiEvent,
+        onBack = onBack,
+        modifier = modifier,
+        onPair = onPair,
+        pairingLabel = pairingLabel,
+    )
 }
 
 /** The settings for a given [uiState], used by previews and tests. */
@@ -42,6 +55,8 @@ fun SettingsScreen(
     onUiEvent: (SettingsUiEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onPair: (() -> Unit)? = null,
+    pairingLabel: String = "Pair a phone",
 ) {
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -52,6 +67,10 @@ fun SettingsScreen(
             Text(text = "Settings", style = MaterialTheme.typography.headlineSmall)
         }
         JoinDelaySection(uiState = uiState, onUiEvent = onUiEvent)
+        onPair?.let {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            TextButton(onClick = it) { Text(pairingLabel) }
+        }
         uiState.reminder?.let { reminder ->
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             ReminderSection(

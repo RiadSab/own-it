@@ -21,10 +21,14 @@ sealed interface Destination {
 
     /** The join delay. */
     data object Settings : Destination
+
+    /** Connects the phone and computer over the local network. */
+    data object Pairing : Destination
 }
 
 /** Returns where the Back button leads: from an opened card to the card list, from anywhere else to the wheel. */
 fun Destination.previous(): Destination = when (this) {
     is Destination.EditCard -> Destination.AllCards
+    Destination.Pairing -> Destination.Settings
     Destination.Wheel, is Destination.AddCard, Destination.AllCards, Destination.Settings -> Destination.Wheel
 }
