@@ -68,6 +68,21 @@ class CardEditorViewModelTest {
     }
 
     @Test
+    fun sharedDraftFillsInTheNewCard() = runTest(dispatcher) {
+        val draft = CardDraft(topic = "Spring docs", sourceUrl = "https://docs.spring.io/tx.html")
+        val viewModel = CardEditorViewModel(testWheel.wheel, cardId = null, draft = draft)
+
+        assertEquals("Spring docs", viewModel.uiState.value.topic)
+        assertEquals("https://docs.spring.io/tx.html", viewModel.uiState.value.sourceUrl)
+        viewModel.onUiEvent(CardEditorUiEvent.QuestionChanged("What does REQUIRES_NEW do?"))
+        viewModel.onUiEvent(CardEditorUiEvent.AnswerChanged("It suspends the outer transaction."))
+        viewModel.onUiEvent(CardEditorUiEvent.Save)
+        advanceUntilIdle()
+
+        assertEquals(CardSource.Link("https://docs.spring.io/tx.html"), testWheel.wheel.cards().single().source)
+    }
+
+    @Test
     fun existingCardIsLoadedAndEdited() = runTest(dispatcher) {
         val id = testWheel.add("SQL", question = "What is an index?")
         val viewModel = CardEditorViewModel(testWheel.wheel, cardId = id)

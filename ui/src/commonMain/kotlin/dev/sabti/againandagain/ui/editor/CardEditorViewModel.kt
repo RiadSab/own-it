@@ -16,9 +16,21 @@ import kotlinx.coroutines.launch
 
 /**
  * Drives the card editor: creates a card, or edits and deletes the card with [cardId] (D-040).
+ *
+ * @param draft texts that fill in a new card, such as what another app shared (D-046).
  */
-class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: String?) : ViewModel() {
-    private val _uiState = MutableStateFlow(CardEditorUiState(cardId = cardId, isLoading = cardId != null))
+class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: String?, draft: CardDraft? = null) :
+    ViewModel() {
+    private val _uiState = MutableStateFlow(
+        CardEditorUiState(
+            cardId = cardId,
+            isLoading = cardId != null,
+            topic = draft?.topic.orEmpty(),
+            question = draft?.question.orEmpty(),
+            answer = draft?.answer.orEmpty(),
+            sourceUrl = draft?.sourceUrl.orEmpty(),
+        ),
+    )
     val uiState: StateFlow<CardEditorUiState> = _uiState.asStateFlow()
 
     init {

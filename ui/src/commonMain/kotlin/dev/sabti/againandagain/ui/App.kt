@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -17,19 +18,30 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.sabti.againandagain.ui.cards.AllCardsScreen
 import dev.sabti.againandagain.ui.cards.AllCardsViewModel
+import dev.sabti.againandagain.ui.editor.CardDraft
 import dev.sabti.againandagain.ui.editor.CardEditorScreen
 import dev.sabti.againandagain.ui.editor.CardEditorViewModel
 import dev.sabti.againandagain.ui.settings.SettingsScreen
 import dev.sabti.againandagain.ui.settings.SettingsViewModel
 import dev.sabti.againandagain.ui.wheel.WheelScreen
 import dev.sabti.againandagain.ui.wheel.WheelViewModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
-/** Root of the shared UI, used by the Android and desktop apps. */
+/**
+ * Root of the shared UI, used by the Android and desktop apps.
+ *
+ * @param sharedDrafts drafts that other apps shared; each one opens the card editor filled in (D-046).
+ */
 @Composable
-fun App(dependencies: AppDependencies, modifier: Modifier = Modifier) {
+fun App(dependencies: AppDependencies, modifier: Modifier = Modifier, sharedDrafts: Flow<CardDraft> = emptyFlow()) {
     var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
     var visits by remember { mutableIntStateOf(0) }
     val goHome = { destination = Destination.Wheel }
+
+    LaunchedEffect(sharedDrafts) {
+        sharedDrafts.collect { draft -> destination = Destination.AddCard(visit = ++visits, draft = draft) }
+    }
 
     // The system Back button, or Esc on the desktop, leads back like the screens' own Back buttons.
     NavigationBackHandler(
@@ -52,7 +64,7 @@ fun App(dependencies: AppDependencies, modifier: Modifier = Modifier) {
 
                 is Destination.AddCard -> CardEditorScreen(
                     viewModel = viewModel(key = "add-${current.visit}") {
-                        CardEditorViewModel(dependencies.wheel, cardId = null)
+                        CardEditorViewModel(dependencies.wheel, cardId = null, draft = current.draft)
                     },
                     onClose = goHome,
                 )
