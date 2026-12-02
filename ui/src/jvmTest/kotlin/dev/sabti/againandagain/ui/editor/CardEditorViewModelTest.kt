@@ -65,6 +65,22 @@ class CardEditorViewModelTest {
         val card = testWheel.wheel.cards().single()
         assertEquals("What is a covering index?", card.question)
         assertEquals(CardSource.Link("https://sqlite.org/queryplanner.html"), card.source)
+        assertEquals(card.id, viewModel.uiState.value.savedCardId)
+    }
+
+    @Test
+    fun tappingSaveTwiceCreatesOnlyOneCard() = runTest(dispatcher) {
+        val viewModel = CardEditorViewModel(
+            testWheel.wheel,
+            cardId = null,
+            draft = CardDraft(topic = "SQL", question = "What is an index?", answer = "A lookup structure."),
+        )
+        viewModel.onUiEvent(CardEditorUiEvent.Save)
+        viewModel.onUiEvent(CardEditorUiEvent.Save)
+        advanceUntilIdle()
+        assertEquals(1, testWheel.wheel.cards().size)
+        assertTrue(viewModel.uiState.value.isDone)
+        assertFalse(viewModel.uiState.value.isSaving)
     }
 
     @Test

@@ -8,7 +8,7 @@ sealed interface Destination {
     data object Wheel : Destination
 
     /**
-     * A new card, empty or filled in with a [draft] such as a share. [visit] tells visits apart, so each one starts
+     * A popup above the wheel, empty or filled in with a [draft] such as a share. [visit] tells visits apart, so each one starts
      * with a fresh form.
      */
     data class AddCard(val visit: Int, val draft: CardDraft? = null) : Destination

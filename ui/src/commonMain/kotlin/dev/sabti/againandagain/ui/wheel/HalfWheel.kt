@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -100,7 +101,7 @@ internal fun HalfWheel(
                     .centeredAt { centerY -> slotCenter(position + offset(), spacing.toPx(), centerY) }
                     .graphicsLayer { alpha = slotAlpha(position + offset()) }
                     .width(chipWidth.dp)
-                    .height((spacing - 8.dp).coerceAtLeast(14.dp))
+                    .height(spacing - 6.dp)
                     .testTag("empty-slot-$position"),
             ) { Box(Modifier.fillMaxSize()) }
         }
@@ -109,6 +110,7 @@ internal fun HalfWheel(
                 WheelChip(
                     slot = slot,
                     width = chipWidth.dp,
+                    height = spacing - 6.dp,
                     isCompact = spacing < TWO_LINE_SPACING,
                     onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
@@ -124,6 +126,7 @@ internal fun HalfWheel(
 private fun WheelChip(
     slot: WheelSlot,
     width: Dp,
+    height: Dp,
     isCompact: Boolean,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
@@ -137,6 +140,7 @@ private fun WheelChip(
     Surface(
         modifier = modifier
             .width(width)
+            .height(height)
             .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .testTag("slot-${slot.position}"),
         shape = RoundedCornerShape(4.dp),
@@ -144,27 +148,29 @@ private fun WheelChip(
         contentColor = content,
         tonalElevation = if (slot.kind == SlotKind.CURRENT) 4.dp else 0.dp,
     ) {
-        val weight = if (slot.kind == SlotKind.CURRENT) FontWeight.Bold else FontWeight.Normal
-        if (isCompact) {
-            // One line when the slots are close together, as on a phone.
-            Text(
-                text = "${slot.topic} · ${slot.label}",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = weight,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-            )
-        } else {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+        Box(contentAlignment = Alignment.CenterStart) {
+            val weight = if (slot.kind == SlotKind.CURRENT) FontWeight.Bold else FontWeight.Normal
+            if (isCompact) {
+                // One line when the slots are close together, as on a phone.
                 Text(
-                    text = slot.topic,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = "${slot.topic} · ${slot.label}",
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = weight,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                 )
-                Text(text = slot.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            } else {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                    Text(
+                        text = slot.topic,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = weight,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(text = slot.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
             }
         }
     }
@@ -186,7 +192,7 @@ private fun Modifier.centeredAt(center: Density.(centerY: Float) -> Offset): Mod
 private val MIN_CHIP_WIDTH = 168.dp
 private val MAX_CHIP_WIDTH = 240.dp
 private val MAX_SPACING = 50.dp
-private val MIN_SPACING = 22.dp
+private val MIN_SPACING = 28.dp
 private val POINTER_ROOM = 40.dp
 
 // Below this spacing, two lines of text no longer fit between two slots.

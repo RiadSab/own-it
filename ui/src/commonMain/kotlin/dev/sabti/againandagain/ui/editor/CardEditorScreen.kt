@@ -62,7 +62,10 @@ fun CardEditorScreen(
 
                 uiState.isLoading -> Text("Loading…")
 
-                else -> Fields(uiState = uiState, onUiEvent = onUiEvent, onBack = onBack)
+                else -> {
+                    CardEditorFields(uiState = uiState, onUiEvent = onUiEvent)
+                    CardEditorActions(uiState = uiState, onUiEvent = onUiEvent, onBack = onBack)
+                }
             }
         }
     }
@@ -82,40 +85,55 @@ fun CardEditorScreen(
 }
 
 @Composable
-private fun Fields(uiState: CardEditorUiState, onUiEvent: (CardEditorUiEvent) -> Unit, onBack: () -> Unit) {
-    EditorField(
-        label = "Topic",
-        value = uiState.topic,
-        problem = NewCardProblem.BLANK_TOPIC.takeIf { it in uiState.problems },
-        onValueChange = { onUiEvent(CardEditorUiEvent.TopicChanged(it)) },
-        tag = "topic",
-    )
-    EditorField(
-        label = "Question",
-        value = uiState.question,
-        problem = NewCardProblem.BLANK_QUESTION.takeIf { it in uiState.problems },
-        onValueChange = { onUiEvent(CardEditorUiEvent.QuestionChanged(it)) },
-        tag = "question",
-        minLines = 2,
-    )
-    EditorField(
-        label = "Answer",
-        value = uiState.answer,
-        problem = NewCardProblem.BLANK_ANSWER.takeIf { it in uiState.problems },
-        onValueChange = { onUiEvent(CardEditorUiEvent.AnswerChanged(it)) },
-        tag = "answer",
-        minLines = 3,
-    )
-    EditorField(
-        label = "Link (optional)",
-        value = uiState.sourceUrl,
-        problem = NewCardProblem.BLANK_SOURCE_URL.takeIf { it in uiState.problems },
-        onValueChange = { onUiEvent(CardEditorUiEvent.SourceUrlChanged(it)) },
-        tag = "source",
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Button(onClick = { onUiEvent(CardEditorUiEvent.Save) }) { Text("Save") }
-        OutlinedButton(onClick = onBack) { Text("Cancel") }
+internal fun CardEditorFields(
+    uiState: CardEditorUiState,
+    onUiEvent: (CardEditorUiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        EditorField(
+            label = "Topic",
+            value = uiState.topic,
+            problem = NewCardProblem.BLANK_TOPIC.takeIf { it in uiState.problems },
+            onValueChange = { onUiEvent(CardEditorUiEvent.TopicChanged(it)) },
+            tag = "topic",
+        )
+        EditorField(
+            label = "Question",
+            value = uiState.question,
+            problem = NewCardProblem.BLANK_QUESTION.takeIf { it in uiState.problems },
+            onValueChange = { onUiEvent(CardEditorUiEvent.QuestionChanged(it)) },
+            tag = "question",
+            minLines = 2,
+        )
+        EditorField(
+            label = "Answer",
+            value = uiState.answer,
+            problem = NewCardProblem.BLANK_ANSWER.takeIf { it in uiState.problems },
+            onValueChange = { onUiEvent(CardEditorUiEvent.AnswerChanged(it)) },
+            tag = "answer",
+            minLines = 3,
+        )
+        EditorField(
+            label = "Link (optional)",
+            value = uiState.sourceUrl,
+            problem = NewCardProblem.BLANK_SOURCE_URL.takeIf { it in uiState.problems },
+            onValueChange = { onUiEvent(CardEditorUiEvent.SourceUrlChanged(it)) },
+            tag = "source",
+        )
+    }
+}
+
+@Composable
+internal fun CardEditorActions(
+    uiState: CardEditorUiState,
+    onUiEvent: (CardEditorUiEvent) -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
+        Button(onClick = { onUiEvent(CardEditorUiEvent.Save) }, enabled = !uiState.isSaving) { Text("Save") }
+        OutlinedButton(onClick = onBack, enabled = !uiState.isSaving) { Text("Cancel") }
         Spacer(modifier = Modifier.weight(1f))
         if (uiState.cardId != null) {
             TextButton(onClick = { onUiEvent(CardEditorUiEvent.Delete) }) { Text("Delete card") }

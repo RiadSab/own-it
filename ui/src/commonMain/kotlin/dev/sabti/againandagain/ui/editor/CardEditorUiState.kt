@@ -22,5 +22,7 @@ data class CardEditorUiState(
     val problems: List<NewCardProblem> = emptyList(),
     val isDeleteConfirmationShown: Boolean = false,
     val isDone: Boolean = false,
+    val isSaving: Boolean = false,
+    val savedCardId: String? = null,
     val isNotFound: Boolean = false,
 )

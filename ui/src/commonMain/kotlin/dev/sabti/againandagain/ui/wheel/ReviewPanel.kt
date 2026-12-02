@@ -66,24 +66,32 @@ fun ReviewPanel(
 }
 
 @Composable
-private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit) {
-    val card = selected.card
-    Text(text = card.topic, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-    Text(text = card.question, style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("question"))
-    if (!card.isAnswerShown) {
-        Text(text = "Answer in your head first, then check.", style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
-    } else {
-        HorizontalDivider()
-        Text(text = card.answer, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("answer"))
-        if (selected.canReview) {
-            Text(text = "Did you remember it?", style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = card.cardId)) }) {
-                    Text("Remembered")
-                }
-                OutlinedButton(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = card.cardId)) }) {
-                    Text("Forgot")
+private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val card = selected.card
+        Text(text = card.topic, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Text(
+            text = card.question,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.testTag("question"),
+        )
+        if (!card.isAnswerShown) {
+            Text(text = "Answer in your head first, then check.", style = MaterialTheme.typography.bodySmall)
+            Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
+        } else {
+            HorizontalDivider()
+            Text(text = card.answer, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("answer"))
+            if (selected.canReview) {
+                Text(text = "Did you remember it?", style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = card.cardId)) }) {
+                        Text("Remembered")
+                    }
+                    OutlinedButton(onClick = {
+                        onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = card.cardId))
+                    }) {
+                        Text("Forgot")
+                    }
                 }
             }
         }

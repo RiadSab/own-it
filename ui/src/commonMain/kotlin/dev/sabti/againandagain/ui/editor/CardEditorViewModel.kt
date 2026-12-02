@@ -70,6 +70,8 @@ class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: 
 
     private suspend fun save() {
         val state = _uiState.value
+        if (state.isSaving || state.isDone) return
+        _uiState.update { it.copy(isSaving = true) }
         val texts = NewCard(
             topic = state.topic,
             question = state.question,
@@ -78,14 +80,21 @@ class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: 
         )
         if (cardId == null) {
             when (val result = wheel.add(texts)) {
-                is AddCardResult.Added -> _uiState.update { it.copy(problems = emptyList(), isDone = true) }
-                is AddCardResult.Invalid -> _uiState.update { it.copy(problems = result.problems) }
+                is AddCardResult.Added -> _uiState.update {
+                    it.copy(problems = emptyList(), isDone = true, isSaving = false, savedCardId = result.card.id)
+                }
+
+                is AddCardResult.Invalid -> _uiState.update { it.copy(problems = result.problems, isSaving = false) }
             }
         } else {
             when (val result = wheel.edit(cardId, texts)) {
-                is EditCardResult.Edited -> _uiState.update { it.copy(problems = emptyList(), isDone = true) }
-                is EditCardResult.Invalid -> _uiState.update { it.copy(problems = result.problems) }
-                EditCardResult.CardNotFound -> _uiState.update { it.copy(isNotFound = true) }
+                is EditCardResult.Edited -> _uiState.update {
+                    it.copy(problems = emptyList(), isDone = true, isSaving = false, savedCardId = result.card.id)
+                }
+
+                is EditCardResult.Invalid -> _uiState.update { it.copy(problems = result.problems, isSaving = false) }
+
+                EditCardResult.CardNotFound -> _uiState.update { it.copy(isNotFound = true, isSaving = false) }
             }
         }
     }

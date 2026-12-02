@@ -23,6 +23,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.sabti.againandagain.ui.cards.AllCardsScreen
 import dev.sabti.againandagain.ui.cards.AllCardsViewModel
+import dev.sabti.againandagain.ui.editor.AddCardDialog
 import dev.sabti.againandagain.ui.editor.CardDraft
 import dev.sabti.againandagain.ui.editor.CardEditorScreen
 import dev.sabti.againandagain.ui.editor.CardEditorViewModel
@@ -36,6 +37,7 @@ import dev.sabti.againandagain.ui.settings.SettingsScreen
 import dev.sabti.againandagain.ui.settings.SettingsViewModel
 import dev.sabti.againandagain.ui.sync.PhoneSyncBar
 import dev.sabti.againandagain.ui.wheel.WheelScreen
+import dev.sabti.againandagain.ui.wheel.WheelUiEvent
 import dev.sabti.againandagain.ui.wheel.WheelViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -58,6 +60,9 @@ fun App(
     var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
     var visits by remember { mutableIntStateOf(0) }
     val goHome = { destination = Destination.Wheel }
+    val wheelViewModel = viewModel {
+        WheelViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
+    }
 
     LaunchedEffect(sharedDrafts) {
         sharedDrafts.collect { draft -> destination = Destination.AddCard(visit = ++visits, draft = draft) }
@@ -73,7 +78,7 @@ fun App(
     // The system Back button, or Esc on the desktop, leads back like the screens' own Back buttons.
     NavigationBackHandler(
         state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
-        isBackEnabled = destination != Destination.Wheel,
+        isBackEnabled = destination != Destination.Wheel && destination !is Destination.AddCard,
         onBackCompleted = { destination = destination.previous() },
     )
 
@@ -85,20 +90,11 @@ fun App(
                 }
                 Box(Modifier.weight(1f)) {
                     when (val current = destination) {
-                        Destination.Wheel -> WheelScreen(
-                            viewModel = viewModel {
-                                WheelViewModel(dependencies.wheel, dependencies.utcOffset, dependencies.refreshSignals)
-                            },
+                        Destination.Wheel, is Destination.AddCard -> WheelScreen(
+                            viewModel = wheelViewModel,
                             onAddCard = { destination = Destination.AddCard(visit = ++visits) },
                             onAllCards = { destination = Destination.AllCards },
                             onSettings = { destination = Destination.Settings },
-                        )
-
-                        is Destination.AddCard -> CardEditorScreen(
-                            viewModel = viewModel(key = "add-${current.visit}") {
-                                CardEditorViewModel(dependencies.wheel, cardId = null, draft = current.draft)
-                            },
-                            onClose = goHome,
                         )
 
                         is Destination.EditCard -> CardEditorScreen(
@@ -147,6 +143,18 @@ fun App(
                         }
                     }
                 }
+            }
+            (destination as? Destination.AddCard)?.let { adding ->
+                AddCardDialog(
+                    viewModel = viewModel(key = "add-${adding.visit}") {
+                        CardEditorViewModel(dependencies.wheel, cardId = null, draft = adding.draft)
+                    },
+                    onSaved = { id ->
+                        wheelViewModel.onUiEvent(WheelUiEvent.Refresh(selectCardId = id))
+                        goHome()
+                    },
+                    onDismiss = goHome,
+                )
             }
         }
     }
