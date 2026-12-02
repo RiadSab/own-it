@@ -4,15 +4,14 @@ A revision wheel for the technical things you learn.
 
 You add what you learned. Each item joins the wheel after a fixed delay, and the wheel turns to the next item to revise. Through MCP, assistant apps such as Claude Desktop and the ChatGPT desktop app can save cards for you, and when you ask about a topic you already asked before, the assistant finds the old card and asks you to answer first.
 
-> Status: early development. The project setup is done; the wheel itself comes next.
-
 ## Modules
 
 | Module | What it is |
 |---|---|
-| `core` | Shared logic, Kotlin Multiplatform for Android and the JVM |
+| `core` | Shared logic, Kotlin Multiplatform for Android, iOS and the JVM |
 | `ui` | Shared screens, Compose Multiplatform |
 | `androidApp` | The Android app |
+| `iosApp` | The Xcode project for the iPhone and iPad app |
 | `desktopApp` | The desktop app for Windows, macOS and Linux |
 | `mcpServer` | The MCP server that assistant apps start |
 
@@ -20,6 +19,7 @@ You add what you learned. Each item joins the wheel after a fixed delay, and the
 
 - JDK 17 or newer.
 - For the Android app: the Android SDK with API 37. Point Gradle to it with `sdk.dir` in `local.properties` or with the `ANDROID_HOME` environment variable.
+- For the iOS app: an Apple silicon Mac with Xcode 26.4 (the recommended version for the pinned Kotlin toolchain), an iOS simulator runtime, and a JDK available to Xcode. The app targets iOS 15 and later.
 
 ## Run
 
@@ -27,8 +27,11 @@ On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 - Desktop app: `./gradlew :desktopApp:run`
 - Android app, on a connected device or a running emulator: `./gradlew :androidApp:installDebug`
+- iOS app: open `iosApp/iosApp.xcodeproj` in Xcode, select the `iosApp` scheme and an iPhone or iPad simulator, and click Run. Xcode builds the Kotlin framework through the Gradle wrapper. To run on a device, select a development team under Signing & Capabilities and use a bundle identifier available to that team.
 - MCP server: `./gradlew :mcpServer:installDist` builds the start script `mcpServer/build/install/mcpServer/bin/mcpServer` (`mcpServer.bat` on Windows). Assistant apps start this script and talk to it over standard input and output. It offers the tools `remember`, `asked_before`, `due_today` and `record_answer`.
 - Code style, tests and Android lint: `./gradlew check`
+
+On iOS, add a card with **Add card** and reopen the app to see it saved locally. To sync, open **Settings → Pair a phone** on the desktop and **Pair a computer** on iOS. On the same Wi-Fi, enter the desktop address and the eight-character code, then allow Local Network access when iOS asks. If the first connection times out during the prompt, try pairing again after granting access. The desktop app must stay open for sync. iOS uses typed pairing and the shared wheel, editor, review and Undo. Camera scanning, daily reminders and the share target are available on Android.
 
 The desktop app and the MCP server keep the wheel in `again-and-again.db`, in the data folder of the OS:
 

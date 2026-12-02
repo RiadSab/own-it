@@ -1,0 +1,140 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		AA1000000000000000000001 /* AgainAndAgainApp.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = AA1000000000000000000002 /* AgainAndAgainApp.swift */;
+		};
+		AA1000000000000000000002 /* AgainAndAgainApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = AgainAndAgainApp.swift;
+			sourceTree = "<group>";
+		};
+		AA1000000000000000000003 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		AA1000000000000000000004 /* again-and-again.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = "again-and-again.app";
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		AA1000000000000000000005 /* Compile Kotlin framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Compile Kotlin framework";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nif [ \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" = \"YES\" ]; then\n    exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :ui:embedAndSignAppleFrameworkForXcode\n";
+		};
+		AA1000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (AA1000000000000000000001 /* AgainAndAgainApp.swift in Sources */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA1000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA1000000000000000000008 = {
+			isa = PBXGroup;
+			children = (
+				AA1000000000000000000002 /* AgainAndAgainApp.swift */,
+				AA1000000000000000000003 /* Info.plist */,
+				AA1000000000000000000012 /* App.xcconfig */,
+				AA1000000000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AA1000000000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (AA1000000000000000000004 /* again-and-again.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AA100000000000000000000A /* iosApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA100000000000000000000C;
+			buildPhases = (
+				AA1000000000000000000005 /* Compile Kotlin framework */,
+				AA1000000000000000000006 /* Sources */,
+				AA1000000000000000000007 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = iosApp;
+			productName = "again-and-again";
+			productReference = AA1000000000000000000004 /* again-and-again.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AA100000000000000000000B /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = AA100000000000000000000D;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = AA1000000000000000000008;
+			productRefGroup = AA1000000000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (AA100000000000000000000A /* iosApp */);
+		};
+		AA100000000000000000000C = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA100000000000000000000E, AA100000000000000000000F);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA100000000000000000000D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (AA1000000000000000000010, AA1000000000000000000011);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA100000000000000000000E /* Target Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA1000000000000000000012 /* App.xcconfig */;
+			buildSettings = {
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AA100000000000000000000F /* Target Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = AA1000000000000000000012 /* App.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		AA1000000000000000000010 /* Project Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; };
+			name = Debug;
+		};
+		AA1000000000000000000011 /* Project Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = { SDKROOT = iphoneos; };
+			name = Release;
+		};
+		AA1000000000000000000012 /* App.xcconfig */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xcconfig;
+			path = App.xcconfig;
+			sourceTree = "<group>";
+		};
+	};
+	rootObject = AA100000000000000000000B /* Project object */;
+}

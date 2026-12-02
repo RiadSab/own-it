@@ -43,7 +43,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
- * Root of the shared UI, used by the Android and desktop apps.
+ * Root of the shared UI, used by the Android, iOS and desktop apps.
  *
  * @param sharedDrafts drafts that other apps shared; each one opens the card editor filled in (D-046).
  * @param reminders the platform's daily reminder, or `null` where there is none (D-047).

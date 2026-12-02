@@ -6,8 +6,8 @@ import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.DAY_ONE
 import dev.sabti.againandagain.core.storage.CardRepository
-import dev.sabti.againandagain.core.storage.createTestSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import dev.sabti.againandagain.core.storage.withTestSqlDriver
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.days
 class SyncStorageTest {
     @Test
     fun changesUseSequencesRatherThanWallClockTimes() = runTest {
-        createTestSqlDriver().use { driver ->
+        withTestSqlDriver { driver ->
             val repository = CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
             repository.save(card("a"))
             val first = repository.changesSince()
@@ -30,7 +30,7 @@ class SyncStorageTest {
 
     @Test
     fun receivedChangesSurviveReopeningAndAnIdenticalRetryAddsNoChanges() = runTest {
-        createTestSqlDriver().use { driver ->
+        withTestSqlDriver { driver ->
             val dispatcher = StandardTestDispatcher(testScheduler)
             val repository = CardRepository(WheelDatabase(driver), dispatcher)
             val input = CardChanges(listOf(card("a")))
@@ -45,8 +45,8 @@ class SyncStorageTest {
 
     @Test
     fun deletionTravelsBothWaysAndAnOfflineEditCannotResurrectIt() = runTest {
-        createTestSqlDriver().use { desktopDriver ->
-            createTestSqlDriver().use { phoneDriver ->
+        withTestSqlDriver { desktopDriver ->
+            withTestSqlDriver { phoneDriver ->
                 val dispatcher = StandardTestDispatcher(testScheduler)
                 val desktop = CardRepository(WheelDatabase(desktopDriver), dispatcher)
                 val phone = CardRepository(WheelDatabase(phoneDriver), dispatcher)
@@ -66,7 +66,7 @@ class SyncStorageTest {
 
     @Test
     fun aChangeDuringTheRequestRemainsPendingAfterTheCapturedCursor() = runTest {
-        createTestSqlDriver().use { driver ->
+        withTestSqlDriver { driver ->
             val repository = CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
             repository.save(card("a"))
             val upload = repository.changesSince()

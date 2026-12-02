@@ -16,6 +16,10 @@ captures/
 .externalNativeBuild/
 .cxx/
 
+# Xcode
+DerivedData/
+xcuserdata/
+
 # OS files
 .DS_Store
 

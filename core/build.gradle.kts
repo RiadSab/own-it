@@ -21,6 +21,8 @@ kotlin {
     }
 
     jvm()
+    iosArm64()
+    iosSimulatorArm64()
 
     sourceSets {
         commonMain.dependencies {
@@ -37,6 +39,9 @@ kotlin {
             implementation(libs.sqldelight.sqlite.driver)
             implementation(libs.ktor.server.core)
             implementation(libs.ktor.server.cio)
+        }
+        iosMain.dependencies {
+            implementation(libs.sqldelight.native.driver)
         }
         jvmTest.dependencies {
             implementation(libs.ktor.server.test.host)

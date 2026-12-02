@@ -14,7 +14,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.io.readString
 import kotlinx.serialization.json.Json
 
-/** Shared HTTP client for Android and JVM, with bounded messages, timeouts and no credential-bearing redirects. */
+/** Shared HTTP client with bounded messages, timeouts and no credential-bearing redirects. */
 class KtorSyncTransport(
     private val client: HttpClient = HttpClient(CIO) {
         followRedirects = false

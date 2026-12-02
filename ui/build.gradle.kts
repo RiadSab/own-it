@@ -19,6 +19,12 @@ kotlin {
     }
 
     jvm()
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "AgainAndAgain"
+            isStatic = true
+        }
+    }
 
     sourceSets {
         commonMain.dependencies {

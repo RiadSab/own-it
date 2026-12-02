@@ -3,8 +3,8 @@ package dev.sabti.againandagain.core.sync
 import dev.sabti.againandagain.core.card.DAY_ONE
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.SettingRepository
-import dev.sabti.againandagain.core.storage.createTestSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import dev.sabti.againandagain.core.storage.withTestSqlDriver
 import dev.sabti.againandagain.core.wheel.TestClock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -15,7 +15,7 @@ import kotlin.test.assertIs
 class SyncServiceTest {
     @Test
     fun unauthorizedMalformedAndWrongDatabaseRequestsDoNotChangeStorage() = runTest {
-        createTestSqlDriver().use { driver ->
+        withTestSqlDriver { driver ->
             val repository = CardRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
             val pairing = PairingSession(SyncIdentity("database", "test-secret"), TestClock(DAY_ONE))
             val service = SyncService(repository, pairing)
@@ -33,7 +33,7 @@ class SyncServiceTest {
 
     @Test
     fun desktopSecretAndDatabaseIdentitySurviveReopening() = runTest {
-        createTestSqlDriver().use { driver ->
+        withTestSqlDriver { driver ->
             val settings = SettingRepository(WheelDatabase(driver), StandardTestDispatcher(testScheduler))
             val first = SyncSettings(settings).desktopIdentity { "a".repeat(64) }
             val reopened = SyncSettings(settings).desktopIdentity { error("Must reuse the saved secret") }
