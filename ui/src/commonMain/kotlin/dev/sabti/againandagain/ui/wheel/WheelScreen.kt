@@ -31,7 +31,7 @@ fun WheelScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Coming back from another screen, the cards may have changed.
-    LaunchedEffect(Unit) { viewModel.onUiEvent(WheelUiEvent.Refresh) }
+    LaunchedEffect(Unit) { viewModel.onUiEvent(WheelUiEvent.Refresh()) }
     WheelScreen(
         uiState = uiState,
         onUiEvent = viewModel::onUiEvent,
@@ -63,23 +63,18 @@ fun WheelScreen(
                 onAllCards = onAllCards,
                 onSettings = onSettings,
             )
-            WheelModeControls(uiState = uiState, onUiEvent = onUiEvent)
-            val motion = if (uiState.mode == WheelMode.BROWSE) rememberWheelMotionState(uiState, onUiEvent) else null
+            val motion = rememberWheelMotionState(uiState, onUiEvent)
             val wheel: @Composable (Modifier) -> Unit = { wheelModifier ->
                 Column(modifier = wheelModifier) {
                     HalfWheel(
                         slots = uiState.slots,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         motion = motion,
-                        browseIndex = uiState.browseIndex,
-                        onSelectSlot = if (uiState.mode == WheelMode.BROWSE) {
-                            { onUiEvent(WheelUiEvent.BrowseTo(uiState.browseIndex + it.position)) }
-                        } else {
-                            null
-                        },
+                        selectedIndex = uiState.selectedIndex,
+                        onSelectSlot = { onUiEvent(WheelUiEvent.Select(uiState.selectedIndex + it.position)) },
                     )
-                    if (uiState.mode == WheelMode.BROWSE) {
-                        WheelBrowseControls(uiState = uiState, onUiEvent = onUiEvent)
+                    if (uiState.cardCount > 0) {
+                        WheelControls(uiState = uiState, onUiEvent = onUiEvent)
                     }
                 }
             }
@@ -87,12 +82,9 @@ fun WheelScreen(
                 Box(modifier = panelModifier, contentAlignment = Alignment.Center) {
                     if (!uiState.isLoading) {
                         ReviewPanel(
-                            review = uiState.review,
-                            nextReviewLabel = uiState.nextReviewLabel,
+                            selectedCard = uiState.selectedCard,
                             onUiEvent = onUiEvent,
                             onAddCard = onAddCard,
-                            isBrowsing = uiState.mode == WheelMode.BROWSE,
-                            browsedCard = uiState.browsedCard,
                         )
                     }
                 }

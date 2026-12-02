@@ -103,21 +103,21 @@ internal class WheelMotionState(initialIndex: Int, itemCount: Int) : DraggableSt
 
 @Composable
 internal fun rememberWheelMotionState(uiState: WheelUiState, onUiEvent: (WheelUiEvent) -> Unit): WheelMotionState {
-    val motion = remember { WheelMotionState(uiState.browseIndex, uiState.cardCount) }
-    val initialRequest = remember { uiState.browseScrollRequest.sequence }
+    val motion = remember { WheelMotionState(uiState.selectedIndex, uiState.cardCount) }
+    val initialRequest = remember { uiState.scrollRequest.sequence }
     val onEvent by rememberUpdatedState(onUiEvent)
-    val selectedIndex by rememberUpdatedState(uiState.browseIndex)
+    val selectedIndex by rememberUpdatedState(uiState.selectedIndex)
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.cardCount) { motion.updateCount(uiState.cardCount) }
-    LaunchedEffect(uiState.browseScrollRequest) {
-        val request = uiState.browseScrollRequest
+    LaunchedEffect(uiState.scrollRequest) {
+        val request = uiState.scrollRequest
         if (request.sequence != initialRequest) motion.navigateTo(request.index, animated = request.animated)
     }
     LaunchedEffect(motion) {
         snapshotFlow { motion.selectedIndex to motion.isNavigating }
             .collect { (index, navigating) ->
-                if (!navigating && index != selectedIndex) onEvent(WheelUiEvent.BrowseScrolled(index))
+                if (!navigating && index != selectedIndex) onEvent(WheelUiEvent.Scrolled(index))
             }
     }
     LaunchedEffect(motion) {

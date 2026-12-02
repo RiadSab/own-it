@@ -16,7 +16,6 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -40,8 +39,8 @@ class WheelMotionTest {
 
         onNodeWithTag("wheel").performTouchInput { swipeUp(durationMillis = 600) }
 
-        runOnIdle { assertTrue(browser.state.browseIndex > 0) }
-        onNodeWithTag("question").assertTextEquals("Question ${browser.state.browseIndex}")
+        runOnIdle { assertTrue(browser.state.selectedIndex > 0) }
+        onNodeWithTag("question").assertTextEquals("Question ${browser.state.selectedIndex}")
         assertSelectionAtPointer()
     }
 
@@ -58,7 +57,7 @@ class WheelMotionTest {
         }
         var afterDrag = 0
         runOnIdle {
-            afterDrag = browser.state.browseIndex
+            afterDrag = browser.state.selectedIndex
             assertTrue(afterDrag > 0, "mouse dragging moves the selection")
         }
 
@@ -68,9 +67,9 @@ class WheelMotionTest {
         }
 
         runOnIdle {
-            assertTrue(browser.state.browseIndex > afterDrag, "mouse wheel scrolling moves towards older cards")
+            assertTrue(browser.state.selectedIndex > afterDrag, "mouse wheel scrolling moves towards older cards")
         }
-        onNodeWithTag("question").assertTextEquals("Question ${browser.state.browseIndex}")
+        onNodeWithTag("question").assertTextEquals("Question ${browser.state.selectedIndex}")
         assertSelectionAtPointer()
     }
 
@@ -85,7 +84,7 @@ class WheelMotionTest {
             .performSemanticsAction(SemanticsActions.SetProgress) { it(39f) }
 
         onNodeWithTag("question").assertTextEquals("Question 39")
-        runOnIdle { assertEquals(39, browser.state.browseIndex) }
+        runOnIdle { assertEquals(39, browser.state.selectedIndex) }
         assertSelectionAtPointer()
     }
 
@@ -111,30 +110,11 @@ class WheelMotionTest {
         val browser = TestBrowser()
         setContent { browser.Screen() }
         onNodeWithTag("wheel").performTouchInput { swipeUp(durationMillis = 300) }
-        runOnIdle { assertTrue(browser.state.browseIndex > 0) }
+        runOnIdle { assertTrue(browser.state.selectedIndex > 0) }
         onNodeWithContentDescription("Saved cards, newest to oldest")
             .performSemanticsAction(SemanticsActions.SetProgress) { it(39f) }
 
         onNodeWithTag("question").assertTextEquals("Question 39")
-        assertSelectionAtPointer()
-    }
-
-    @Test
-    fun returningToBrowseKeepsTheManuallyScrolledCardInsteadOfAnOldNavigationTarget() = runComposeUiTest {
-        val browser = TestBrowser()
-        setContent { browser.Screen() }
-        onNodeWithTag("slot-3").performClick()
-        onNodeWithTag("wheel").performTouchInput { swipeUp(durationMillis = 600) }
-        var selected = 0
-        runOnIdle {
-            selected = browser.state.browseIndex
-            assertTrue(selected > 3)
-        }
-
-        onNodeWithText("Review").performClick()
-        onNodeWithText("Browse").performClick()
-
-        onNodeWithTag("question").assertTextEquals("Question $selected")
         assertSelectionAtPointer()
     }
 
@@ -172,14 +152,12 @@ class WheelMotionTest {
                     uiState = state,
                     onUiEvent = { event ->
                         when (event) {
-                            is WheelUiEvent.BrowseScrolled -> state = stateAt(event.index, state.browseScrollRequest)
+                            is WheelUiEvent.Scrolled -> state = stateAt(event.index, state.scrollRequest)
 
-                            is WheelUiEvent.ChangeMode -> state = state.copy(mode = event.mode)
-
-                            is WheelUiEvent.BrowseTo -> {
-                                val request = BrowseScrollRequest(
+                            is WheelUiEvent.Select -> {
+                                val request = WheelScrollRequest(
                                     event.index,
-                                    state.browseScrollRequest.sequence + 1,
+                                    state.scrollRequest.sequence + 1,
                                     animated = event.animated,
                                 )
                                 state = stateAt(event.index, request)
@@ -197,12 +175,11 @@ class WheelMotionTest {
     }
 }
 
-private fun stateAt(index: Int, request: BrowseScrollRequest = BrowseScrollRequest()): WheelUiState = WheelUiState(
+private fun stateAt(index: Int, request: WheelScrollRequest = WheelScrollRequest()): WheelUiState = WheelUiState(
     isLoading = false,
-    mode = WheelMode.BROWSE,
     cardCount = 40,
-    browseIndex = index,
-    browseScrollRequest = request,
+    selectedIndex = index,
+    scrollRequest = request,
     slots = ((index - 7).coerceAtLeast(0)..(index + 7).coerceAtMost(39)).map {
         WheelSlot(
             "card-$it",
@@ -219,7 +196,7 @@ private fun stateAt(index: Int, request: BrowseScrollRequest = BrowseScrollReque
             },
         )
     },
-    browsedCard = BrowsedCard(
+    selectedCard = SelectedCard(
         ReviewCard("card-$index", "Topic $index", "Question $index", "Answer $index"),
         "2026-12-01",
         "learned",

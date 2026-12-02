@@ -1,15 +1,15 @@
 package dev.sabti.againandagain.ui.wheel
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,15 +17,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -49,9 +46,8 @@ internal fun HalfWheel(
     modifier: Modifier = Modifier,
     onSelectSlot: ((WheelSlot) -> Unit)? = null,
     motion: WheelMotionState? = null,
-    browseIndex: Int = 0,
+    selectedIndex: Int = 0,
 ) {
-    val outline = MaterialTheme.colorScheme.outlineVariant
     val pointer = MaterialTheme.colorScheme.primary
     val fling = rememberWheelFlingBehavior()
     val movement = if (motion == null) {
@@ -83,7 +79,6 @@ internal fun HalfWheel(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val centerY = size.height / 2f
             val radiusPx = wheelRadius(spacing.toPx())
-            drawCircle(color = outline, radius = radiusPx, center = Offset(0f, centerY), style = Stroke(2.dp.toPx()))
             val tipX = radiusPx + (chipWidth / 2f + 6f).dp.toPx()
             val half = 8.dp.toPx()
             val arrow = Path().apply {
@@ -94,26 +89,31 @@ internal fun HalfWheel(
             }
             drawPath(arrow, color = pointer)
         }
+        val offset = { selectedIndex - (motion?.position ?: selectedIndex.toFloat()) }
+        // Empty slots form the wheel itself. They carry no card data or review action.
+        val filled = slots.map { it.position }.toSet()
+        (-LAST_VISIBLE_POSITION - 1..LAST_VISIBLE_POSITION + 1).filterNot { it in filled }.forEach { position ->
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier
+                    .centeredAt { centerY -> slotCenter(position + offset(), spacing.toPx(), centerY) }
+                    .graphicsLayer { alpha = slotAlpha(position + offset()) }
+                    .width(chipWidth.dp)
+                    .height((spacing - 8.dp).coerceAtLeast(14.dp))
+                    .testTag("empty-slot-$position"),
+            ) { Box(Modifier.fillMaxSize()) }
+        }
         slots.forEach { slot ->
             key(slot.key) {
-                // A card that just appeared starts one slot further on, so it slides in from the left.
-                val position = remember { Animatable(slot.position + 1f) }
-                LaunchedEffect(slot.position, motion) {
-                    if (motion == null) position.animateTo(slot.position.toFloat(), tween(durationMillis = TURN_MILLIS))
-                }
-                val displayedPosition = {
-                    if (motion == null) position.value else slot.position + browseIndex - motion.position
-                }
                 WheelChip(
                     slot = slot,
                     width = chipWidth.dp,
                     isCompact = spacing < TWO_LINE_SPACING,
                     onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
-                        .centeredAt { centerY ->
-                            slotCenter(displayedPosition(), spacing.toPx(), centerY)
-                        }
-                        .graphicsLayer { alpha = slotAlpha(displayedPosition()) },
+                        .centeredAt { centerY -> slotCenter(slot.position + offset(), spacing.toPx(), centerY) }
+                        .graphicsLayer { alpha = slotAlpha(slot.position + offset()) },
                 )
             }
         }
@@ -131,21 +131,15 @@ private fun WheelChip(
     val colors = MaterialTheme.colorScheme
     val (container, content) = when (slot.kind) {
         SlotKind.CURRENT -> colors.primaryContainer to colors.onPrimaryContainer
-
         SlotKind.DUE -> colors.secondaryContainer to colors.onSecondaryContainer
-
-        SlotKind.UPCOMING, SlotKind.REMEMBERED, SlotKind.FORGOT, SlotKind.SAVED ->
-            colors.surfaceVariant to
-                colors.onSurfaceVariant
+        SlotKind.SAVED -> colors.surfaceVariant to colors.onSurfaceVariant
     }
-    val dimmed = slot.kind != SlotKind.CURRENT && slot.kind != SlotKind.DUE && slot.kind != SlotKind.SAVED
     Surface(
         modifier = modifier
             .width(width)
             .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
-            .graphicsLayer { if (dimmed) alpha = DIMMED_ALPHA }
             .testTag("slot-${slot.position}"),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(4.dp),
         color = container,
         contentColor = content,
         tonalElevation = if (slot.kind == SlotKind.CURRENT) 4.dp else 0.dp,
@@ -197,5 +191,3 @@ private val POINTER_ROOM = 40.dp
 
 // Below this spacing, two lines of text no longer fit between two slots.
 private val TWO_LINE_SPACING = 44.dp
-private const val TURN_MILLIS = 450
-private const val DIMMED_ALPHA = 0.6f

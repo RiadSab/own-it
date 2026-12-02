@@ -40,17 +40,17 @@ class AppNavigationTest {
             setContent { App(dependencies) }
 
             waitUntil(timeoutMillis = 5_000) {
-                onAllNodesWithText("Nothing to revise now.").fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText("Your wheel starts here.").fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithText("Settings").performClick()
             onNodeWithText("A new card joins the wheel").assertIsDisplayed()
             onNodeWithText("Back").performClick()
-            onNodeWithText("Nothing to revise now.").assertIsDisplayed()
+            onNodeWithText("Your wheel starts here.").assertIsDisplayed()
 
             onNodeWithText("Add card").performClick()
             onNodeWithText("New card").assertIsDisplayed()
             onNodeWithText("Cancel").performClick()
-            onNodeWithText("Nothing to revise now.").assertIsDisplayed()
+            onNodeWithText("Your wheel starts here.").assertIsDisplayed()
         }
     }
 }

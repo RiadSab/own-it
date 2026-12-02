@@ -1,44 +1,28 @@
 package dev.sabti.againandagain.ui.wheel
 
-/**
- * What the wheel screen shows.
- *
- * @property slots the cards on the half-wheel, each at its slot position.
- * @property dueCount how many cards are due now.
- * @property review the card under the pointer, when it is due.
- * @property nextReviewLabel when nothing is due, when the next review comes, for example "tomorrow".
- * @property cardCount how many cards the wheel holds, learned ones included.
- */
+/** The single saved-card wheel and the card selected under its pointer. */
 data class WheelUiState(
     val isLoading: Boolean = true,
     val slots: List<WheelSlot> = emptyList(),
     val dueCount: Int = 0,
-    val review: ReviewCard? = null,
-    val nextReviewLabel: String? = null,
     val cardCount: Int = 0,
-    val mode: WheelMode = WheelMode.REVIEW,
-    val browseIndex: Int = 0,
-    val browsedCard: BrowsedCard? = null,
-    val browseScrollRequest: BrowseScrollRequest = BrowseScrollRequest(),
+    val selectedIndex: Int = 0,
+    val selectedCard: SelectedCard? = null,
+    val scrollRequest: WheelScrollRequest = WheelScrollRequest(),
 )
 
-/** Reviewing keeps the due order; browsing follows saved dates without changing schedules. */
-enum class WheelMode { REVIEW, BROWSE }
+/** A saved card can be read at any time, and graded when it is due. */
+data class SelectedCard(
+    val card: ReviewCard,
+    val savedDate: String,
+    val status: String,
+    val canReview: Boolean = false,
+)
 
-/** The saved card selected while browsing. */
-data class BrowsedCard(val card: ReviewCard, val savedDate: String, val status: String)
+/** Navigation is separate from the selection reported during a drag or fling. */
+data class WheelScrollRequest(val index: Int = 0, val sequence: Long = 0, val animated: Boolean = true)
 
-/** A navigation request, separate from the selection reported during a drag or fling. */
-data class BrowseScrollRequest(val index: Int = 0, val sequence: Long = 0, val animated: Boolean = true)
-
-/**
- * One card on the half-wheel (D-037).
- *
- * @property key stays the same while the card moves along the wheel, so its move can be animated.
- * @property position the slot relative to the pointer: 0 selected, positive below, negative above. In Review,
- * negative slots are cards just reviewed; in Browse, they are newer saved cards.
- * @property label a short note such as "due now", "tomorrow" or "remembered".
- */
+/** A saved card at a position relative to the pointer, with positive positions below it. */
 data class WheelSlot(
     val key: String,
     val cardId: String,
@@ -48,32 +32,10 @@ data class WheelSlot(
     val kind: SlotKind,
 )
 
-/** What a slot on the half-wheel holds. */
-enum class SlotKind {
-    /** The selected card under the pointer. */
-    CURRENT,
+/** The selected card, another due card, or another saved card. */
+enum class SlotKind { CURRENT, DUE, SAVED }
 
-    /** A card due now, waiting for its turn. */
-    DUE,
-
-    /** A card whose review comes later; shown dimmed. */
-    UPCOMING,
-
-    /** A card reviewed in this sitting and remembered. */
-    REMEMBERED,
-
-    /** A card reviewed in this sitting and forgotten. */
-    FORGOT,
-
-    /** A saved card being browsed, with no review action attached. */
-    SAVED,
-}
-
-/**
- * The card being reviewed.
- *
- * @property isAnswerShown whether the user has revealed the saved answer.
- */
+/** The question and saved answer, revealed only on request. */
 data class ReviewCard(
     val cardId: String,
     val topic: String,
