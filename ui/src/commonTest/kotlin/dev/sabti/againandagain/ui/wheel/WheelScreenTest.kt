@@ -72,6 +72,15 @@ class WheelScreenTest {
     }
 
     @Test
+    fun caughtUpWithOnlyLearnedCardsShowsNoInventedReviewDateOrFirstCardPrompt() = runComposeUiTest {
+        setContent { screen(WheelUiState(isLoading = false, cardCount = 1)) }
+        onNodeWithText("All caught up").assertIsDisplayed()
+        onNodeWithText("No more reviews scheduled.").assertIsDisplayed()
+        onNodeWithText("Your wheel starts here.").assertDoesNotExist()
+        onNodeWithText("Show answer").assertDoesNotExist()
+    }
+
+    @Test
     fun wideScreenKeepsTheCardToTheRight() = runComposeUiTest {
         setContent { Box(Modifier.size(1000.dp, 680.dp)) { screen(state) } }
         assertTrue(onNodeWithTag("question").getBoundsInRoot().left > onNodeWithTag("slot-0").getBoundsInRoot().right)

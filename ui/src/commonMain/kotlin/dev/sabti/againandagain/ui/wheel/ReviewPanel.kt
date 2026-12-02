@@ -33,6 +33,8 @@ fun ReviewPanel(
     onUiEvent: (WheelUiEvent) -> Unit,
     onAddCard: () -> Unit,
     modifier: Modifier = Modifier,
+    hasSavedCards: Boolean = false,
+    nextReviewLabel: String? = null,
 ) {
     AnimatedContent(
         targetState = selectedCard,
@@ -49,16 +51,30 @@ fun ReviewPanel(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (selected == null) {
-                    Text("Your wheel starts here.", style = MaterialTheme.typography.titleMedium)
-                    Text("Add your first card to fill a slot, then turn the wheel to explore what you saved.")
-                    OutlinedButton(onClick = onAddCard) { Text("Add a card") }
-                } else {
-                    Text(
-                        text = "Saved ${selected.savedDate} · ${selected.status}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Question(selected = selected, onUiEvent = onUiEvent)
+                when {
+                    selected == null && hasSavedCards -> {
+                        Text(
+                            "All caught up",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.testTag("caught-up"),
+                        )
+                        Text(nextReviewLabel ?: "No more reviews scheduled.")
+                        Text("Turn the wheel to revisit your saved cards.")
+                    }
+
+                    selected == null -> {
+                        Text("Your wheel starts here.", style = MaterialTheme.typography.titleMedium)
+                        Text("Add your first card to fill a slot, then turn the wheel to explore what you saved.")
+                        OutlinedButton(onClick = onAddCard) { Text("Add a card") }
+                    }
+
+                    else -> {
+                        Text(
+                            text = "Saved ${selected.savedDate} · ${selected.status}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Question(selected = selected, onUiEvent = onUiEvent)
+                    }
                 }
             }
         }

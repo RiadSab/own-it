@@ -3,12 +3,14 @@ package dev.sabti.againandagain.ui.wheel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.wheel.CardStatus
 import dev.sabti.againandagain.core.wheel.ReviewResult
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.dueAt
 import dev.sabti.againandagain.core.wheel.statusAt
+import dev.sabti.againandagain.ui.text.relativeDay
 import dev.sabti.againandagain.ui.text.statusLabel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +32,8 @@ class WheelViewModel(
     private val loading = Mutex()
     private val answering = Mutex()
     private var savedCards: List<Card> = emptyList()
+    private var dueCount = 0
+    private val savedCardOffset: Int get() = if (savedCards.isNotEmpty() && dueCount == 0) 1 else 0
 
     init {
         viewModelScope.launch { reload() }
@@ -55,7 +59,7 @@ class WheelViewModel(
 
             is WheelUiEvent.Scrolled -> publish(event.index)
 
-            WheelUiEvent.NextDue -> nextDueIndex()?.let { publish(it, requestScroll = true) }
+            WheelUiEvent.NextDue -> publish(0, requestScroll = true)
 
             is WheelUiEvent.Refresh -> viewModelScope.launch { reload(event.selectCardId) }
         }
@@ -69,34 +73,40 @@ class WheelViewModel(
         if (current.statusAt(wheel.currentTime()) != CardStatus.DUE) return@withLock reload()
         val recall = if (event.remembered) Recall.REMEMBERED else Recall.FORGOT
         if (wheel.review(event.cardId, recall) is ReviewResult.Reviewed) {
-            reload()
-            nextDueIndex()?.let { publish(it, requestScroll = true) }
+            reload(returnToStart = true)
         }
     }
 
-    private suspend fun reload(selectCardId: String? = null) = loading.withLock {
+    private suspend fun reload(selectCardId: String? = null, returnToStart: Boolean = false) = loading.withLock {
         val previous = _uiState.value
-        savedCards = wheel.cards().sortedWith(compareByDescending<Card> { it.createdAt }.thenBy { it.id })
+        val now = wheel.currentTime()
+        val cards = wheel.cards()
+        val due = cards.dueAt(now)
+        dueCount = due.size
+        val dueIds = due.map { it.id }.toSet()
+        savedCards = due + cards.filterNot { it.id in dueIds }
+            .sortedWith(compareByDescending<Card> { it.createdAt }.thenBy { it.id })
         val wantedId = selectCardId ?: previous.selectedCard?.card?.cardId
         val preserved = savedCards.indexOfFirst { it.id == wantedId }.takeIf { it >= 0 }
-        val index = preserved ?: if (previous.isLoading) nextDueIndex() ?: 0 else previous.selectedIndex
+        val reviewedElsewhere = previous.selectedCard?.canReview == true && wantedId !in dueIds
+        val index = when {
+            selectCardId != null && preserved != null -> preserved + savedCardOffset
+            returnToStart || previous.isLoading || previous.selectedCard == null || reviewedElsewhere -> 0
+            preserved != null -> preserved + savedCardOffset
+            else -> previous.selectedIndex
+        }
         publish(index, requestScroll = true, animated = false)
-    }
-
-    private fun nextDueIndex(): Int? {
-        val next = savedCards.dueAt(wheel.currentTime()).firstOrNull() ?: return null
-        return savedCards.indexOfFirst { it.id == next.id }
     }
 
     private fun publish(index: Int, requestScroll: Boolean = false, animated: Boolean = true) {
         val now = wheel.currentTime()
         val offset = utcOffset()
-        val selectedIndex = index.coerceIn(0, savedCards.lastIndex.coerceAtLeast(0))
-        val card = savedCards.getOrNull(selectedIndex)
+        val selectedIndex = index.coerceIn(0, (savedCards.lastIndex + savedCardOffset).coerceAtLeast(0))
+        val card = savedCards.getOrNull(selectedIndex - savedCardOffset)
         val slots = (
-            (selectedIndex - SLOT_RADIUS).coerceAtLeast(
+            (selectedIndex - savedCardOffset - SLOT_RADIUS).coerceAtLeast(
                 0,
-            )..(selectedIndex + SLOT_RADIUS).coerceAtMost(savedCards.lastIndex)
+            )..(selectedIndex - savedCardOffset + SLOT_RADIUS).coerceAtMost(savedCards.lastIndex)
             )
             .map { slotIndex ->
                 val saved = savedCards[slotIndex]
@@ -105,9 +115,9 @@ class WheelViewModel(
                     cardId = saved.id,
                     topic = saved.topic,
                     label = statusLabel(saved, now, offset),
-                    position = slotIndex - selectedIndex,
+                    position = slotIndex + savedCardOffset - selectedIndex,
                     kind = when {
-                        slotIndex == selectedIndex -> SlotKind.CURRENT
+                        slotIndex + savedCardOffset == selectedIndex -> SlotKind.CURRENT
                         saved.statusAt(now) == CardStatus.DUE -> SlotKind.DUE
                         else -> SlotKind.SAVED
                     },
@@ -119,7 +129,11 @@ class WheelViewModel(
                 isLoading = false,
                 slots = slots,
                 cardCount = savedCards.size,
-                dueCount = savedCards.dueAt(now).size,
+                dueCount = dueCount,
+                nextReviewLabel = savedCards.mapNotNull {
+                    val schedule = it.schedule as? CardSchedule.Active
+                    schedule?.let { active -> maxOf(it.joinsWheelAt, active.nextReviewAt) }
+                }.minOrNull()?.let { "Next review ${relativeDay(now, it, offset)}" },
                 selectedIndex = selectedIndex,
                 selectedCard = card?.let {
                     SelectedCard(

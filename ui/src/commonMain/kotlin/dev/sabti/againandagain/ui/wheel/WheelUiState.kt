@@ -8,8 +8,13 @@ data class WheelUiState(
     val cardCount: Int = 0,
     val selectedIndex: Int = 0,
     val selectedCard: SelectedCard? = null,
+    val nextReviewLabel: String? = null,
     val scrollRequest: WheelScrollRequest = WheelScrollRequest(),
-)
+) {
+    /** When nothing is due, the wheel rests before the saved cards without selecting one. */
+    val savedCardOffset: Int get() = if (cardCount > 0 && dueCount == 0) 1 else 0
+    val positionCount: Int get() = cardCount + savedCardOffset
+}
 
 /** A saved card can be read at any time, and graded when it is due. */
 data class SelectedCard(

@@ -67,20 +67,20 @@ class WheelMotionTest {
         }
 
         runOnIdle {
-            assertTrue(browser.state.selectedIndex > afterDrag, "mouse wheel scrolling moves towards older cards")
+            assertTrue(browser.state.selectedIndex > afterDrag, "mouse wheel scrolling moves to later wheel positions")
         }
         onNodeWithTag("question").assertTextEquals("Question ${browser.state.selectedIndex}")
         assertSelectionAtPointer()
     }
 
     @Test
-    fun aWheelChipSelectsItsCardAndTheSliderReachesTheOldest() = runComposeUiTest {
+    fun aWheelChipSelectsItsCardAndTheSliderReachesTheLast() = runComposeUiTest {
         val browser = TestBrowser()
         setContent { browser.Screen() }
 
         onNodeWithTag("slot-3").performClick()
         onNodeWithTag("question").assertTextEquals("Question 3")
-        onNodeWithContentDescription("Saved cards, newest to oldest")
+        onNodeWithContentDescription("Wheel position, due cards then saved cards")
             .performSemanticsAction(SemanticsActions.SetProgress) { it(39f) }
 
         onNodeWithTag("question").assertTextEquals("Question 39")
@@ -92,7 +92,7 @@ class WheelMotionTest {
     fun theNativeSliderCanNavigateToTheEndsWithAKeyboard() = runComposeUiTest {
         val browser = TestBrowser()
         setContent { browser.Screen() }
-        val slider = onNodeWithContentDescription("Saved cards, newest to oldest")
+        val slider = onNodeWithContentDescription("Wheel position, due cards then saved cards")
         slider.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
 
         slider.performKeyInput { pressKey(Key.MoveEnd) }
@@ -102,7 +102,7 @@ class WheelMotionTest {
     }
 
     @Test
-    fun reducedMotionStillAllowsDraggingAndSelectingTheOldestCard() = runComposeUiTest(
+    fun reducedMotionStillAllowsDraggingAndSelectingTheLastCard() = runComposeUiTest(
         effectContext = object : MotionDurationScale {
             override val scaleFactor: Float = 0f
         },
@@ -111,7 +111,7 @@ class WheelMotionTest {
         setContent { browser.Screen() }
         onNodeWithTag("wheel").performTouchInput { swipeUp(durationMillis = 300) }
         runOnIdle { assertTrue(browser.state.selectedIndex > 0) }
-        onNodeWithContentDescription("Saved cards, newest to oldest")
+        onNodeWithContentDescription("Wheel position, due cards then saved cards")
             .performSemanticsAction(SemanticsActions.SetProgress) { it(39f) }
 
         onNodeWithTag("question").assertTextEquals("Question 39")
@@ -178,6 +178,7 @@ class WheelMotionTest {
 private fun stateAt(index: Int, request: WheelScrollRequest = WheelScrollRequest()): WheelUiState = WheelUiState(
     isLoading = false,
     cardCount = 40,
+    dueCount = 40,
     selectedIndex = index,
     scrollRequest = request,
     slots = ((index - 7).coerceAtLeast(0)..(index + 7).coerceAtMost(39)).map {
@@ -185,20 +186,21 @@ private fun stateAt(index: Int, request: WheelScrollRequest = WheelScrollRequest
             "card-$it",
             "card-$it",
             "Topic $it",
-            "learned",
+            "due now",
             it - index,
             if (it ==
                 index
             ) {
                 SlotKind.CURRENT
             } else {
-                SlotKind.SAVED
+                SlotKind.DUE
             },
         )
     },
     selectedCard = SelectedCard(
         ReviewCard("card-$index", "Topic $index", "Question $index", "Answer $index"),
         "2026-12-01",
-        "learned",
+        "due now",
+        canReview = true,
     ),
 )

@@ -20,6 +20,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WheelViewModelTest {
@@ -39,22 +40,44 @@ class WheelViewModelTest {
     }
 
     @Test
-    fun oneWheelReachesEveryCardNewestToOldestAndStartsOnTheNextDueCard() = runTest(dispatcher) {
+    fun dueCardsComeFirstInReviewOrderAheadOfNewerSavedCards() = runTest(dispatcher) {
+        val first = testWheel.add("First due")
+        testWheel.advanceBy(1.days)
+        val second = testWheel.add("Second due")
+        testWheel.advanceBy(1.days)
+        val newest = testWheel.add("Not due yet")
+        val model = loadedViewModel()
+        assertEquals(first, model.uiState.value.selectedCard?.card?.cardId)
+        assertEquals(listOf(first, second, newest), model.uiState.value.slots.map { it.cardId })
+        assertEquals(0, model.uiState.value.selectedIndex)
+        model.onUiEvent(WheelUiEvent.Select(2))
+        assertEquals(newest, model.uiState.value.selectedCard?.card?.cardId)
+        model.onUiEvent(WheelUiEvent.NextDue)
+        assertEquals(first, model.uiState.value.selectedCard?.card?.cardId)
+    }
+
+    @Test
+    fun aRestPositionPrecedesEverySavedCardNewestToOldestWhenNothingIsDue() = runTest(dispatcher) {
         val ids = (1..40).map {
             val id = testWheel.add("Card $it")
-            testWheel.advanceBy(1.days)
+            // A distinct creation time without making any of these cards due.
+            testWheel.advanceBy(1.minutes)
             id
         }
         val model = loadedViewModel()
-        assertEquals(ids.first(), model.uiState.value.selectedCard?.card?.cardId)
-        model.onUiEvent(WheelUiEvent.Select(0))
+        assertNull(model.uiState.value.selectedCard)
+        assertEquals(40, model.uiState.value.cardCount)
+        assertEquals(41, model.uiState.value.positionCount)
+        assertEquals(1, model.uiState.value.slots.first().position)
+        model.onUiEvent(WheelUiEvent.Select(1))
         assertEquals(ids.last(), model.uiState.value.selectedCard?.card?.cardId)
         model.onUiEvent(WheelUiEvent.Select(1000))
-        assertEquals(39, model.uiState.value.selectedIndex)
+        assertEquals(40, model.uiState.value.selectedIndex)
         assertEquals(ids.first(), model.uiState.value.selectedCard?.card?.cardId)
         assertTrue(model.uiState.value.slots.size <= 15)
         model.onUiEvent(WheelUiEvent.Select(-5))
         assertEquals(0, model.uiState.value.selectedIndex)
+        assertNull(model.uiState.value.selectedCard)
     }
 
     @Test
@@ -67,7 +90,7 @@ class WheelViewModelTest {
         testWheel.add("New Kotlin")
         val before = testWheel.wheel.cards()
         val model = loadedViewModel()
-        model.onUiEvent(WheelUiEvent.Scrolled(1))
+        model.onUiEvent(WheelUiEvent.Scrolled(2))
         model.onUiEvent(WheelUiEvent.ShowAnswer(learned))
         model.onUiEvent(WheelUiEvent.Answer(false, learned))
         advanceUntilIdle()
@@ -86,43 +109,93 @@ class WheelViewModelTest {
         advanceUntilIdle()
         assertEquals(0, testWheel.wheel.find(first)?.reviews?.size)
         model.onUiEvent(WheelUiEvent.ShowAnswer(first))
+        assertEquals(2, model.uiState.value.dueCount)
+        assertEquals(0, testWheel.wheel.find(first)?.reviews?.size)
         model.onUiEvent(WheelUiEvent.Answer(true, first))
         model.onUiEvent(WheelUiEvent.Answer(true, first))
         advanceUntilIdle()
         assertEquals(1, testWheel.wheel.find(first)?.reviews?.size)
         assertEquals(0, testWheel.wheel.find(second)?.reviews?.size)
         assertEquals(second, model.uiState.value.selectedCard?.card?.cardId)
+        assertEquals(listOf(second, first), model.uiState.value.slots.map { it.cardId })
         model.onUiEvent(WheelUiEvent.ShowAnswer(first))
         assertFalse(model.uiState.value.selectedCard?.card?.isAnswerShown ?: true)
     }
 
     @Test
-    fun theLastReviewKeepsTheCardVisibleWithItsNewSchedule() = runTest(dispatcher) {
+    fun theLastRememberedCardMovesBehindTheRestPositionAndCanBeReadAgain() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        testWheel.advanceBy(1.days)
+        val model = loadedViewModel()
+        model.onUiEvent(WheelUiEvent.ShowAnswer(id))
+        model.onUiEvent(WheelUiEvent.Answer(true, id))
+        advanceUntilIdle()
+        assertNull(model.uiState.value.selectedCard)
+        assertEquals("Next review in 3 days", model.uiState.value.nextReviewLabel)
+        assertEquals(0, model.uiState.value.dueCount)
+        assertEquals(1, model.uiState.value.cardCount)
+        assertEquals(1, model.uiState.value.slots.single().position)
+        model.onUiEvent(WheelUiEvent.Scrolled(1))
+        assertEquals(id, model.uiState.value.selectedCard?.card?.cardId)
+        assertEquals("next review in 3 days", model.uiState.value.selectedCard?.status)
+        model.onUiEvent(WheelUiEvent.ShowAnswer(id))
+        model.onUiEvent(WheelUiEvent.Answer(true, id))
+        advanceUntilIdle()
+        assertEquals(1, testWheel.wheel.find(id)?.reviews?.size)
+        assertFalse(model.uiState.value.selectedCard?.canReview ?: true)
+        model.onUiEvent(WheelUiEvent.NextDue)
+        assertNull(model.uiState.value.selectedCard)
+    }
+
+    @Test
+    fun forgettingTheLastCardAlsoFinishesTodayAndSchedulesTomorrow() = runTest(dispatcher) {
         val id = testWheel.add("SQL")
         testWheel.advanceBy(1.days)
         val model = loadedViewModel()
         model.onUiEvent(WheelUiEvent.ShowAnswer(id))
         model.onUiEvent(WheelUiEvent.Answer(false, id))
         advanceUntilIdle()
+        assertNull(model.uiState.value.selectedCard)
+        assertEquals("Next review tomorrow", model.uiState.value.nextReviewLabel)
+        assertEquals(1, testWheel.wheel.find(id)?.reviews?.size)
+    }
+
+    @Test
+    fun restartingAfterAReviewStillStartsCaughtUp() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        testWheel.advanceBy(1.days)
+        testWheel.wheel.review(id, Recall.REMEMBERED)
+        val model = loadedViewModel()
+        assertNull(model.uiState.value.selectedCard)
+        assertEquals("Next review in 3 days", model.uiState.value.nextReviewLabel)
+        assertEquals(1, model.uiState.value.slots.single().position)
+    }
+
+    @Test
+    fun learnedCardsRemainReachableWithoutInventingANextReview() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        repeat(6) { testWheel.wheel.review(id, Recall.REMEMBERED) }
+        val model = loadedViewModel()
+        assertNull(model.uiState.value.selectedCard)
+        assertNull(model.uiState.value.nextReviewLabel)
+        model.onUiEvent(WheelUiEvent.Select(1))
         assertEquals(id, model.uiState.value.selectedCard?.card?.cardId)
-        assertEquals("next review tomorrow", model.uiState.value.selectedCard?.status)
-        assertFalse(model.uiState.value.selectedCard?.canReview ?: true)
-        assertEquals(0, model.uiState.value.dueCount)
+        assertEquals("learned", model.uiState.value.selectedCard?.status)
     }
 
     @Test
     fun selectionSurvivesSyncInsertionAndMovesToANeighborAfterDeletion() = runTest(dispatcher) {
         val old = testWheel.add("Old")
-        testWheel.advanceBy(1.days)
+        testWheel.advanceBy(1.minutes)
         val selected = testWheel.add("Selected")
         val model = loadedViewModel()
-        model.onUiEvent(WheelUiEvent.Select(0))
-        testWheel.advanceBy(1.days)
+        model.onUiEvent(WheelUiEvent.Select(1))
+        testWheel.advanceBy(1.minutes)
         testWheel.add("New arrival")
         refreshSignals.emit(Unit)
         advanceUntilIdle()
         assertEquals(selected, model.uiState.value.selectedCard?.card?.cardId)
-        assertEquals(1, model.uiState.value.selectedIndex)
+        assertEquals(2, model.uiState.value.selectedIndex)
         testWheel.wheel.delete(selected)
         refreshSignals.emit(Unit)
         advanceUntilIdle()
@@ -139,25 +212,46 @@ class WheelViewModelTest {
         advanceUntilIdle()
         assertEquals(saved, model.uiState.value.selectedCard?.card?.cardId)
         assertFalse(model.uiState.value.selectedCard?.canReview ?: true)
-        assertEquals(0, model.uiState.value.selectedIndex)
+        assertEquals(1, model.uiState.value.selectedIndex)
         model.onUiEvent(WheelUiEvent.NextDue)
         assertTrue(model.uiState.value.selectedCard?.canReview == true)
     }
 
     @Test
-    fun waitingCardsBecomeReviewableOnRefreshAndADeletedSelectionDisappears() = runTest(dispatcher) {
+    fun newDueCardsReplaceTheRestPositionAndDeletionReturnsToAnEmptyWheel() = runTest(dispatcher) {
         val id = testWheel.add("SQL")
         val model = loadedViewModel()
-        assertFalse(model.uiState.value.selectedCard?.canReview ?: true)
+        assertNull(model.uiState.value.selectedCard)
+        assertEquals("Next review tomorrow", model.uiState.value.nextReviewLabel)
         testWheel.advanceBy(1.days)
         refreshSignals.emit(Unit)
         advanceUntilIdle()
         assertTrue(model.uiState.value.selectedCard?.canReview == true)
+        assertEquals(id, model.uiState.value.selectedCard?.card?.cardId)
+        assertEquals(1, model.uiState.value.positionCount)
         testWheel.wheel.delete(id)
         refreshSignals.emit(Unit)
         advanceUntilIdle()
         assertNull(model.uiState.value.selectedCard)
+        assertEquals(0, model.uiState.value.positionCount)
         assertEquals(emptyList(), model.uiState.value.slots)
+    }
+
+    @Test
+    fun aReviewOnAnotherDeviceAdvancesTheSelectedDueCard() = runTest(dispatcher) {
+        val first = testWheel.add("First")
+        val second = testWheel.add("Second")
+        testWheel.advanceBy(1.days)
+        val model = loadedViewModel()
+        testWheel.wheel.review(first, Recall.REMEMBERED)
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+        assertEquals(second, model.uiState.value.selectedCard?.card?.cardId)
+        testWheel.wheel.review(second, Recall.REMEMBERED)
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+        assertNull(model.uiState.value.selectedCard)
+        assertEquals(0, model.uiState.value.dueCount)
     }
 
     private fun TestScope.loadedViewModel(): WheelViewModel {

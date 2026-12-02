@@ -83,6 +83,8 @@ fun WheelScreen(
                     if (!uiState.isLoading) {
                         ReviewPanel(
                             selectedCard = uiState.selectedCard,
+                            hasSavedCards = uiState.cardCount > 0,
+                            nextReviewLabel = uiState.nextReviewLabel,
                             onUiEvent = onUiEvent,
                             onAddCard = onAddCard,
                         )

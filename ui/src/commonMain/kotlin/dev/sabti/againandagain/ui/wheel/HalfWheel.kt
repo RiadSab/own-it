@@ -1,5 +1,7 @@
 package dev.sabti.againandagain.ui.wheel
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -18,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -107,6 +110,13 @@ internal fun HalfWheel(
         }
         slots.forEach { slot ->
             key(slot.key) {
+                // A completed card moves behind the due cards even when the pointer stays at index zero.
+                val slotIndex by animateFloatAsState(
+                    targetValue = (selectedIndex + slot.position).toFloat(),
+                    animationSpec = spring(stiffness = 500f),
+                    label = "Card order",
+                )
+                val position = { slotIndex - (motion?.position ?: selectedIndex.toFloat()) }
                 WheelChip(
                     slot = slot,
                     width = chipWidth.dp,
@@ -114,8 +124,8 @@ internal fun HalfWheel(
                     isCompact = spacing < TWO_LINE_SPACING,
                     onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
-                        .centeredAt { centerY -> slotCenter(slot.position + offset(), spacing.toPx(), centerY) }
-                        .graphicsLayer { alpha = slotAlpha(slot.position + offset()) },
+                        .centeredAt { centerY -> slotCenter(position(), spacing.toPx(), centerY) }
+                        .graphicsLayer { alpha = slotAlpha(position()) },
                 )
             }
         }
