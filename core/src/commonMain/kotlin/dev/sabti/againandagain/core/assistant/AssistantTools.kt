@@ -6,10 +6,10 @@ import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
-import dev.sabti.againandagain.core.wheel.AddCardResult
 import dev.sabti.againandagain.core.wheel.CardStatus
 import dev.sabti.againandagain.core.wheel.CorrectReviewResult
 import dev.sabti.againandagain.core.wheel.MAX_CANDIDATES
+import dev.sabti.againandagain.core.wheel.RememberCardResult
 import dev.sabti.againandagain.core.wheel.ReviewResult
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.localDate
@@ -51,6 +51,15 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
                 stringProperty(name = "question", description = "One short question that tests the key point.")
                 stringProperty(name = "answer", description = "The short answer to remember.")
                 stringProperty(name = "source_url", description = "The page the knowledge comes from, if there is one.")
+                putJsonObject("distinct_from") {
+                    put("type", "array")
+                    putJsonObject("items") { put("type", "string") }
+                    put("description", "Ids of related cards you have compared and confirmed test different concepts.")
+                }
+                stringProperty(
+                    name = "distinction",
+                    description = "When distinct_from is used, explain the new concept not covered by those cards.",
+                )
             },
             required = listOf("topic", "question", "answer"),
         ),
@@ -102,6 +111,8 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
             question = arguments.string("question") ?: return missing("question"),
             answer = arguments.string("answer") ?: return missing("answer"),
             sourceUrl = arguments.string("source_url"),
+            distinctFrom = arguments.optionalStringArray("distinct_from") ?: return missing("distinct_from"),
+            distinction = arguments.string("distinction"),
         )
 
         ASKED_BEFORE -> askedBefore(arguments.stringList("keywords") ?: return missing("keywords"))
@@ -117,26 +128,71 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
         else -> ToolReply("There is no tool named \"$name\".", isError = true)
     }
 
-    /** Saves a new card from the conversation. */
-    suspend fun remember(topic: String, question: String, answer: String, sourceUrl: String? = null): ToolReply {
+    /**
+     * Saves a new concept, reuses identical content, or asks for a comparison with related saved cards.
+     * [distinctFrom] requires a [distinction] explaining what the new question adds.
+     */
+    suspend fun remember(
+        topic: String,
+        question: String,
+        answer: String,
+        sourceUrl: String? = null,
+        distinctFrom: List<String> = emptyList(),
+        distinction: String? = null,
+    ): ToolReply {
+        if (distinctFrom.isNotEmpty() && distinction.isNullOrBlank()) {
+            return ToolReply(
+                "Nothing was saved. Explain in distinction what the new question tests that the " +
+                    "distinct_from cards do not. If it is the same concept, reuse the existing card instead.",
+                isError = true,
+            )
+        }
         val source = sourceUrl?.takeIf { it.isNotBlank() }?.let(CardSource::Link) ?: CardSource.Chat
         return when (
-            val result = wheel.add(
+            val result = wheel.remember(
                 NewCard(topic = topic, question = question, answer = answer, source = source),
+                distinctFrom = distinctFrom.toSet(),
             )
         ) {
-            is AddCardResult.Invalid -> ToolReply(
+            is RememberCardResult.Invalid -> ToolReply(
                 "The card was not saved: ${result.problems.joinToString { it.explanation() }}.",
                 isError = true,
             )
 
-            is AddCardResult.Added -> {
+            is RememberCardResult.Added -> {
                 val joinsAt = result.card.joinsWheelAt
                 ToolReply(
                     "Saved card ${result.card.id} under \"${result.card.topic}\". " +
                         "Its first review is ${dayPhrase(joinsAt)}, on ${date(joinsAt)}.",
                 )
             }
+
+            is RememberCardResult.AlreadySaved -> ToolReply(
+                "Already saved as card ${result.card.id}. No new card was created. Its content, " +
+                    "schedule and review history are unchanged. Reuse this card; do not save it again.\n\n" +
+                    describe(result.card, wheel.currentTime()),
+            )
+
+            is RememberCardResult.NeedsComparison -> {
+                val shown = result.cards.take(MAX_CANDIDATES)
+                ToolReply(
+                    "Nothing was saved. These existing cards may already cover this concept. " +
+                        "Compare their questions and answers with the proposed card. If one covers it, " +
+                        "reuse its id and do not call remember again. A reworded question or a revised answer " +
+                        "is not a new concept; corrections belong in the existing card's editor. " +
+                        "Only for a distinct concept, retry remember with distinct_from containing the ids " +
+                        "you compared, and distinction explaining what is new. Keep previously compared ids " +
+                        "if another batch is returned.\n" +
+                        "Showing ${shown.size} of ${result.cards.size} cards still to compare." +
+                        shown.joinToString(separator = "") { "\n\n" + describe(it, wheel.currentTime()) },
+                    isError = true,
+                )
+            }
+
+            RememberCardResult.IdConflict -> ToolReply(
+                "Nothing was saved because the generated card id is already used. Retry remember.",
+                isError = true,
+            )
         }
     }
 

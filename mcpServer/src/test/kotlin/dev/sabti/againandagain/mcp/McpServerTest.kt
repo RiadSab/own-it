@@ -90,15 +90,18 @@ class McpServerTest {
                         }
                         assertEquals(listOf("remember", "asked_before", "due_today", "record_answer"), tools)
 
-                        val saved = client.callTool(
-                            "remember",
-                            buildJsonObject {
-                                put("topic", "Spring transactions")
-                                put("question", "What does REQUIRES_NEW do when a transaction is already running?")
-                                put("answer", "It suspends the outer transaction and starts a new one.")
-                            },
-                        )
+                        val cardArguments = buildJsonObject {
+                            put("topic", "Spring transactions")
+                            put("question", "What does REQUIRES_NEW do when a transaction is already running?")
+                            put("answer", "It suspends the outer transaction and starts a new one.")
+                        }
+                        val saved = client.callTool("remember", cardArguments)
                         assertTrue(saved.startsWith("Saved card "), saved)
+                        repeat(2) {
+                            val duplicate = client.callTool("remember", cardArguments)
+                            assertTrue(duplicate.startsWith("Already saved as card "), duplicate)
+                        }
+                        val original = wheel.cards().single()
 
                         val found = client.callTool(
                             "asked_before",
@@ -110,6 +113,29 @@ class McpServerTest {
                             },
                         )
                         assertTrue("Found 1 saved card" in found, found)
+
+                        val reworded = client.callTool(
+                            "remember",
+                            buildJsonObject {
+                                put("topic", "Spring transactions")
+                                put("question", "How does REQUIRES_NEW affect an outer transaction?")
+                                put("answer", "It suspends the outer transaction and runs another independently.")
+                            },
+                        )
+                        assertTrue(reworded.startsWith("Nothing was saved"), reworded)
+                        assertTrue(original.id in reworded, reworded)
+                        assertEquals(listOf(original), wheel.cards())
+
+                        val distinct = buildJsonObject {
+                            put("topic", "Spring transactions")
+                            put("question", "Which exceptions trigger rollback?")
+                            put("answer", "Unchecked exceptions by default.")
+                            putJsonArray("distinct_from") { add(original.id) }
+                            put("distinction", "Rollback rules, not transaction propagation.")
+                        }
+                        assertTrue(client.callTool("remember", distinct).startsWith("Saved card "))
+                        assertTrue(client.callTool("remember", distinct).startsWith("Already saved as card "))
+                        assertEquals(2, wheel.cards().size)
 
                         val error = client.request(
                             "tools/call",

@@ -11,6 +11,11 @@ internal const val REMEMBER_DESCRIPTION =
         "Write one short question that tests the key point, and the short answer to remember, " +
         "in the language of the conversation. " +
         "Do not save small talk, opinions, or personal or secret data such as passwords and keys. " +
+        "Keep the existing topic name when discussing it again. Do not save a second card for the same concept " +
+        "just because the wording or answer changed. Identical content returns the existing card. " +
+        "If related cards are returned, nothing was saved: compare them and reuse the existing card if it covers " +
+        "the concept. Only for a distinct concept, retry with their ids in distinct_from and explain the " +
+        "difference in distinction. Never use these fields just to bypass a duplicate warning. " +
         "Then tell the user in one sentence that the card was saved and when it is first reviewed."
 
 internal const val ASKED_BEFORE_DESCRIPTION =
@@ -50,6 +55,9 @@ internal const val SERVER_INSTRUCTIONS =
         "tell the user they asked this before and when, ask them to answer first, " +
         "compare their answer with the saved one, then call record_answer.\n" +
         "3. Otherwise answer the question, then call remember once with its key point " +
-        "as one short question and a short answer.\n" +
+        "as one short question and a short answer. Keep topic names consistent. Reuse an existing card for " +
+        "the same concept, including reworded questions or corrected answers. If remember returns related " +
+        "cards, nothing was saved: compare them. Retry with distinct_from ids and a distinction only when " +
+        "the new card tests a different concept. Never blindly retry to bypass this check.\n" +
         "4. When the user wants to revise or be quizzed, call due_today and ask the questions one at a time.\n" +
         "5. If the user disagrees with a grade, call record_answer again with correction=true."

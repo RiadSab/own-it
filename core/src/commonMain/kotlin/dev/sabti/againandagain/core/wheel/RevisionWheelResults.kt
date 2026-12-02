@@ -14,6 +14,24 @@ sealed interface AddCardResult {
     data class Invalid(val problems: List<NewCardProblem>) : AddCardResult
 }
 
+/** The result of [RevisionWheel.remember], which checks for duplicates before creating a card. */
+sealed interface RememberCardResult {
+    /** A new card was saved. */
+    data class Added(val card: Card) : RememberCardResult
+
+    /** The question and answer already exist. Nothing, including the review schedule, changed. */
+    data class AlreadySaved(val card: Card) : RememberCardResult
+
+    /** Nothing was saved. Compare these cards before deciding whether the new concept is distinct. */
+    data class NeedsComparison(val cards: List<Card>) : RememberCardResult
+
+    /** Nothing was saved because the proposed card is invalid. */
+    data class Invalid(val problems: List<NewCardProblem>) : RememberCardResult
+
+    /** The proposed new id is already used or permanently deleted. Retry with a fresh id. */
+    data object IdConflict : RememberCardResult
+}
+
 /** The result of [RevisionWheel.review]. */
 sealed interface ReviewResult {
     /** The review was saved, and [card] carries the new schedule. */

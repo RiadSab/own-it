@@ -40,6 +40,10 @@ The desktop app and the MCP server keep the wheel in `again-and-again.db`, in th
 
 Set the environment variable `AGAIN_AND_AGAIN_DATA_DIR` to use another folder, for example for a demo.
 
+`remember` reuses an existing card for an identical question and answer under the same topic. When it finds related cards, it saves nothing until the assistant compares them. A separate concept can be saved with the compared card ids in `distinct_from` and an explanation in `distinction`. Rewording an existing question should reuse its card. Review dates and history are preserved.
+
+After updating the MCP server, rebuild it with `./gradlew :mcpServer:installDist`, then fully quit and reopen the connected assistant app so it starts the updated server.
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).

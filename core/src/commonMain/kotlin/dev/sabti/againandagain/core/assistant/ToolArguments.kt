@@ -21,3 +21,14 @@ internal fun JsonObject?.stringList(name: String): List<String>? = when (val val
     is JsonPrimitive -> value.contentOrNull?.split(',')
     else -> null
 }
+
+/** Reads an optional comparison list strictly: missing means empty; malformed values are rejected. */
+internal fun JsonObject?.optionalStringArray(name: String): List<String>? {
+    val value = this?.get(name) ?: return emptyList()
+    if (value !is JsonArray) return null
+    return value.map {
+        val text = (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.contentOrNull
+        if (text.isNullOrBlank()) return null
+        text
+    }
+}

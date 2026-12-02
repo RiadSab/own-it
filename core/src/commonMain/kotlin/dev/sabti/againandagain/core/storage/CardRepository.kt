@@ -2,10 +2,13 @@ package dev.sabti.againandagain.core.storage
 
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardDeletion
+import dev.sabti.againandagain.core.card.duplicateOf
+import dev.sabti.againandagain.core.card.relatedTo
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.sync.CardChanges
 import dev.sabti.againandagain.core.sync.ChangeBatch
 import dev.sabti.againandagain.core.sync.mergeCardChanges
+import dev.sabti.againandagain.core.wheel.RememberCardResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +38,25 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
             }
             signalChanges()
         }
+    }
+
+    /**
+     * Checks duplicates and inserts a new card under one write lock. [distinctFrom] lists the related
+     * cards whose concepts the caller has compared; identical content is never inserted twice.
+     */
+    suspend fun remember(card: Card, distinctFrom: Set<String>): RememberCardResult = withContext(dispatcher) {
+        queries.transactionWithResult {
+            queries.takeWriteLock()
+            val cards = readAll()
+            cards.duplicateOf(card)?.let { return@transactionWithResult RememberCardResult.AlreadySaved(it) }
+            val unchecked = cards.relatedTo(card).filterNot { it.id in distinctFrom }
+            if (unchecked.isNotEmpty()) return@transactionWithResult RememberCardResult.NeedsComparison(unchecked)
+            if (cards.any { it.id == card.id } || readDeletion(card.id) != null) {
+                return@transactionWithResult RememberCardResult.IdConflict
+            }
+            write(card)
+            RememberCardResult.Added(card)
+        }.also { if (it is RememberCardResult.Added) signalChanges() }
     }
 
     /**
@@ -73,10 +95,7 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
 
     /** Returns every card, learned ones included, oldest first. */
     suspend fun all(): List<Card> = withContext(dispatcher) {
-        queries.transactionWithResult {
-            val reviewsByCard = queries.selectAllReviews().executeAsList().groupBy { it.card_id }
-            queries.selectAllCards().executeAsList().map { row -> row.toCard(reviewsByCard[row.id].orEmpty()) }
-        }
+        queries.transactionWithResult { readAll() }
     }
 
     /** Reads all changes after [sequence], with a cursor captured in the same transaction (D-054). */
@@ -118,6 +137,11 @@ class CardRepository(database: WheelDatabase, private val dispatcher: CoroutineD
 
     private fun read(id: String): Card? =
         queries.selectCard(id).executeAsOneOrNull()?.toCard(queries.selectReviewsOfCard(id).executeAsList())
+
+    private fun readAll(): List<Card> {
+        val reviewsByCard = queries.selectAllReviews().executeAsList().groupBy { it.card_id }
+        return queries.selectAllCards().executeAsList().map { row -> row.toCard(reviewsByCard[row.id].orEmpty()) }
+    }
 
     private fun write(card: Card) {
         queries.deleteReviewsOfCard(card.id)

@@ -95,6 +95,91 @@ class AssistantToolsTest {
     }
 
     @Test
+    fun rememberRetriesReuseTheOriginalCardAndSayNothingWasCreated() = runToolsTest { tools, wheel ->
+        tools.call("remember", rememberArguments())
+        val original = wheel.cards().single()
+        repeat(2) {
+            val reply = tools.call("remember", rememberArguments())
+            assertFalse(reply.isError)
+            assertContains(reply.text, "Already saved as card ${original.id}")
+            assertContains(reply.text, "No new card was created")
+        }
+        assertEquals(listOf(original), wheel.cards())
+    }
+
+    @Test
+    fun rewordedQuestionsReturnExistingContentForComparisonWithoutSaving() = runToolsTest { tools, wheel ->
+        tools.call("remember", rememberArguments())
+        val reply = tools.call("remember", rememberArguments(question = "How does propagation REQUIRES_NEW behave?"))
+        assertTrue(reply.isError)
+        assertContains(reply.text, "Nothing was saved")
+        assertContains(reply.text, "Card card-1")
+        assertContains(reply.text, "What does REQUIRES_NEW do?")
+        assertContains(reply.text, "It suspends the outer transaction")
+        assertContains(reply.text, "distinct_from")
+        assertEquals(1, wheel.cards().size)
+    }
+
+    @Test
+    fun aDifferentConceptNeedsBothComparedIdsAndAnExplanation() = runToolsTest { tools, wheel ->
+        tools.call("remember", rememberArguments())
+        val different = rememberArguments(
+            question = "Which exceptions trigger rollback?",
+            answer = "Unchecked exceptions by default.",
+            distinctFrom = listOf("card-1"),
+        )
+        assertTrue(tools.call("remember", different).isError)
+        assertEquals(1, wheel.cards().size)
+        val reply = tools.call(
+            "remember",
+            JsonObject(different + ("distinction" to JsonPrimitive("Rollback rules, not propagation."))),
+        )
+        assertFalse(reply.isError)
+        assertContains(reply.text, "Saved card")
+        assertEquals(2, wheel.cards().size)
+        assertFalse(
+            tools.call("remember", JsonObject(different + ("distinction" to JsonPrimitive("Rollback rules.")))).isError,
+        )
+        assertEquals(2, wheel.cards().size)
+    }
+
+    @Test
+    fun malformedComparisonIdsCannotBypassTheGuard() = runToolsTest { tools, wheel ->
+        tools.call("remember", rememberArguments())
+        for (ids in listOf(JsonPrimitive(true), JsonPrimitive("card-1"), JsonPrimitive(1))) {
+            val arguments = JsonObject(rememberArguments(question = "Another?") + ("distinct_from" to ids))
+            val reply = tools.call("remember", arguments)
+            assertTrue(reply.isError)
+            assertContains(reply.text, "distinct_from")
+        }
+        assertEquals(1, wheel.cards().size)
+    }
+
+    @Test
+    fun comparisonRepliesAreBoundedAndAcceptPreviouslyComparedBatches() = runToolsTest { tools, wheel ->
+        repeat(22) {
+            wheel.add(dev.sabti.againandagain.core.card.NewCard("SQL", "Question $it?", "Answer $it."))
+        }
+        val proposed = rememberArguments(topic = "SQL", question = "A new SQL concept?")
+        val first = tools.call("remember", proposed)
+        assertTrue(first.isError)
+        assertContains(first.text, "Showing 20 of 22")
+        val compared = wheel.cards().take(20).map { it.id }
+        val second = tools.call(
+            "remember",
+            rememberArguments(
+                topic = "SQL",
+                question = "A new SQL concept?",
+                distinctFrom = compared,
+                distinction = "A separate SQL rule.",
+            ),
+        )
+        assertTrue(second.isError)
+        assertContains(second.text, "Showing 2 of 2")
+        assertEquals(22, wheel.cards().size)
+    }
+
+    @Test
     fun missingArgumentIsAnError() = runToolsTest { tools, _ ->
         val reply = tools.call("remember", buildJsonObject { put("topic", "Kotlin") })
 
@@ -275,11 +360,17 @@ class AssistantToolsTest {
     private fun rememberArguments(
         answer: String = "It suspends the outer transaction and starts a new one.",
         sourceUrl: String? = null,
+        topic: String = "Spring transactions",
+        question: String = "What does REQUIRES_NEW do?",
+        distinctFrom: List<String>? = null,
+        distinction: String? = null,
     ) = buildJsonObject {
-        put("topic", "Spring transactions")
-        put("question", "What does REQUIRES_NEW do?")
+        put("topic", topic)
+        put("question", question)
         put("answer", answer)
         sourceUrl?.let { put("source_url", it) }
+        distinctFrom?.let { putJsonArray("distinct_from") { it.forEach { id -> add(id) } } }
+        distinction?.let { put("distinction", it) }
     }
 
     private fun keywords(vararg values: String): JsonObject = buildJsonObject {

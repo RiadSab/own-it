@@ -38,6 +38,17 @@ class RevisionWheel(
             }
         }
 
+    /**
+     * Saves a card from a chat only after checking existing content. A related card must be compared
+     * and included in [distinctFrom] before a different concept under that topic can be added.
+     * Repeating identical content returns the original card without changing its schedule or history.
+     */
+    suspend fun remember(newCard: NewCard, distinctFrom: Set<String> = emptySet()): RememberCardResult =
+        when (val result = scheduler.create(newCard, id = newId(), now = now(), joinDelay = settings.joinDelay())) {
+            is NewCardResult.Invalid -> RememberCardResult.Invalid(result.problems)
+            is NewCardResult.Created -> repository.remember(result.card, distinctFrom)
+        }
+
     /** Returns the card the wheel points at now, or `null` when nothing is due. */
     suspend fun next(): Card? = repository.all().nextAt(now())
 
