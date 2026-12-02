@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +37,7 @@ class WheelScreenTest {
         onNodeWithText("Browse").assertDoesNotExist()
         onNodeWithText("Review").assertDoesNotExist()
         onNodeWithTag("question").assertIsDisplayed()
-        onNodeWithText("Remembered").assertDoesNotExist()
+        onNodeWithText("Remembered").assertIsNotEnabled()
         onNodeWithText("Show answer").performClick()
         assertEquals(listOf<WheelUiEvent>(WheelUiEvent.ShowAnswer(card.cardId)), events)
         runOnIdle {
@@ -90,6 +91,25 @@ class WheelScreenTest {
     fun phoneKeepsTheCardBelowTheWheel() = runComposeUiTest {
         setContent { Box(Modifier.size(400.dp, 820.dp)) { screen(state) } }
         assertTrue(onNodeWithTag("question").getBoundsInRoot().top > onNodeWithTag("slot-0").getBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun waitingCardExplainsTheMissingGradeActionsEvenAfterReveal() = runComposeUiTest {
+        setContent {
+            screen(
+                state.copy(
+                    selectedCard = SelectedCard(
+                        card.copy(isAnswerShown = true),
+                        "2026-12-01",
+                        "joins tomorrow",
+                        reviewStatus = "First review tomorrow",
+                    ),
+                ),
+            )
+        }
+        onNodeWithText("First review tomorrow").assertIsDisplayed()
+        onNodeWithText("You can read this card now. Grading is available when it is due.").assertIsDisplayed()
+        onNodeWithText("Remembered").assertDoesNotExist()
     }
 
     @Composable

@@ -254,6 +254,81 @@ class WheelViewModelTest {
         assertEquals(0, model.uiState.value.dueCount)
     }
 
+    @Test
+    fun undoReturnsToTheReviewedCardWithoutKeepingTheGrade() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        testWheel.advanceBy(1.days)
+        val model = loadedViewModel()
+        model.onUiEvent(WheelUiEvent.ShowAnswer(id))
+        model.onUiEvent(WheelUiEvent.Answer(true, id))
+        advanceUntilIdle()
+        val notice = requireNotNull(model.uiState.value.notice)
+        assertTrue(notice.canUndo)
+        model.onUiEvent(WheelUiEvent.Undo(notice.id))
+        advanceUntilIdle()
+        assertEquals(id, model.uiState.value.selectedCard?.card?.cardId)
+        assertTrue(model.uiState.value.selectedCard?.canReview == true)
+        assertEquals(0, testWheel.wheel.find(id)?.reviews?.size)
+        model.onUiEvent(WheelUiEvent.Undo(notice.id))
+        advanceUntilIdle()
+        assertEquals(0, testWheel.wheel.find(id)?.reviews?.size)
+    }
+
+    @Test
+    fun staleUndoAndDismissDoNotAffectANewerReview() = runTest(dispatcher) {
+        val first = testWheel.add("First")
+        val second = testWheel.add("Second")
+        testWheel.advanceBy(1.days)
+        val model = loadedViewModel()
+        model.onUiEvent(WheelUiEvent.ShowAnswer(first))
+        model.onUiEvent(WheelUiEvent.Answer(true, first))
+        advanceUntilIdle()
+        val old = requireNotNull(model.uiState.value.notice)
+        model.onUiEvent(WheelUiEvent.ShowAnswer(second))
+        model.onUiEvent(WheelUiEvent.Answer(false, second))
+        advanceUntilIdle()
+        val latest = model.uiState.value.notice
+        model.onUiEvent(WheelUiEvent.Undo(old.id))
+        model.onUiEvent(WheelUiEvent.DismissNotice(old.id))
+        advanceUntilIdle()
+        assertEquals(latest, model.uiState.value.notice)
+        assertEquals(1, testWheel.wheel.find(first)?.reviews?.size)
+        assertEquals(1, testWheel.wheel.find(second)?.reviews?.size)
+    }
+
+    @Test
+    fun undoAfterExternalReviewExplainsWhyItCannotRestoreTheOldState() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        testWheel.advanceBy(1.days)
+        val model = loadedViewModel()
+        model.onUiEvent(WheelUiEvent.ShowAnswer(id))
+        model.onUiEvent(WheelUiEvent.Answer(true, id))
+        advanceUntilIdle()
+        val notice = requireNotNull(model.uiState.value.notice)
+        testWheel.wheel.review(id, Recall.FORGOT)
+        model.onUiEvent(WheelUiEvent.Undo(notice.id))
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.notice?.message?.startsWith("Cannot undo") == true)
+        assertEquals(2, testWheel.wheel.find(id)?.reviews?.size)
+    }
+
+    @Test
+    fun statusExplainsTheFirstReviewAndCompletedReview() = runTest(dispatcher) {
+        val id = testWheel.add("SQL")
+        val model = loadedViewModel()
+        model.onUiEvent(WheelUiEvent.Select(1))
+        assertEquals("First review tomorrow", model.uiState.value.selectedCard?.reviewStatus)
+        testWheel.advanceBy(1.days)
+        model.onUiEvent(WheelUiEvent.Refresh())
+        advanceUntilIdle()
+        assertEquals("Due now", model.uiState.value.selectedCard?.reviewStatus)
+        model.onUiEvent(WheelUiEvent.ShowAnswer(id))
+        model.onUiEvent(WheelUiEvent.Answer(true, id))
+        advanceUntilIdle()
+        model.onUiEvent(WheelUiEvent.Select(1))
+        assertEquals("Reviewed today · Next review in 3 days", model.uiState.value.selectedCard?.reviewStatus)
+    }
+
     private fun TestScope.loadedViewModel(): WheelViewModel {
         val model = WheelViewModel(testWheel.wheel, { Duration.ZERO }, refreshSignals)
         advanceUntilIdle()

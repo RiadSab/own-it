@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -103,6 +108,24 @@ fun WheelScreen(
                 }
             }
         }
+        val feedback = remember { SnackbarHostState() }
+        LaunchedEffect(uiState.notice) {
+            val notice = uiState.notice ?: return@LaunchedEffect
+            val result = feedback.showSnackbar(
+                message = notice.message,
+                actionLabel = if (notice.canUndo) "Undo" else null,
+                withDismissAction = true,
+                duration = SnackbarDuration.Long,
+            )
+            onUiEvent(
+                if (result == SnackbarResult.ActionPerformed) {
+                    WheelUiEvent.Undo(notice.id)
+                } else {
+                    WheelUiEvent.DismissNotice(notice.id)
+                },
+            )
+        }
+        SnackbarHost(feedback, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))
     }
 }
 

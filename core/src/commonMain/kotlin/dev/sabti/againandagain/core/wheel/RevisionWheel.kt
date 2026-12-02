@@ -128,6 +128,46 @@ class RevisionWheel(
         }
     }
 
+    /** Checks due status and records the review atomically, capturing its exact previous state for Undo. */
+    suspend fun reviewDue(id: String, recall: Recall): ReviewDueResult {
+        var receipt: ReviewUndo? = null
+        val update = repository.update(id) { card ->
+            val now = now()
+            if (card.statusAt(now) != CardStatus.DUE) return@update null
+            val reviewed = scheduler.review(card, recall, now)
+                .copy(scheduleChangedAt = nextChangeTime(card.scheduleChangedAt))
+            receipt = ReviewUndo(card, reviewed)
+            reviewed
+        }
+        return when (update) {
+            CardUpdate.NotFound -> ReviewDueResult.CardNotFound
+            else -> receipt?.let(ReviewDueResult::Reviewed) ?: ReviewDueResult.NotDue
+        }
+    }
+
+    /** Restores a review's previous schedule only if no later schedule change has occurred. */
+    suspend fun undoReview(receipt: ReviewUndo): UndoReviewResult {
+        val reviewed = receipt.reviewed
+        val update = repository.update(reviewed.id) { current ->
+            if (current.scheduleChangedAt != reviewed.scheduleChangedAt || current.schedule != reviewed.schedule ||
+                current.reviews != reviewed.reviews || current.joinsWheelAt != reviewed.joinsWheelAt
+            ) {
+                return@update null
+            }
+            current.copy(
+                schedule = receipt.before.schedule,
+                joinsWheelAt = receipt.before.joinsWheelAt,
+                reviews = receipt.before.reviews,
+                scheduleChangedAt = nextChangeTime(current.scheduleChangedAt),
+            )
+        }
+        return when (update) {
+            is CardUpdate.Saved -> UndoReviewResult.Undone(update.card)
+            is CardUpdate.Unchanged -> UndoReviewResult.Changed
+            CardUpdate.NotFound -> UndoReviewResult.CardNotFound
+        }
+    }
+
     /** Replaces the answer of the card's last review, for example after a wrong grade, and reschedules the card. */
     suspend fun correctLastReview(id: String, recall: Recall): CorrectReviewResult {
         val update = repository.update(id) { card ->

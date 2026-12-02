@@ -6,11 +6,14 @@ import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.wheel.CardStatus
-import dev.sabti.againandagain.core.wheel.ReviewResult
+import dev.sabti.againandagain.core.wheel.ReviewDueResult
+import dev.sabti.againandagain.core.wheel.ReviewUndo
 import dev.sabti.againandagain.core.wheel.RevisionWheel
+import dev.sabti.againandagain.core.wheel.UndoReviewResult
 import dev.sabti.againandagain.core.wheel.dueAt
 import dev.sabti.againandagain.core.wheel.statusAt
 import dev.sabti.againandagain.ui.text.relativeDay
+import dev.sabti.againandagain.ui.text.reviewStatusLabel
 import dev.sabti.againandagain.ui.text.statusLabel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +36,8 @@ class WheelViewModel(
     private val answering = Mutex()
     private var savedCards: List<Card> = emptyList()
     private var dueCount = 0
+    private var undoReceipt: ReviewUndo? = null
+    private var noticeSequence = 0L
     private val savedCardOffset: Int get() = if (savedCards.isNotEmpty() && dueCount == 0) 1 else 0
 
     init {
@@ -59,6 +64,13 @@ class WheelViewModel(
 
             is WheelUiEvent.Scrolled -> publish(event.index)
 
+            is WheelUiEvent.Undo -> viewModelScope.launch { undo(event.noticeId) }
+
+            is WheelUiEvent.DismissNotice -> if (_uiState.value.notice?.id == event.noticeId) {
+                undoReceipt = null
+                _uiState.update { it.copy(notice = null) }
+            }
+
             WheelUiEvent.NextDue -> publish(0, requestScroll = true)
 
             is WheelUiEvent.Refresh -> viewModelScope.launch { reload(event.selectCardId) }
@@ -68,13 +80,47 @@ class WheelViewModel(
     private suspend fun answer(event: WheelUiEvent.Answer) = answering.withLock {
         val selected = _uiState.value.selectedCard ?: return@withLock
         if (selected.card.cardId != event.cardId || !selected.canReview || !selected.card.isAnswerShown) return@withLock
-        // Refresh the eligibility before writing: another device may have reviewed or deleted the card.
-        val current = wheel.find(event.cardId) ?: return@withLock reload()
-        if (current.statusAt(wheel.currentTime()) != CardStatus.DUE) return@withLock reload()
         val recall = if (event.remembered) Recall.REMEMBERED else Recall.FORGOT
-        if (wheel.review(event.cardId, recall) is ReviewResult.Reviewed) {
-            reload(returnToStart = true)
+        when (val result = wheel.reviewDue(event.cardId, recall)) {
+            is ReviewDueResult.Reviewed -> {
+                undoReceipt = result.undo
+                val card = result.undo.reviewed
+                showNotice(
+                    "Reviewed: ${card.topic}. ${statusLabel(card, wheel.currentTime(), utcOffset())}.",
+                    canUndo = true,
+                )
+                reload(returnToStart = true)
+            }
+
+            else -> reload()
         }
+    }
+
+    private suspend fun undo(noticeId: Long) = answering.withLock {
+        if (_uiState.value.notice?.id != noticeId) return@withLock
+        val receipt = undoReceipt ?: return@withLock
+        undoReceipt = null
+        when (val result = wheel.undoReview(receipt)) {
+            is UndoReviewResult.Undone -> {
+                showNotice("Review undone. This card is ready to revise again.")
+                reload(selectCardId = result.card.id)
+            }
+
+            UndoReviewResult.Changed -> {
+                showNotice("Cannot undo: this card has a newer review or schedule change.")
+                reload()
+            }
+
+            UndoReviewResult.CardNotFound -> {
+                showNotice("Cannot undo: this card was deleted.")
+                reload()
+            }
+        }
+    }
+
+    private fun showNotice(message: String, canUndo: Boolean = false) {
+        val notice = ReviewNotice(++noticeSequence, message, canUndo)
+        _uiState.update { it.copy(notice = notice) }
     }
 
     private suspend fun reload(selectCardId: String? = null, returnToStart: Boolean = false) = loading.withLock {
@@ -148,6 +194,12 @@ class WheelViewModel(
                         savedDate = (it.createdAt + offset).toString().substringBefore('T'),
                         status = statusLabel(it, now, offset),
                         canReview = it.statusAt(now) == CardStatus.DUE,
+                        reviewStatus = reviewStatusLabel(it, now, offset),
+                        readingHint = if (it.statusAt(now) == CardStatus.LEARNED) {
+                            "You can revisit this card anytime. No review is scheduled."
+                        } else {
+                            "You can read this card now. Grading is available when it is due."
+                        },
                     )
                 },
                 scrollRequest = if (requestScroll) {

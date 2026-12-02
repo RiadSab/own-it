@@ -67,3 +67,25 @@ fun reminderText(dueCount: Int): String? = when {
 }
 
 private fun plural(count: Long, word: String): String = if (count == 1L) "1 $word" else "$count ${word}s"
+
+/** Explains why a card can be reviewed now or when its next review becomes available. */
+fun reviewStatusLabel(card: Card, now: Instant, utcOffset: Duration): String = when (card.statusAt(now)) {
+    CardStatus.WAITING -> "First review ${relativeDay(now, card.joinsWheelAt, utcOffset)}"
+
+    CardStatus.DUE -> "Due now"
+
+    CardStatus.LEARNED -> "Learned · No reviews scheduled"
+
+    CardStatus.SCHEDULED -> {
+        val last = card.reviews.lastOrNull()
+        val reviewed = last?.let {
+            if (localDaysBetween(it.reviewedAt, now, utcOffset) == 0L) {
+                "Reviewed today"
+            } else {
+                "Reviewed on ${(it.reviewedAt + utcOffset).toString().substringBefore('T')}"
+            }
+        }
+        val next = "Next review ${relativeDay(now, (card.schedule as CardSchedule.Active).nextReviewAt, utcOffset)}"
+        if (reviewed == null) next else "$reviewed · $next"
+    }
+}

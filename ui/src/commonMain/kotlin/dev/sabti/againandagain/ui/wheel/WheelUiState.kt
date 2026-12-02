@@ -9,6 +9,7 @@ data class WheelUiState(
     val selectedIndex: Int = 0,
     val selectedCard: SelectedCard? = null,
     val nextReviewLabel: String? = null,
+    val notice: ReviewNotice? = null,
     val scrollRequest: WheelScrollRequest = WheelScrollRequest(),
 ) {
     /** When nothing is due, the wheel rests before the saved cards without selecting one. */
@@ -22,6 +23,8 @@ data class SelectedCard(
     val savedDate: String,
     val status: String,
     val canReview: Boolean = false,
+    val reviewStatus: String = "",
+    val readingHint: String = "You can read this card now. Grading is available when it is due.",
 )
 
 /** Navigation is separate from the selection reported during a drag or fling. */
@@ -48,3 +51,6 @@ data class ReviewCard(
     val answer: String,
     val isAnswerShown: Boolean = false,
 )
+
+/** Feedback for the latest action; its id prevents an old dismiss or Undo from affecting a new review. */
+data class ReviewNotice(val id: Long, val message: String, val canUndo: Boolean = false)

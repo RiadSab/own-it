@@ -48,34 +48,40 @@ fun ReviewPanel(
     ) { selected ->
         OutlinedCard(modifier = Modifier.fillMaxWidth().animateContentSize(tween(220))) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                modifier = Modifier.padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                when {
-                    selected == null && hasSavedCards -> {
-                        Text(
-                            "All caught up",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.testTag("caught-up"),
-                        )
-                        Text(nextReviewLabel ?: "No more reviews scheduled.")
-                        Text("Turn the wheel to revisit your saved cards.")
-                    }
+                Column(
+                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    when {
+                        selected == null && hasSavedCards -> {
+                            Text(
+                                "All caught up",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.testTag("caught-up"),
+                            )
+                            Text(nextReviewLabel ?: "No more reviews scheduled.")
+                            Text("Turn the wheel to revisit your saved cards.")
+                        }
 
-                    selected == null -> {
-                        Text("Your wheel starts here.", style = MaterialTheme.typography.titleMedium)
-                        Text("Add your first card to fill a slot, then turn the wheel to explore what you saved.")
-                        OutlinedButton(onClick = onAddCard) { Text("Add a card") }
-                    }
+                        selected == null -> {
+                            Text("Your wheel starts here.", style = MaterialTheme.typography.titleMedium)
+                            Text("Add your first card to fill a slot, then turn the wheel to explore what you saved.")
+                            OutlinedButton(onClick = onAddCard) { Text("Add a card") }
+                        }
 
-                    else -> {
-                        Text(
-                            text = "Saved ${selected.savedDate} · ${selected.status}",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Question(selected = selected, onUiEvent = onUiEvent)
+                        else -> {
+                            Text(
+                                text = selected.reviewStatus.ifBlank { selected.status },
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Question(selected = selected, onUiEvent = onUiEvent)
+                        }
                     }
                 }
+                if (selected?.canReview == true) GradeActions(selected, onUiEvent)
             }
         }
     }
@@ -91,24 +97,42 @@ private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, 
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.testTag("question"),
         )
+        if (!selected.canReview) {
+            Text(selected.readingHint, style = MaterialTheme.typography.bodySmall)
+        }
         if (!card.isAnswerShown) {
-            Text(text = "Answer in your head first, then check.", style = MaterialTheme.typography.bodySmall)
-            Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
+            if (selected.canReview) {
+                Text("Try answering, then reveal the answer.", style = MaterialTheme.typography.bodySmall)
+            }
+            if (!selected.canReview) {
+                Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
+            }
         } else {
             HorizontalDivider()
             Text(text = card.answer, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.testTag("answer"))
-            if (selected.canReview) {
-                Text(text = "Did you remember it?", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = card.cardId)) }) {
-                        Text("Remembered")
-                    }
-                    OutlinedButton(onClick = {
-                        onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = card.cardId))
-                    }) {
-                        Text("Forgot")
-                    }
-                }
+        }
+    }
+}
+
+@Composable
+private fun GradeActions(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, modifier: Modifier = Modifier) {
+    val card = selected.card
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (card.isAnswerShown) {
+            Text("Did you remember it?", style = MaterialTheme.typography.bodySmall)
+        } else {
+            Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(enabled = card.isAnswerShown, onClick = {
+                onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = card.cardId))
+            }) {
+                Text("Remembered")
+            }
+            OutlinedButton(enabled = card.isAnswerShown, onClick = {
+                onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = card.cardId))
+            }) {
+                Text("Forgot")
             }
         }
     }
