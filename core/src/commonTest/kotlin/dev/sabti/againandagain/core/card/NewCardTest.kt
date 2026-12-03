@@ -5,6 +5,18 @@ import kotlin.test.assertEquals
 
 class NewCardTest {
     @Test
+    fun browserLinksRequireAnAbsoluteWebAddress() {
+        assertEquals("example.org", CardSource.Link("https://example.org:443/index?q=sql#covering").webHost())
+        assertEquals("localhost", CardSource.Link("HTTP://localhost:8080/docs").webHost())
+        for (address in listOf(
+            "file:///tmp/file", "app://index", "example.org", "https:///path", "http://",
+            "https://?x=1", "https://bad host/doc", "https://user@example.org", "https://example.org:bad",
+        )) {
+            assertEquals(null, CardSource.Link(address).webHost(), address)
+        }
+    }
+
+    @Test
     fun validCardHasNoProblems() {
         assertEquals(emptyList(), sampleNewCard().problems())
     }

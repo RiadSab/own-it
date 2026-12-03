@@ -76,7 +76,10 @@ class MigrationTest {
                 assertEquals(card.reviews.single().reviewedAt, card.scheduleChangedAt)
                 assertEquals(3.hours, SettingRepository(database, dispatcher).joinDelay())
                 assertEquals(listOf("card-1"), database.syncQueries.changesAfter(0).executeAsList())
-                assertEquals(3L, userVersion(file))
+                assertEquals(WheelDatabase.Schema.version, userVersion(file))
+                assertEquals("REMEMBERED", database.cardQueries.selectReviewsOfCard(card.id).executeAsOne().recall)
+                database.cardQueries.insertReview(card.id, 86402000, "REVISED", 1)
+                assertEquals(listOf("REMEMBERED", "REVISED"), repository.find(card.id)?.reviews?.map { it.recall.name })
                 repository.delete(card.id, Instant.fromEpochMilliseconds(90000000))
                 assertEquals(90000000L, database.syncQueries.selectDeletion(card.id).executeAsOne().deleted_at)
             }

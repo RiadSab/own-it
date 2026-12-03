@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardSchedule
+import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.wheel.CardStatus
 import dev.sabti.againandagain.core.wheel.ReviewDueResult
@@ -53,12 +54,35 @@ class WheelViewModel(
                     state
                 } else {
                     state.copy(
-                        selectedCard = selected.copy(card = selected.card.copy(isAnswerShown = true)),
+                        selectedCard = selected.copy(
+                            card = selected.card.copy(isAnswerShown = true, readingOpened = false),
+                        ),
                     )
                 }
             }
 
-            is WheelUiEvent.Answer -> viewModelScope.launch { answer(event) }
+            is WheelUiEvent.ReadingOpened -> _uiState.update { state ->
+                val selected = state.selectedCard
+                if (selected?.canReview == true && selected.card.cardId == event.cardId &&
+                    selected.card.reading?.url == event.url
+                ) {
+                    state.copy(
+                        selectedCard = selected.copy(
+                            card = selected.card.copy(readingOpened = true, isAnswerShown = false),
+                        ),
+                    )
+                } else {
+                    state
+                }
+            }
+
+            is WheelUiEvent.MarkRevised -> viewModelScope.launch {
+                completeReview(event.cardId, Recall.REVISED, event.url)
+            }
+
+            is WheelUiEvent.Answer -> viewModelScope.launch {
+                completeReview(event.cardId, if (event.remembered) Recall.REMEMBERED else Recall.FORGOT)
+            }
 
             is WheelUiEvent.Select -> publish(event.index, requestScroll = true, animated = event.animated)
 
@@ -77,22 +101,33 @@ class WheelViewModel(
         }
     }
 
-    private suspend fun answer(event: WheelUiEvent.Answer) = answering.withLock {
+    private suspend fun completeReview(cardId: String, recall: Recall, openedUrl: String? = null) = answering.withLock {
         val selected = _uiState.value.selectedCard ?: return@withLock
-        if (selected.card.cardId != event.cardId || !selected.canReview || !selected.card.isAnswerShown) return@withLock
-        val recall = if (event.remembered) Recall.REMEMBERED else Recall.FORGOT
-        when (val result = wheel.reviewDue(event.cardId, recall)) {
+        val card = selected.card
+        if (card.cardId != cardId || !selected.canReview) return@withLock
+        if (recall == Recall.REVISED) {
+            if (!card.readingOpened || openedUrl == null || card.reading?.url != openedUrl) return@withLock
+        } else if (!card.isAnswerShown) {
+            return@withLock
+        }
+        when (val result = wheel.reviewDue(cardId, recall, openedUrl)) {
             is ReviewDueResult.Reviewed -> {
                 undoReceipt = result.undo
-                val card = result.undo.reviewed
+                val reviewed = result.undo.reviewed
+                val action = if (recall == Recall.REVISED) "Revised" else "Reviewed"
                 showNotice(
-                    "Reviewed: ${card.topic}. ${statusLabel(card, wheel.currentTime(), utcOffset())}.",
+                    "$action: ${reviewed.topic}. ${statusLabel(reviewed, wheel.currentTime(), utcOffset())}.",
                     canUndo = true,
                 )
                 reload(returnToStart = true)
             }
 
-            else -> reload()
+            ReviewDueResult.SourceChanged -> {
+                showNotice("The reading link changed. Open the updated link to mark it revised.")
+                reload()
+            }
+
+            ReviewDueResult.NotDue, ReviewDueResult.CardNotFound -> reload()
         }
     }
 
@@ -182,18 +217,24 @@ class WheelViewModel(
                 }.minOrNull()?.let { "Next review ${relativeDay(now, it, offset)}" },
                 selectedIndex = selectedIndex,
                 selectedCard = card?.let {
+                    val reading = it.source as? CardSource.Link
+                    val sameQuestion = previous?.cardId == it.id && previous.question == it.question &&
+                        previous.answer == it.answer
+                    val canReview = it.statusAt(now) == CardStatus.DUE
                     SelectedCard(
                         card = ReviewCard(
                             cardId = it.id,
                             topic = it.topic,
                             question = it.question,
                             answer = it.answer,
-                            isAnswerShown = previous?.cardId == it.id && previous.question == it.question &&
-                                previous.answer == it.answer && previous.isAnswerShown,
+                            isAnswerShown = sameQuestion && previous.isAnswerShown,
+                            reading = reading,
+                            readingOpened = canReview && sameQuestion && previous.readingOpened &&
+                                previous.reading == reading,
                         ),
                         savedDate = (it.createdAt + offset).toString().substringBefore('T'),
                         status = statusLabel(it, now, offset),
-                        canReview = it.statusAt(now) == CardStatus.DUE,
+                        canReview = canReview,
                         reviewStatus = reviewStatusLabel(it, now, offset),
                         readingHint = if (it.statusAt(now) == CardStatus.LEARNED) {
                             "You can revisit this card anytime. No review is scheduled."

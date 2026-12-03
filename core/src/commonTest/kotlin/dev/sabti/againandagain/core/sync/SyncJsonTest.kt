@@ -26,7 +26,17 @@ class SyncJsonTest {
             schedule = CardSchedule.Learned(DAY_ONE + 100.days),
         )
         val changes = CardChanges(listOf(active, learned), listOf(CardDeletion("c", DAY_ONE)))
+        val reading = active.copy(reviews = listOf(Review(DAY_ONE, Recall.REVISED, 0)))
+        val revised = CardChanges(listOf(reading))
+        val readingRequest = SyncRequest("database", 43, revised)
+        val readingReply = SyncReply("database", 44, revised)
+        val json = SyncJson.encodeRequest(readingRequest)
+        assertEquals(true, json.contains("\"version\":2"))
+        assertEquals(SyncDecode.Valid(readingRequest), SyncJson.decodeRequest(json))
+        assertEquals(SyncDecode.Valid(readingReply), SyncJson.decodeReply(SyncJson.encodeReply(readingReply)))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest(json.replace("\"version\":2", "\"version\":1")))
         val request = SyncRequest("database", 42, changes)
+        assertEquals(true, SyncJson.encodeRequest(request).contains("\"version\":1"))
         val reply = SyncReply("database", 43, changes)
         assertEquals(
             request,
@@ -45,7 +55,7 @@ class SyncJsonTest {
         assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("{\"databaseId\":\"d\",\"cursor\":-1}"))
         assertEquals(
             SyncDecode.UnsupportedVersion,
-            SyncJson.decodeRequest("{\"version\":2,\"databaseId\":\"d\",\"cursor\":0}"),
+            SyncJson.decodeRequest("{\"version\":3,\"databaseId\":\"d\",\"cursor\":0}"),
         )
     }
 

@@ -1,5 +1,7 @@
 package dev.sabti.againandagain.ui.wheel
 
+import dev.sabti.againandagain.core.card.CardSource
+
 /** The single saved-card wheel and the card selected under its pointer. */
 data class WheelUiState(
     val isLoading: Boolean = true,
@@ -50,6 +52,8 @@ data class ReviewCard(
     val question: String,
     val answer: String,
     val isAnswerShown: Boolean = false,
+    val reading: CardSource.Link? = null,
+    val readingOpened: Boolean = false,
 )
 
 /** Feedback for the latest action; its id prevents an old dismiss or Undo from affecting a new review. */

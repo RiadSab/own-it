@@ -323,6 +323,7 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
 private fun Recall.word(): String = when (this) {
     Recall.REMEMBERED -> "remembered"
     Recall.FORGOT -> "forgot"
+    Recall.REVISED -> "revised reading"
 }
 
 private fun NewCardProblem.explanation(): String = when (this) {

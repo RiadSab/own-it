@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.core.wheel
 
+import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.DAY_ONE
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.card.sampleNewCard
@@ -24,11 +25,12 @@ class ReviewUndoTest {
     fun close() = driver.close()
 
     @Test
-    fun undoRestoresTheExactPreviousHistoryAndScheduleForEitherGrade() = checkUndo { wheel, repository ->
+    fun undoRestoresTheExactPreviousHistoryAndScheduleForEveryOutcome() = checkUndo { wheel, repository ->
         for (recall in Recall.entries) {
-            val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard())).card
+            val link = CardSource.Link("https://example.org/indexes")
+            val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard(source = link))).card
             clock.advanceBy(1.days)
-            val receipt = assertIs<ReviewDueResult.Reviewed>(wheel.reviewDue(card.id, recall)).undo
+            val receipt = assertIs<ReviewDueResult.Reviewed>(wheel.reviewDue(card.id, recall, link.url)).undo
             assertIs<ReviewDueResult.NotDue>(wheel.reviewDue(card.id, recall))
             val cursor = repository.changesSince().through
             val restored = assertIs<UndoReviewResult.Undone>(wheel.undoReview(receipt)).card
@@ -39,6 +41,16 @@ class ReviewUndoTest {
             assertEquals(listOf(restored), repository.changesSince(cursor).changes.cards)
             assertIs<UndoReviewResult.Changed>(wheel.undoReview(receipt))
         }
+    }
+
+    @Test
+    fun changingTheReadingBeforeCompletingItLeavesTheScheduleAndHistoryAlone() = checkUndo { wheel, _ ->
+        val link = CardSource.Link("https://example.org/indexes")
+        val card = assertIs<AddCardResult.Added>(wheel.add(sampleNewCard(source = link))).card
+        clock.advanceBy(1.days)
+        val edited = assertIs<EditCardResult.Edited>(wheel.edit(card.id, sampleNewCard())).card
+        assertIs<ReviewDueResult.SourceChanged>(wheel.reviewDue(card.id, Recall.REVISED, link.url))
+        assertEquals(edited, wheel.find(card.id))
     }
 
     @Test

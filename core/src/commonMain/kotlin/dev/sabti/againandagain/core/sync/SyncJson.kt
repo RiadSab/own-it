@@ -26,6 +26,7 @@ object SyncJson {
     /** Encodes the phone's single sync request. */
     fun encodeRequest(request: SyncRequest): String = json.encodeToString(
         Message(
+            version = request.changes.protocolVersion(),
             databaseId = request.databaseId,
             cursor = request.since,
             cards = request.changes.cards.map(Card::toDto),
@@ -41,6 +42,7 @@ object SyncJson {
     /** Encodes the desktop's reply after merging. */
     fun encodeReply(reply: SyncReply): String = json.encodeToString(
         Message(
+            version = reply.changes.protocolVersion(),
             databaseId = reply.databaseId,
             cursor = reply.through,
             cards = reply.changes.cards.map(Card::toDto),
@@ -57,9 +59,10 @@ object SyncJson {
         if (text.length > MAX_MESSAGE_BYTES) return SyncDecode.Invalid
         return try {
             val message = json.decodeFromString<Message>(text)
-            if (message.version != 1) return SyncDecode.UnsupportedVersion
+            if (message.version !in 1..2) return SyncDecode.UnsupportedVersion
             if (message.databaseId.isBlank() || message.cursor < 0) return SyncDecode.Invalid
             val cards = message.cards.map { it.toCard() ?: return SyncDecode.Invalid }
+            if (message.version == 1 && cards.any { it.hasReadingReview() }) return SyncDecode.Invalid
             if (message.deletions.any { it.id.isBlank() }) return SyncDecode.Invalid
             val deletions = message.deletions.map { CardDeletion(it.id, Instant.fromEpochMilliseconds(it.deletedAt)) }
             SyncDecode.Valid(create(message, CardChanges(cards, deletions)))
@@ -68,6 +71,10 @@ object SyncJson {
         }
     }
 }
+
+private fun Card.hasReadingReview(): Boolean = reviews.any { it.recall == Recall.REVISED }
+
+private fun CardChanges.protocolVersion(): Int = if (cards.any { it.hasReadingReview() }) 2 else 1
 
 @Serializable
 private data class Message(

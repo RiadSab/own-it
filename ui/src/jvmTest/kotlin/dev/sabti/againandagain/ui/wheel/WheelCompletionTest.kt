@@ -1,6 +1,9 @@
 package dev.sabti.againandagain.ui.wheel
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,6 +19,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import dev.sabti.againandagain.core.card.CardSource
+import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.ui.App
 import dev.sabti.againandagain.ui.AppDependencies
 import dev.sabti.againandagain.ui.TestWheel
@@ -40,6 +45,46 @@ class WheelCompletionTest {
 
     @Test
     fun undoRestoresTheDueCardOnPhone() = checkUndo(Size(320f, 680f))
+
+    @Test
+    fun phoneReadingOpensInTheBrowserAndCanBeCompletedAndUndone() = runSkikoComposeUiTest(size = Size(320f, 680f)) {
+        TestWheel(Dispatchers.IO).use { testWheel ->
+            val source = CardSource.Link("https://example.org/indexes")
+            val id = runBlocking { testWheel.add("Database indexes", source = source) }
+            val original = runBlocking { testWheel.wheel.find(id) }
+            testWheel.advanceBy(1.days)
+            val attempts = mutableListOf<String>()
+            val browser = object : UriHandler {
+                override fun openUri(uri: String) {
+                    attempts.add(uri)
+                    if (attempts.size == 1) throw IllegalArgumentException("Browser unavailable")
+                }
+            }
+            setContent {
+                CompositionLocalProvider(LocalUriHandler provides browser) {
+                    App(AppDependencies(testWheel.wheel, emptyFlow(), { Duration.ZERO }))
+                }
+            }
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("question").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Mark revised").assertDoesNotExist()
+            onNodeWithText("Open reading").performScrollTo().performClick()
+            onNodeWithText(source.url).assertExists()
+            onNodeWithText("Mark revised").assertDoesNotExist()
+            onNodeWithText("Open reading").performScrollTo().performClick()
+            assertEquals(listOf(source.url, source.url), attempts)
+            onNodeWithText("Mark revised").assertIsDisplayed()
+            assertEquals(original, runBlocking { testWheel.wheel.find(id) })
+            onNodeWithText("Mark revised").performClick()
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("caught-up").fetchSemanticsNodes().isNotEmpty() }
+            onNodeWithText("Next review in 3 days").assertIsDisplayed()
+            assertEquals(Recall.REVISED, runBlocking { testWheel.wheel.find(id)?.reviews?.single()?.recall })
+            onNodeWithText("Undo").performClick()
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithTag("question").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals(original?.schedule, runBlocking { testWheel.wheel.find(id)?.schedule })
+            assertEquals(original?.reviews, runBlocking { testWheel.wheel.find(id)?.reviews })
+            onNodeWithText("Mark revised").assertDoesNotExist()
+        }
+    }
 
     private fun checkUndo(size: Size) = runSkikoComposeUiTest(size = size) {
         TestWheel(Dispatchers.IO).use { testWheel ->

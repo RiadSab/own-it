@@ -51,7 +51,7 @@ class CardRowsTest {
 
     @Test
     fun everyRecallHasItsOwnText() {
-        assertEquals(listOf("REMEMBERED", "FORGOT"), Recall.entries.map { it.toText() })
+        assertEquals(listOf("REMEMBERED", "FORGOT", "REVISED"), Recall.entries.map { it.toText() })
         Recall.entries.forEach { recall -> assertEquals(recall, reviewRow(recall = recall.toText()).toReview().recall) }
     }
 

@@ -1,6 +1,7 @@
 package dev.sabti.againandagain.ui
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.SettingRepository
@@ -43,8 +44,11 @@ class TestWheel(dispatcher: CoroutineDispatcher) : AutoCloseable {
         topic: String,
         question: String = "Question about $topic",
         answer: String = "Answer about $topic",
-    ): String =
-        assertIs<AddCardResult.Added>(wheel.add(NewCard(topic = topic, question = question, answer = answer))).card.id
+        source: CardSource = CardSource.Chat,
+    ): String {
+        val draft = NewCard(topic = topic, question = question, answer = answer, source = source)
+        return assertIs<AddCardResult.Added>(wheel.add(draft)).card.id
+    }
 
     override fun close() {
         driver.close()

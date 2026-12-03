@@ -101,6 +101,16 @@ class SchedulerTest {
     }
 
     @Test
+    fun linkedReadingRepeatsTheCurrentIntervalAndKeepsTheStep() {
+        val reviewedAt = DAY_ONE + 100.days
+        for ((step, days) in listOf(0 to 3, 1 to 3, 2 to 7, 5 to 60)) {
+            val card = scheduler.review(cardOnStep(step), Recall.REVISED, reviewedAt)
+            assertEquals(CardSchedule.Active(reviewedAt + days.days, step), card.schedule)
+            assertEquals(Review(reviewedAt, Recall.REVISED, step), card.reviews.last())
+        }
+    }
+
+    @Test
     fun rememberingAfterForgettingStartsTheLadderAgain() {
         val forgotten = scheduler.review(cardOnStep(4), Recall.FORGOT, DAY_ONE + 30.days)
         val reviewedAt = DAY_ONE + 31.days

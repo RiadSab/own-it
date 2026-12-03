@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.ui.wheel
 
+import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.ui.TestWheel
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,38 @@ class WheelViewModelTest {
         assertEquals(newest, model.uiState.value.selectedCard?.card?.cardId)
         model.onUiEvent(WheelUiEvent.NextDue)
         assertEquals(first, model.uiState.value.selectedCard?.card?.cardId)
+    }
+
+    @Test
+    fun onlyTheDueReadingOpenedOnThisCardCanBeCompletedOnce() = runTest(dispatcher) {
+        val link = CardSource.Link("https://example.org/sql")
+        val first = testWheel.add("SQL", source = link)
+        val second = testWheel.add("Java", source = link)
+        testWheel.advanceBy(1.days)
+        val model = loadedViewModel()
+        model.onUiEvent(WheelUiEvent.MarkRevised(first, link.url))
+        advanceUntilIdle()
+        assertEquals(0, testWheel.wheel.find(first)?.reviews?.size)
+        model.onUiEvent(WheelUiEvent.ReadingOpened(first, link.url))
+        refreshSignals.emit(Unit)
+        advanceUntilIdle()
+        assertTrue(model.uiState.value.selectedCard?.card?.readingOpened == true)
+        model.onUiEvent(WheelUiEvent.MarkRevised(first, "https://example.org/other"))
+        model.onUiEvent(WheelUiEvent.MarkRevised(second, link.url))
+        advanceUntilIdle()
+        assertEquals(0, testWheel.wheel.find(first)?.reviews?.size)
+        assertEquals(0, testWheel.wheel.find(second)?.reviews?.size)
+        model.onUiEvent(WheelUiEvent.MarkRevised(first, link.url))
+        model.onUiEvent(WheelUiEvent.MarkRevised(first, link.url))
+        advanceUntilIdle()
+        assertEquals(Recall.REVISED, testWheel.wheel.find(first)?.reviews?.single()?.recall)
+        assertEquals(second, model.uiState.value.selectedCard?.card?.cardId)
+        assertFalse(model.uiState.value.selectedCard?.card?.readingOpened == true)
+        model.onUiEvent(WheelUiEvent.Select(1))
+        model.onUiEvent(WheelUiEvent.ReadingOpened(first, link.url))
+        model.onUiEvent(WheelUiEvent.MarkRevised(first, link.url))
+        advanceUntilIdle()
+        assertEquals(1, testWheel.wheel.find(first)?.reviews?.size)
     }
 
     @Test

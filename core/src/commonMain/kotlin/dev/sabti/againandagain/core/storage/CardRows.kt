@@ -50,11 +50,13 @@ internal fun ReviewRow.toReview(): Review = Review(
 internal fun Recall.toText(): String = when (this) {
     Recall.REMEMBERED -> "REMEMBERED"
     Recall.FORGOT -> "FORGOT"
+    Recall.REVISED -> "REVISED"
 }
 
 private fun recallFromText(text: String): Recall = when (text) {
     "REMEMBERED" -> Recall.REMEMBERED
     "FORGOT" -> Recall.FORGOT
+    "REVISED" -> Recall.REVISED
     else -> error("Unknown recall value in the database: $text")
 }
 

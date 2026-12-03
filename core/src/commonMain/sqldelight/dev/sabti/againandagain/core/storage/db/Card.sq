@@ -21,7 +21,7 @@ CREATE TABLE review (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
     card_id TEXT NOT NULL REFERENCES card(id),
     reviewed_at INTEGER NOT NULL,
-    recall TEXT NOT NULL CHECK (recall IN ('REMEMBERED', 'FORGOT')),
+    recall TEXT NOT NULL CHECK (recall IN ('REMEMBERED', 'FORGOT', 'REVISED')),
     ladder_step_before INTEGER NOT NULL CHECK (ladder_step_before >= 0)
 );
 

@@ -111,6 +111,11 @@ class Scheduler(
         when (recall) {
             Recall.FORGOT -> CardSchedule.Active(nextReviewAt = reviewedAt + gapAfterForgetting)
 
+            Recall.REVISED -> CardSchedule.Active(
+                nextReviewAt = reviewedAt + gaps[(ladderStepBefore - 1).coerceIn(gaps.indices)],
+                ladderStep = ladderStepBefore,
+            )
+
             Recall.REMEMBERED -> if (ladderStepBefore >= gaps.size) {
                 CardSchedule.Learned(learnedAt = reviewedAt)
             } else {

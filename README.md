@@ -33,6 +33,14 @@ On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 On iOS, add a card with **Add card** and reopen the app to see it saved locally. To sync, open **Settings → Pair a phone** on the desktop and **Pair a computer** on iOS. On the same Wi-Fi, enter the desktop address and the eight-character code, then allow Local Network access when iOS asks. If the first connection times out during the prompt, try pairing again after granting access. The desktop app must stay open for sync. iOS uses typed pairing and the shared wheel, editor, review and Undo. Camera scanning, daily reminders and the share target are available on Android.
 
+### Review a linked topic
+
+Save a card with a question, an answer and a web address in the optional link field. Select it on the wheel and choose **Open reading**. When the card is due, return from the browser and choose **Mark revised**. The wheel moves to the next due card, and **Undo** restores the previous schedule. For example, the first reading of a database indexes card brings it back in 3 days at the same recall level. To practice recall, use **Show answer** and choose **Remembered** or **Forgot**.
+
+Update both paired apps to sync reading reviews.
+
+### Data storage
+
 The desktop app and the MCP server keep the wheel in `again-and-again.db`, in the data folder of the OS:
 
 | OS | Folder |

@@ -13,6 +13,9 @@ sealed interface ReviewDueResult {
     /** The card is no longer due; no review was written. */
     data object NotDue : ReviewDueResult
 
+    /** The saved source differs from the reading opened by the user. */
+    data object SourceChanged : ReviewDueResult
+
     /** The card was deleted. */
     data object CardNotFound : ReviewDueResult
 }

@@ -1,6 +1,7 @@
 package dev.sabti.againandagain.core.wheel
 
 import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
@@ -128,20 +129,27 @@ class RevisionWheel(
         }
     }
 
-    /** Checks due status and records the review atomically, capturing its exact previous state for Undo. */
-    suspend fun reviewDue(id: String, recall: Recall): ReviewDueResult {
-        var receipt: ReviewUndo? = null
+    /**
+     * Records a due review and returns its Undo receipt. A reading review also checks that [openedUrl]
+     * still matches the card's source inside the same write transaction.
+     */
+    suspend fun reviewDue(id: String, recall: Recall, openedUrl: String? = null): ReviewDueResult {
+        var result: ReviewDueResult = ReviewDueResult.NotDue
         val update = repository.update(id) { card ->
             val now = now()
             if (card.statusAt(now) != CardStatus.DUE) return@update null
+            if (recall == Recall.REVISED && (openedUrl == null || card.source != CardSource.Link(openedUrl))) {
+                result = ReviewDueResult.SourceChanged
+                return@update null
+            }
             val reviewed = scheduler.review(card, recall, now)
                 .copy(scheduleChangedAt = nextChangeTime(card.scheduleChangedAt))
-            receipt = ReviewUndo(card, reviewed)
+            result = ReviewDueResult.Reviewed(ReviewUndo(card, reviewed))
             reviewed
         }
         return when (update) {
             CardUpdate.NotFound -> ReviewDueResult.CardNotFound
-            else -> receipt?.let(ReviewDueResult::Reviewed) ?: ReviewDueResult.NotDue
+            else -> result
         }
     }
 

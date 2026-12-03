@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -97,12 +99,22 @@ private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, 
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.testTag("question"),
         )
+        card.reading?.let { reading ->
+            ReadingLink(reading = reading, onOpened = {
+                onUiEvent(WheelUiEvent.ReadingOpened(card.cardId, reading.url))
+            })
+        }
         if (!selected.canReview) {
             Text(selected.readingHint, style = MaterialTheme.typography.bodySmall)
         }
         if (!card.isAnswerShown) {
-            if (selected.canReview) {
-                Text("Try answering, then reveal the answer.", style = MaterialTheme.typography.bodySmall)
+            if (selected.canReview && !card.readingOpened) {
+                val hint = if (card.reading == null) {
+                    "Try answering, then reveal the answer."
+                } else {
+                    "Answer from memory, or open the reading and return to mark it revised."
+                }
+                Text(hint, style = MaterialTheme.typography.bodySmall)
             }
             if (!selected.canReview) {
                 Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
@@ -118,6 +130,18 @@ private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, 
 private fun GradeActions(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, modifier: Modifier = Modifier) {
     val card = selected.card
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (card.readingOpened && card.reading != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onUiEvent(WheelUiEvent.MarkRevised(card.cardId, card.reading.url)) }) {
+                    Text("Mark revised")
+                }
+                TextButton(
+                    onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) },
+                    contentPadding = PaddingValues(horizontal = 6.dp),
+                ) { Text("Show answer") }
+            }
+            return@Column
+        }
         if (card.isAnswerShown) {
             Text("Did you remember it?", style = MaterialTheme.typography.bodySmall)
         } else {

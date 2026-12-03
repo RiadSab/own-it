@@ -1,0 +1,14 @@
+CREATE TABLE review_new (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    card_id TEXT NOT NULL REFERENCES card(id),
+    reviewed_at INTEGER NOT NULL,
+    recall TEXT NOT NULL CHECK (recall IN ('REMEMBERED', 'FORGOT', 'REVISED')),
+    ladder_step_before INTEGER NOT NULL CHECK (ladder_step_before >= 0)
+);
+
+INSERT INTO review_new (id, card_id, reviewed_at, recall, ladder_step_before)
+SELECT id, card_id, reviewed_at, recall, ladder_step_before FROM review;
+
+DROP TABLE review;
+ALTER TABLE review_new RENAME TO review;
+CREATE INDEX review_card_id ON review(card_id);
