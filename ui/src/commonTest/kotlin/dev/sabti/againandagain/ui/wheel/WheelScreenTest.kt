@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -90,7 +91,13 @@ class WheelScreenTest {
     @Test
     fun phoneKeepsTheCardBelowTheWheel() = runComposeUiTest {
         setContent { Box(Modifier.size(400.dp, 820.dp)) { screen(state) } }
-        assertTrue(onNodeWithTag("question").getBoundsInRoot().top > onNodeWithTag("slot-0").getBoundsInRoot().bottom)
+        val wheel = onNodeWithTag("wheel").getBoundsInRoot()
+        val question = onNodeWithTag("question").getBoundsInRoot()
+        assertTrue(wheel.bottom - wheel.top <= 156.dp)
+        assertTrue(question.top > wheel.bottom && question.top < 410.dp)
+        onNodeWithContentDescription("Wheel position, due cards then saved cards").assertDoesNotExist()
+        onNodeWithText("Previous").assertDoesNotExist()
+        onNodeWithText("Next").assertDoesNotExist()
     }
 
     @Test

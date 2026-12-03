@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -60,6 +61,7 @@ fun WheelScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         // Below 600 dp, as on a phone held upright, the wheel goes on top and the review panel below it (D-045).
         val isNarrow = maxWidth < NARROW_WIDTH
+        val phoneWheelHeight = minOf(maxHeight * 0.22f, 156.dp)
         Column(modifier = Modifier.fillMaxSize()) {
             Header(
                 uiState = uiState,
@@ -70,21 +72,19 @@ fun WheelScreen(
             )
             val motion = rememberWheelMotionState(uiState, onUiEvent)
             val wheel: @Composable (Modifier) -> Unit = { wheelModifier ->
-                Column(modifier = wheelModifier) {
-                    HalfWheel(
-                        slots = uiState.slots,
-                        modifier = Modifier.weight(1f).fillMaxWidth(),
-                        motion = motion,
-                        selectedIndex = uiState.selectedIndex,
-                        onSelectSlot = { onUiEvent(WheelUiEvent.Select(uiState.selectedIndex + it.position)) },
-                    )
-                    if (uiState.cardCount > 0) {
-                        WheelControls(uiState = uiState, onUiEvent = onUiEvent)
-                    }
-                }
+                HalfWheel(
+                    slots = uiState.slots,
+                    modifier = wheelModifier,
+                    motion = motion,
+                    selectedIndex = uiState.selectedIndex,
+                    onSelectSlot = { onUiEvent(WheelUiEvent.Select(uiState.selectedIndex + it.position)) },
+                )
             }
             val panel: @Composable (Modifier) -> Unit = { panelModifier ->
-                Box(modifier = panelModifier, contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = panelModifier,
+                    contentAlignment = if (isNarrow) Alignment.TopCenter else Alignment.Center,
+                ) {
                     if (!uiState.isLoading) {
                         ReviewPanel(
                             selectedCard = uiState.selectedCard,
@@ -98,12 +98,16 @@ fun WheelScreen(
             }
             if (isNarrow) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    wheel(Modifier.weight(0.55f).fillMaxWidth())
-                    panel(Modifier.weight(0.45f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                    wheel(Modifier.height(phoneWheelHeight).fillMaxWidth())
+                    WheelControls(uiState, onUiEvent)
+                    panel(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
                 }
             } else {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    wheel(Modifier.weight(0.45f))
+                    Column(modifier = Modifier.weight(0.45f)) {
+                        wheel(Modifier.weight(1f).fillMaxWidth())
+                        Box(Modifier.height(48.dp)) { WheelControls(uiState, onUiEvent) }
+                    }
                     panel(Modifier.weight(0.55f).fillMaxSize().padding(24.dp))
                 }
             }
@@ -125,7 +129,12 @@ fun WheelScreen(
                 },
             )
         }
-        SnackbarHost(feedback, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))
+        val feedbackPlacement = if (isNarrow) {
+            Modifier.align(Alignment.BottomCenter)
+        } else {
+            Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.55f)
+        }
+        SnackbarHost(feedback, modifier = feedbackPlacement.padding(12.dp))
     }
 }
 

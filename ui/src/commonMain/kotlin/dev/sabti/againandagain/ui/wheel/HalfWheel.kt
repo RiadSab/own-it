@@ -25,6 +25,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -125,7 +127,19 @@ internal fun HalfWheel(
                     onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
                         .centeredAt { centerY -> slotCenter(position(), spacing.toPx(), centerY) }
-                        .graphicsLayer { alpha = slotAlpha(position()) },
+                        .graphicsLayer { alpha = slotAlpha(position()) }
+                        .drawWithContent {
+                            drawContent()
+                            // The edge brightens as the card settles alongside the pointer.
+                            val focus = (1f - abs(position())).coerceIn(0f, 1f)
+                            val x = size.width - 3.dp.toPx()
+                            drawLine(
+                                pointer.copy(alpha = focus),
+                                Offset(x, 4.dp.toPx()),
+                                Offset(x, size.height - 4.dp.toPx()),
+                                strokeWidth = 3.dp.toPx(),
+                            )
+                        },
                 )
             }
         }
