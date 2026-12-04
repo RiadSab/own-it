@@ -9,17 +9,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
@@ -74,14 +76,13 @@ class WheelMotionTest {
     }
 
     @Test
-    fun aWheelChipSelectsItsCardAndTheSliderReachesTheLast() = runComposeUiTest {
+    fun aWheelChipSelectsItsCardAndEndReachesTheLast() = runComposeUiTest {
         val browser = TestBrowser()
         setContent { browser.Screen() }
 
         onNodeWithTag("slot-3").performClick()
         onNodeWithTag("question").assertTextEquals("Question 3")
-        onNodeWithContentDescription("Wheel position, due cards then saved cards")
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(39f) }
+        onNodeWithTag("wheel").performKeyInput { pressKey(Key.MoveEnd) }
 
         onNodeWithTag("question").assertTextEquals("Question 39")
         runOnIdle { assertEquals(39, browser.state.selectedIndex) }
@@ -89,16 +90,39 @@ class WheelMotionTest {
     }
 
     @Test
-    fun theNativeSliderCanNavigateToTheEndsWithAKeyboard() = runComposeUiTest {
+    fun theKeyboardTurnsTheWheelWithoutAnyControlBar() = runComposeUiTest {
         val browser = TestBrowser()
         setContent { browser.Screen() }
-        val slider = onNodeWithContentDescription("Wheel position, due cards then saved cards")
-        slider.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        onNodeWithText("Next").assertDoesNotExist()
+        onNodeWithText("Previous").assertDoesNotExist()
+        val wheel = onNodeWithTag("wheel")
 
-        slider.performKeyInput { pressKey(Key.MoveEnd) }
+        wheel.performKeyInput { pressKey(Key.DirectionDown) }
+        onNodeWithTag("question").assertTextEquals("Question 1")
+        wheel.performKeyInput { pressKey(Key.PageDown) }
+        onNodeWithTag("question").assertTextEquals("Question 7")
+        wheel.performKeyInput { pressKey(Key.DirectionUp) }
+        onNodeWithTag("question").assertTextEquals("Question 6")
+        wheel.performKeyInput { pressKey(Key.MoveEnd) }
         onNodeWithTag("question").assertTextEquals("Question 39")
-        slider.performKeyInput { pressKey(Key.MoveHome) }
+        wheel.performKeyInput { pressKey(Key.MoveHome) }
         onNodeWithTag("question").assertTextEquals("Question 0")
+        assertSelectionAtPointer()
+    }
+
+    @Test
+    fun screenReadersTurnTheWheelThroughItsActions() = runComposeUiTest {
+        val browser = TestBrowser()
+        setContent { browser.Screen() }
+        val wheel = onNodeWithTag("wheel")
+
+        wheel.performCustomAccessibilityActionWithLabel("Next card")
+        onNodeWithTag("question").assertTextEquals("Question 1")
+        wheel.performCustomAccessibilityActionWithLabel("Last card")
+        onNodeWithTag("question").assertTextEquals("Question 39")
+        wheel.performCustomAccessibilityActionWithLabel("Previous card")
+        onNodeWithTag("question").assertTextEquals("Question 38")
+        wheel.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "39 of 40"))
     }
 
     @Test
@@ -111,8 +135,7 @@ class WheelMotionTest {
         setContent { browser.Screen() }
         onNodeWithTag("wheel").performTouchInput { swipeUp(durationMillis = 300) }
         runOnIdle { assertTrue(browser.state.selectedIndex > 0) }
-        onNodeWithContentDescription("Wheel position, due cards then saved cards")
-            .performSemanticsAction(SemanticsActions.SetProgress) { it(39f) }
+        onNodeWithTag("wheel").performKeyInput { pressKey(Key.MoveEnd) }
 
         onNodeWithTag("question").assertTextEquals("Question 39")
         assertSelectionAtPointer()

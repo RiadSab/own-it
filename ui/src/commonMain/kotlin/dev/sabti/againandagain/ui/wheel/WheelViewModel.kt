@@ -95,8 +95,6 @@ class WheelViewModel(
                 _uiState.update { it.copy(notice = null) }
             }
 
-            WheelUiEvent.NextDue -> publish(0, requestScroll = true)
-
             is WheelUiEvent.Refresh -> viewModelScope.launch { reload(event.selectCardId) }
         }
     }

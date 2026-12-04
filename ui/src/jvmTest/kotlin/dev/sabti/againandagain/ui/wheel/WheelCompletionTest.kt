@@ -2,6 +2,7 @@ package dev.sabti.againandagain.ui.wheel
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -15,8 +16,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import dev.sabti.againandagain.core.card.CardSource
@@ -131,7 +134,7 @@ class WheelCompletionTest {
             onNodeWithText("Show answer").performScrollTo().performClick()
             onNodeWithText("Remembered").assertDoesNotExist()
             onNodeWithText("Forgot").assertDoesNotExist()
-            onNodeWithText("To start").performClick()
+            onNodeWithTag("wheel").performKeyInput { pressKey(Key.MoveHome) }
             onNodeWithTag("caught-up").assertIsDisplayed()
             onNodeWithTag("question").assertDoesNotExist()
             assertEquals(1, runBlocking { testWheel.wheel.find(id)?.reviews?.size })

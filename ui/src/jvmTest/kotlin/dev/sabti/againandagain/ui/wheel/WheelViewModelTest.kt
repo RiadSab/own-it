@@ -53,7 +53,7 @@ class WheelViewModelTest {
         assertEquals(0, model.uiState.value.selectedIndex)
         model.onUiEvent(WheelUiEvent.Select(2))
         assertEquals(newest, model.uiState.value.selectedCard?.card?.cardId)
-        model.onUiEvent(WheelUiEvent.NextDue)
+        model.onUiEvent(WheelUiEvent.Select(0))
         assertEquals(first, model.uiState.value.selectedCard?.card?.cardId)
     }
 
@@ -176,7 +176,7 @@ class WheelViewModelTest {
         advanceUntilIdle()
         assertEquals(1, testWheel.wheel.find(id)?.reviews?.size)
         assertFalse(model.uiState.value.selectedCard?.canReview ?: true)
-        model.onUiEvent(WheelUiEvent.NextDue)
+        model.onUiEvent(WheelUiEvent.Select(0))
         assertNull(model.uiState.value.selectedCard)
     }
 
@@ -246,7 +246,7 @@ class WheelViewModelTest {
         assertEquals(saved, model.uiState.value.selectedCard?.card?.cardId)
         assertFalse(model.uiState.value.selectedCard?.canReview ?: true)
         assertEquals(1, model.uiState.value.selectedIndex)
-        model.onUiEvent(WheelUiEvent.NextDue)
+        model.onUiEvent(WheelUiEvent.Select(0))
         assertTrue(model.uiState.value.selectedCard?.canReview == true)
     }
 

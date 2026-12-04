@@ -10,6 +10,5 @@ sealed interface WheelUiEvent {
     data class Scrolled(val index: Int) : WheelUiEvent
     data class Undo(val noticeId: Long) : WheelUiEvent
     data class DismissNotice(val noticeId: Long) : WheelUiEvent
-    data object NextDue : WheelUiEvent
     data class Refresh(val selectCardId: String? = null) : WheelUiEvent
 }

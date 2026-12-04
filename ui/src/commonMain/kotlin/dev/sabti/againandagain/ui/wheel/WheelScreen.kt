@@ -1,11 +1,13 @@
 package dev.sabti.againandagain.ui.wheel
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,6 +26,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -33,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sabti.againandagain.core.AppInfo
 import dev.sabti.againandagain.ui.theme.StatusPill
 import dev.sabti.againandagain.ui.theme.StatusTone
+import kotlin.math.abs
 
 /** The home screen: the half-wheel on the left and the review panel on the right. */
 @Composable
@@ -66,7 +80,23 @@ fun WheelScreen(
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+    // The wheel turns by hand (drag, scroll) or by keyboard (D-075), so the screen keeps the keyboard focus.
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            // A button that had the focus can disappear, such as Show answer once tapped; the focus then comes back.
+            .onFocusChanged { if (!it.hasFocus) focus.requestFocus() }
+            .focusRequester(focus)
+            .focusable()
+            .onKeyEvent { event ->
+                val target = wheelIndexAfterKey(event.key, uiState.selectedIndex, uiState.positionCount)
+                if (event.type != KeyEventType.KeyDown || target == null) return@onKeyEvent false
+                onUiEvent(WheelUiEvent.Select(target, animated = abs(target - uiState.selectedIndex) == 1))
+                true
+            },
+    ) {
         // Below 600 dp, as on a phone held upright, the wheel goes on top and the review panel below it (D-045).
         val isNarrow = maxWidth < NARROW_WIDTH
         val phoneWheelHeight = minOf(maxHeight * 0.22f, 156.dp)
@@ -82,7 +112,7 @@ fun WheelScreen(
             val wheel: @Composable (Modifier) -> Unit = { wheelModifier ->
                 HalfWheel(
                     slots = uiState.slots,
-                    modifier = wheelModifier,
+                    modifier = wheelModifier.wheelAccessibility(uiState, onUiEvent),
                     motion = motion,
                     selectedIndex = uiState.selectedIndex,
                     onSelectSlot = { onUiEvent(WheelUiEvent.Select(uiState.selectedIndex + it.position)) },
@@ -107,15 +137,11 @@ fun WheelScreen(
             if (isNarrow) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     wheel(Modifier.height(phoneWheelHeight).fillMaxWidth())
-                    WheelControls(uiState, onUiEvent)
                     panel(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
                 }
             } else {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.weight(0.45f)) {
-                        wheel(Modifier.weight(1f).fillMaxWidth())
-                        Box(Modifier.height(48.dp)) { WheelControls(uiState, onUiEvent) }
-                    }
+                    wheel(Modifier.weight(0.45f).fillMaxHeight())
                     panel(Modifier.weight(0.55f).fillMaxSize().padding(24.dp))
                 }
             }
@@ -196,6 +222,28 @@ private fun Header(
         }
     }
 }
+
+/** Screen readers turn the wheel through actions, since it has no visible controls. */
+private fun Modifier.wheelAccessibility(uiState: WheelUiState, onUiEvent: (WheelUiEvent) -> Unit): Modifier =
+    semantics {
+        val index = uiState.selectedIndex
+        val count = uiState.positionCount
+        stateDescription = if (uiState.selectedCard == null) {
+            "All caught up"
+        } else {
+            "${index + 1 - uiState.savedCardOffset} of ${uiState.cardCount}"
+        }
+        fun turnTo(label: String, target: Int) = CustomAccessibilityAction(label) {
+            onUiEvent(WheelUiEvent.Select(target, animated = abs(target - index) == 1))
+            true
+        }
+        customActions = buildList {
+            if (index > 0) add(turnTo("Previous card", index - 1))
+            if (index < count - 1) add(turnTo("Next card", index + 1))
+            if (index > 1) add(turnTo("First position", 0))
+            if (index < count - 2) add(turnTo("Last card", count - 1))
+        }
+    }
 
 /** The name with each "&" in the accent color. */
 @Composable
