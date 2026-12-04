@@ -77,16 +77,18 @@ internal fun HalfWheel(
             maxHeight.value / (2 * LAST_VISIBLE_POSITION + 1.5f),
             (maxWidth.value - MIN_CHIP_WIDTH.value / 2f - POINTER_ROOM.value) / (LAST_VISIBLE_POSITION + 0.5f),
         ).coerceAtLeast(MIN_SPACING.value).dp
-        // The chips grow into the free width on the right of the wheel, so that topics are cut as little as possible.
+        // The chips grow into the free width on the right of the wheel, so that topics are cut as little as possible,
+        // and on a large window they grow with the wheel (D-075).
+        val scale = spacing / BASE_SPACING
         val chipWidth = (2 * (maxWidth.value - wheelRadius(spacing.value) - POINTER_ROOM.value))
-            .coerceIn(MIN_CHIP_WIDTH.value, MAX_CHIP_WIDTH.value)
+            .coerceIn(MIN_CHIP_WIDTH.value, MAX_CHIP_WIDTH.value * scale.coerceAtLeast(1f))
         val density = LocalDensity.current
         SideEffect { motion?.spacingPx = with(density) { spacing.toPx() } }
         Canvas(modifier = Modifier.fillMaxSize()) {
             val centerY = size.height / 2f
             val radiusPx = wheelRadius(spacing.toPx())
             val tipX = radiusPx + (chipWidth / 2f + 6f).dp.toPx()
-            val half = 8.dp.toPx()
+            val half = 8.dp.toPx() * scale.coerceAtLeast(1f)
             val arrow = Path().apply {
                 moveTo(tipX, centerY)
                 lineTo(tipX + 2 * half, centerY - half)
@@ -125,6 +127,7 @@ internal fun HalfWheel(
                     width = chipWidth.dp,
                     height = spacing - 6.dp,
                     isCompact = spacing < TWO_LINE_SPACING,
+                    isLarge = spacing >= LARGE_SPACING,
                     onClick = onSelectSlot?.let { { it(slot) } },
                     modifier = Modifier
                         .centeredAt { centerY -> slotCenter(position(), spacing.toPx(), centerY) }
@@ -153,6 +156,7 @@ private fun WheelChip(
     width: Dp,
     height: Dp,
     isCompact: Boolean,
+    isLarge: Boolean,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
@@ -187,17 +191,18 @@ private fun WheelChip(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                 )
             } else {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)) {
+                val typography = MaterialTheme.typography
+                Column(modifier = Modifier.padding(horizontal = if (isLarge) 16.dp else 12.dp, vertical = 3.dp)) {
                     Text(
                         text = slot.topic,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (isLarge) typography.titleMedium else typography.labelLarge,
                         fontWeight = weight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = slot.label,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = if (isLarge) typography.bodySmall else typography.labelSmall,
                         maxLines = 1,
                         modifier = Modifier.graphicsLayer { alpha = 0.8f },
                     )
@@ -222,9 +227,15 @@ private fun Modifier.centeredAt(center: Density.(centerY: Float) -> Offset): Mod
 
 private val MIN_CHIP_WIDTH = 168.dp
 private val MAX_CHIP_WIDTH = 240.dp
-private val MAX_SPACING = 50.dp
+
+// Up to 50 dp the chips keep their base size; beyond it, on large windows, the wheel and its chips grow (D-075).
+private val BASE_SPACING = 50.dp
+private val MAX_SPACING = 80.dp
 private val MIN_SPACING = 28.dp
 private val POINTER_ROOM = 40.dp
 
 // Below this spacing, two lines of text no longer fit between two slots.
 private val TWO_LINE_SPACING = 44.dp
+
+// From this spacing, the chips have room for larger text.
+private val LARGE_SPACING = 64.dp
