@@ -7,5 +7,12 @@ data class AllCardsUiState(val isLoading: Boolean = true, val cards: List<CardLi
  * One card in the list.
  *
  * @property status where the card stands, for example "due now" or "next review in 3 days".
+ * @property isDue whether the card can be reviewed now, which the list highlights.
  */
-data class CardListItem(val cardId: String, val topic: String, val question: String, val status: String)
+data class CardListItem(
+    val cardId: String,
+    val topic: String,
+    val question: String,
+    val status: String,
+    val isDue: Boolean = false,
+)

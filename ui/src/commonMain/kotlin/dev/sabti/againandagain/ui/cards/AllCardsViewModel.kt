@@ -3,7 +3,9 @@ package dev.sabti.againandagain.ui.cards
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.wheel.CardStatus
 import dev.sabti.againandagain.core.wheel.RevisionWheel
+import dev.sabti.againandagain.core.wheel.statusAt
 import dev.sabti.againandagain.ui.text.statusLabel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +43,7 @@ class AllCardsViewModel(
                     topic = card.topic,
                     question = card.question,
                     status = statusLabel(card, now, offset),
+                    isDue = card.statusAt(now) == CardStatus.DUE,
                 )
             },
         )

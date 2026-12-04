@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -22,9 +24,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sabti.againandagain.core.AppInfo
+import dev.sabti.againandagain.ui.theme.StatusPill
+import dev.sabti.againandagain.ui.theme.StatusTone
 
 /** The home screen: the half-wheel on the left and the review panel on the right. */
 @Composable
@@ -148,23 +156,32 @@ private fun Header(
     modifier: Modifier = Modifier,
 ) {
     val title: @Composable () -> Unit = {
-        Text(text = AppInfo.NAME, style = MaterialTheme.typography.titleLarge)
+        Text(text = wordmark(), style = MaterialTheme.typography.titleLarge)
     }
     val due: @Composable (Modifier) -> Unit = { dueModifier ->
-        Text(text = dueText(uiState), style = MaterialTheme.typography.bodyMedium, modifier = dueModifier)
+        if (!uiState.isLoading) {
+            StatusPill(
+                text = dueText(uiState),
+                tone = if (uiState.dueCount > 0) StatusTone.DUE else StatusTone.NEUTRAL,
+                modifier = dueModifier,
+            )
+        }
     }
     val actions: @Composable () -> Unit = {
-        TextButton(onClick = onAddCard) { Text("Add card") }
+        FilledTonalButton(onClick = onAddCard) { Text("Add card") }
         TextButton(onClick = onAllCards) { Text("All cards") }
         TextButton(onClick = onSettings) { Text("Settings") }
     }
     if (isNarrow) {
         Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 title()
                 due(Modifier)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) { actions() }
         }
     } else {
         Row(
@@ -173,8 +190,21 @@ private fun Header(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             title()
-            due(Modifier.weight(1f).padding(start = 8.dp))
+            due(Modifier.padding(start = 8.dp))
+            Spacer(Modifier.weight(1f))
             actions()
+        }
+    }
+}
+
+/** The name with each "&" in the accent color. */
+@Composable
+private fun wordmark(): AnnotatedString {
+    val accent = MaterialTheme.colorScheme.tertiary
+    return buildAnnotatedString {
+        AppInfo.NAME.split("&").forEachIndexed { index, part ->
+            if (index > 0) withStyle(SpanStyle(color = accent)) { append("&") }
+            append(part)
         }
     }
 }

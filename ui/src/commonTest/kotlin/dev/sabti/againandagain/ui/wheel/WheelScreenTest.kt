@@ -119,6 +119,16 @@ class WheelScreenTest {
         onNodeWithText("Remembered").assertDoesNotExist()
     }
 
+    @Test
+    fun headerShowsTheNameAndHowManyCardsAreDue() = runComposeUiTest {
+        val current = mutableStateOf(state.copy(dueCount = 2))
+        setContent { screen(current.value) }
+        onNodeWithText("again&again").assertIsDisplayed()
+        onNodeWithText("2 cards to revise").assertIsDisplayed()
+        runOnIdle { current.value = state.copy(dueCount = 0) }
+        onNodeWithText("Nothing due").assertIsDisplayed()
+    }
+
     @Composable
     private fun screen(uiState: WheelUiState, events: MutableList<WheelUiEvent> = mutableListOf()) {
         WheelScreen(uiState, onUiEvent = { events += it }, onAddCard = {}, onAllCards = {}, onSettings = {})

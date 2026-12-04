@@ -45,6 +45,7 @@ class AllCardsViewModelTest {
         val cards = viewModel.uiState.value.cards
         assertEquals(listOf("Kotlin", "SQL"), cards.map { it.topic })
         assertEquals(listOf("joins tomorrow", "due now"), cards.map { it.status })
+        assertEquals(listOf(false, true), cards.map { it.isDue })
     }
 
     @Test

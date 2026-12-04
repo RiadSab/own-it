@@ -58,7 +58,8 @@ fun AddCardDialog(
     ) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            shadowElevation = 8.dp,
             modifier = modifier.imePadding().padding(16.dp).widthIn(max = 560.dp).fillMaxWidth()
                 .heightIn(max = 660.dp).testTag("add-card-dialog")
                 .onPreviewKeyEvent { event ->

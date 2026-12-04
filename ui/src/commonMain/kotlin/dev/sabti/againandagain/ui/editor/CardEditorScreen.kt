@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -136,7 +137,10 @@ internal fun CardEditorActions(
         OutlinedButton(onClick = onBack, enabled = !uiState.isSaving) { Text("Cancel") }
         Spacer(modifier = Modifier.weight(1f))
         if (uiState.cardId != null) {
-            TextButton(onClick = { onUiEvent(CardEditorUiEvent.Delete) }) { Text("Delete card") }
+            TextButton(
+                onClick = { onUiEvent(CardEditorUiEvent.Delete) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text("Delete card") }
         }
     }
 }

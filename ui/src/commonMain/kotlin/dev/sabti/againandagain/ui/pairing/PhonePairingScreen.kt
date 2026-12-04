@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sabti.againandagain.ui.theme.HintText
+import dev.sabti.againandagain.ui.theme.ScreenScaffold
 import kotlinx.coroutines.launch
 
 /** Uses the current activity's scanner, so a rotation never leaves the view model holding the old activity. */
@@ -62,15 +64,8 @@ fun PhonePairingScreen(
     modifier: Modifier = Modifier,
     canScan: Boolean = true,
 ) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text("Pair a computer", style = MaterialTheme.typography.headlineSmall)
-        }
-        Text("On the computer, open Settings → Pair a phone. Keep both apps open on the same Wi-Fi.")
+    ScreenScaffold(title = "Pair a computer", onBack = onBack, modifier = modifier) {
+        HintText("On the computer, open Settings → Pair a phone. Keep both apps open on the same Wi-Fi.")
         if (canScan) {
             Button(onClick = { onUiEvent(PhonePairingUiEvent.Scan) }, enabled = !uiState.isBusy) {
                 Text("Scan QR code")

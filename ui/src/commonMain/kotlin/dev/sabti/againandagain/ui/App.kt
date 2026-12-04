@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,7 @@ import dev.sabti.againandagain.ui.pairing.QrScanner
 import dev.sabti.againandagain.ui.settings.SettingsScreen
 import dev.sabti.againandagain.ui.settings.SettingsViewModel
 import dev.sabti.againandagain.ui.sync.PhoneSyncBar
+import dev.sabti.againandagain.ui.theme.AppTheme
 import dev.sabti.againandagain.ui.wheel.WheelScreen
 import dev.sabti.againandagain.ui.wheel.WheelUiEvent
 import dev.sabti.againandagain.ui.wheel.WheelViewModel
@@ -82,7 +82,7 @@ fun App(
         onBackCompleted = { destination = destination.previous() },
     )
 
-    MaterialTheme {
+    AppTheme {
         Surface(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
             Column {
                 dependencies.phoneSync?.let { sync ->

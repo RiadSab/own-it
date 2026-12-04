@@ -2,6 +2,7 @@ package dev.sabti.againandagain.ui.wheel
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,7 +54,7 @@ internal fun HalfWheel(
     motion: WheelMotionState? = null,
     selectedIndex: Int = 0,
 ) {
-    val pointer = MaterialTheme.colorScheme.primary
+    val pointer = MaterialTheme.colorScheme.tertiary
     val fling = rememberWheelFlingBehavior()
     val movement = if (motion == null) {
         Modifier
@@ -100,8 +100,9 @@ internal fun HalfWheel(
         val filled = slots.map { it.position }.toSet()
         (-LAST_VISIBLE_POSITION - 1..LAST_VISIBLE_POSITION + 1).filterNot { it in filled }.forEach { position ->
             Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(4.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                 modifier = Modifier
                     .centeredAt { centerY -> slotCenter(position + offset(), spacing.toPx(), centerY) }
                     .graphicsLayer { alpha = slotAlpha(position + offset()) }
@@ -156,10 +157,11 @@ private fun WheelChip(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    // The selected card is solid, due cards are amber, and the rest of the collection stays quiet.
     val (container, content) = when (slot.kind) {
-        SlotKind.CURRENT -> colors.primaryContainer to colors.onPrimaryContainer
-        SlotKind.DUE -> colors.secondaryContainer to colors.onSecondaryContainer
-        SlotKind.SAVED -> colors.surfaceVariant to colors.onSurfaceVariant
+        SlotKind.CURRENT -> colors.primary to colors.onPrimary
+        SlotKind.DUE -> colors.tertiaryContainer to colors.onTertiaryContainer
+        SlotKind.SAVED -> colors.surfaceContainerHighest to colors.onSurfaceVariant
     }
     Surface(
         modifier = modifier
@@ -167,10 +169,10 @@ private fun WheelChip(
             .height(height)
             .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .testTag("slot-${slot.position}"),
-        shape = RoundedCornerShape(4.dp),
+        shape = MaterialTheme.shapes.small,
         color = container,
         contentColor = content,
-        tonalElevation = if (slot.kind == SlotKind.CURRENT) 4.dp else 0.dp,
+        shadowElevation = if (slot.kind == SlotKind.CURRENT) 3.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.CenterStart) {
             val weight = if (slot.kind == SlotKind.CURRENT) FontWeight.Bold else FontWeight.Normal
@@ -193,7 +195,12 @@ private fun WheelChip(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(text = slot.label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    Text(
+                        text = slot.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        modifier = Modifier.graphicsLayer { alpha = 0.8f },
+                    )
                 }
             }
         }

@@ -1,5 +1,8 @@
 package dev.sabti.againandagain.ui.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
@@ -9,7 +12,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.sabti.againandagain.core.reminder.ReminderSettings
+import dev.sabti.againandagain.ui.text.timeOfDayLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
@@ -62,6 +67,18 @@ class SettingsScreenTest {
             listOf(SettingsUiEvent.SelectReminderTime(1200), SettingsUiEvent.SetReminderEnabled(false)),
             events,
         )
+    }
+
+    @Test
+    fun everyReminderTimeIsVisibleOnANarrowScreen() = runComposeUiTest {
+        val uiState = SettingsUiState(reminder = ReminderSettings(isEnabled = true))
+        setContent {
+            Box(Modifier.size(width = 320.dp, height = 1200.dp)) {
+                SettingsScreen(uiState = uiState, onUiEvent = {}, onBack = {})
+            }
+        }
+
+        uiState.reminderTimes.forEach { minute -> onNodeWithText(timeOfDayLabel(minute)).assertIsDisplayed() }
     }
 
     @Test

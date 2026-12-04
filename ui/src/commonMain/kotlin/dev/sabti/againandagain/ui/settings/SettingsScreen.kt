@@ -1,21 +1,18 @@
 package dev.sabti.againandagain.ui.settings
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -27,6 +24,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.ui.text.joinDelayLabel
 import dev.sabti.againandagain.ui.text.timeOfDayLabel
+import dev.sabti.againandagain.ui.theme.HintText
+import dev.sabti.againandagain.ui.theme.ScreenScaffold
+import dev.sabti.againandagain.ui.theme.SectionCard
 
 /** The settings: the delay before a new card joins the wheel, and the daily reminder where there is one. */
 @Composable
@@ -58,27 +58,24 @@ fun SettingsScreen(
     onPair: (() -> Unit)? = null,
     pairingLabel: String = "Pair a phone",
 ) {
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text(text = "Settings", style = MaterialTheme.typography.headlineSmall)
-        }
-        JoinDelaySection(uiState = uiState, onUiEvent = onUiEvent)
+    ScreenScaffold(title = "Settings", onBack = onBack, modifier = modifier) {
+        SectionCard { JoinDelaySection(uiState = uiState, onUiEvent = onUiEvent) }
         onPair?.let {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            TextButton(onClick = it) { Text(pairingLabel) }
+            SectionCard {
+                Text(text = "Sync", style = MaterialTheme.typography.titleMedium)
+                HintText("Keep the same cards and reviews on your phone and your computer over Wi-Fi.")
+                OutlinedButton(onClick = it) { Text(pairingLabel) }
+            }
         }
         uiState.reminder?.let { reminder ->
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            ReminderSection(
-                reminder = reminder,
-                times = uiState.reminderTimes,
-                isPermissionDenied = uiState.isNotificationPermissionDenied,
-                onUiEvent = onUiEvent,
-            )
+            SectionCard {
+                ReminderSection(
+                    reminder = reminder,
+                    times = uiState.reminderTimes,
+                    isPermissionDenied = uiState.isNotificationPermissionDenied,
+                    onUiEvent = onUiEvent,
+                )
+            }
         }
     }
 }
@@ -86,10 +83,9 @@ fun SettingsScreen(
 @Composable
 private fun JoinDelaySection(uiState: SettingsUiState, onUiEvent: (SettingsUiEvent) -> Unit) {
     Text(text = "A new card joins the wheel", style = MaterialTheme.typography.titleMedium)
-    Text(
-        text = "Waiting a little before the first review gives you the chance to forget, so the review is worth it. " +
+    HintText(
+        "Waiting a little before the first review gives you the chance to forget, so the review is worth it. " +
             "This delay applies to new cards saved on this device.",
-        style = MaterialTheme.typography.bodySmall,
     )
     uiState.options.forEach { delay ->
         Row(
@@ -99,6 +95,7 @@ private fun JoinDelaySection(uiState: SettingsUiState, onUiEvent: (SettingsUiEve
                     onClick = { onUiEvent(SettingsUiEvent.SelectJoinDelay(delay)) },
                     role = Role.RadioButton,
                 )
+                .fillMaxWidth()
                 .padding(vertical = 4.dp)
                 .testTag("delay-${delay.inWholeHours}h"),
             verticalAlignment = Alignment.CenterVertically,
@@ -119,10 +116,7 @@ private fun ReminderSection(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = "Daily reminder", style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = "One notification a day when cards are due. Nothing is shown on days with nothing to revise.",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            HintText("One notification a day when cards are due. Nothing is shown on days with nothing to revise.")
         }
         Switch(
             checked = reminder.isEnabled,
@@ -138,9 +132,10 @@ private fun ReminderSection(
         )
     }
     if (reminder.isEnabled) {
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        // The times wrap onto more lines, so that none hides off-screen on a phone.
+        FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             times.forEach { minute ->
                 FilterChip(
