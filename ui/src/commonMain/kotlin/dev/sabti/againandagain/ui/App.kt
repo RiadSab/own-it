@@ -83,8 +83,9 @@ fun App(
     )
 
     AppTheme {
-        Surface(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
-            Column {
+        // The surface paints behind the system bars too, so that they follow the theme; the content stays clear of them.
+        Surface(modifier = modifier.fillMaxSize()) {
+            Column(modifier = Modifier.safeDrawingPadding()) {
                 dependencies.phoneSync?.let { sync ->
                     PhoneSyncBar(sync, dependencies.utcOffset(), onPair = { destination = Destination.Pairing })
                 }
