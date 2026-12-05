@@ -22,7 +22,7 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 
 - **The wheel.** Cards sit on a half-wheel. The pointer shows the next card to revise, and due cards are highlighted. Turn it by dragging, scrolling, tapping a card, or with the keyboard (arrows, Page Up/Down, Home, End). A new card joins the wheel after a delay you choose (1 day by default).
 - **Reviews.** Show the answer, then choose **Remembered** or **Forgot**. A remembered card waits 3, 7, 14, 30, then 60 days. A forgotten card comes back the next day and starts again. **Undo** restores the previous schedule. A card remembered at the 60-day review is learned and leaves the wheel.
-- **Assistant tools.** The MCP server gives assistant apps five tools: `asked_before`, `remember`, `due_today`, `record_answer` and `suggest_chapter`. It warns the assistant before it saves a duplicate of an existing card.
+- **Assistant tools.** The MCP server gives assistant apps five tools: `asked_before`, `remember`, `due_today`, `record_answer` and `suggest_chapter`. It warns the assistant before it saves a duplicate of an existing card. The desktop app connects Claude Desktop, Claude Code, Codex and the ChatGPT desktop app itself, from **Settings → Connect assistant apps**.
 - **Chapters.** Cards that belong together, such as every card about one system's architecture, can become one chapter: one item on the wheel, revised as a whole. The app suggests chapters from cards that share a topic, and the assistant can suggest them too. A chapter can be split back into its cards.
 - **Linked reading.** A card can hold a web link. **Open reading** opens it, and **Mark revised** counts the reading as a review.
 - **Phone sync.** The desktop app pairs with the Android or iOS app over the local network, with a QR code or a typed code. Cards and reviews merge both ways.
@@ -92,13 +92,24 @@ After you change or update the server, run `installDist` again, then fully quit 
 
 ## Connect an assistant app
 
-Every setup below needs the absolute path of the start script. Print it from the project folder:
+### From the desktop app
 
-```bash
-echo "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
-```
+1. Start the desktop app (see [Desktop app](#desktop-app-windows-macos-linux)).
+2. Open **Settings → Connect assistant apps**.
+3. Click **Connect** next to **Claude Desktop**, **Claude Code**, or **Codex and the ChatGPT desktop app**.
+4. Do what the screen says: quit Claude Desktop completely and open it again, or start a new Claude Code, Codex or ChatGPT desktop session.
 
-On Windows, the script is `<project folder>\mcpServer\build\install\mcpServer\bin\mcpServer.bat`.
+Each row shows **connected**, **not connected**, **not found** or **needs update**. The entry the app writes starts the desktop app itself with `--mcp`, with the same Java runtime and classpath, so there is no path to copy. Started that way, the app opens no window and serves the wheel over standard input and output. If you started the app with `AGAIN_AND_AGAIN_DATA_DIR`, the entry passes that folder on, so the assistant uses the same wheel.
+
+| App | What **Connect** changes |
+|---|---|
+| Claude Desktop | Adds `again-and-again` under `mcpServers` in `claude_desktop_config.json`: `~/Library/Application Support/Claude` (macOS), `%APPDATA%\Claude` (Windows) or `~/.config/Claude` (Linux). |
+| Claude Code | Runs `claude mcp add-json --scope user again-and-again` with `alwaysLoad`, so new sessions wait for the wheel's tools. The app looks for `claude` on the `PATH` (`claude.exe` on Windows). |
+| Codex and the ChatGPT desktop app | Adds an `[mcp_servers.again-and-again]` table to `~/.codex/config.toml`, or to `config.toml` in `CODEX_HOME`. The Codex CLI, its IDE extension and the ChatGPT desktop app share this file. |
+
+Before it changes a file, the app keeps the previous version next to it as `<file name>.own-it.bak`, and it never rewrites a file it cannot read safely. **Disconnect** removes only the wheel's entry. If you rebuild or move the app, the row says **needs update**; click **Update**.
+
+The last card on the screen, **Other assistant apps**, shows a ready-to-copy `mcpServers` block for any other client that starts local MCP servers. ChatGPT on the web connects only to remote MCP servers, so it cannot start the wheel.
 
 ### Without an assistant: MCP Inspector
 
@@ -121,7 +132,17 @@ The Inspector prints a local address with an access token. Open that address, co
 3. Call `remember` again with the same topic and a reworded question. Instead of saving, it returns the related card and asks for a comparison.
 4. Call `record_answer` with the card's id and `remembered` set to `true`. The result gives the next review date.
 
-### Claude Desktop
+### Manual setup
+
+The steps below connect the standalone MCP server from [MCP server](#mcp-server) by hand, for example on a computer where you don't run the desktop app. They all need the absolute path of the start script. Print it from the project folder:
+
+```bash
+echo "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
+```
+
+On Windows, the script is `<project folder>\mcpServer\build\install\mcpServer\bin\mcpServer.bat`.
+
+#### Claude Desktop
 
 Claude Desktop runs on macOS, Windows and Linux. In Claude Desktop, open the **Claude** menu in the system menu bar, then **Settings… → Developer → Edit Config**. This opens `claude_desktop_config.json`. Add the server under `mcpServers`, with your own absolute path:
 
@@ -152,7 +173,7 @@ Save the file, then quit Claude Desktop completely and open it again. The server
 
 If the server doesn't connect, read its log: `mcp-server-again-and-again.log` in `~/Library/Logs/Claude` (macOS), `%APPDATA%\Claude\logs` (Windows) or `~/.config/Claude/logs` (Linux). If it says Java is not found, add an `env` block next to `command` with `"JAVA_HOME": "/path/to/your/jdk"`.
 
-### Claude Code
+#### Claude Code
 
 These steps apply to the CLI and to Code sessions inside Claude Desktop. Register the wheel with `alwaysLoad` so Claude Code waits up to five seconds for its tools before sending the first prompt. By default this setup applies to the current project. Add `--scope user` after `add-json` to use it in every project. [Claude Code MCP setup](https://code.claude.com/docs/en/mcp#exempt-a-server-from-deferral)
 
@@ -178,7 +199,15 @@ If you already registered the server, add `"alwaysLoad": true` alongside `"comma
 
 Start a new Code session and check that `/mcp` shows `again-and-again` connected. If Claude answered a question before the server connected, return to that chat once the connection is ready and ask *“Use the own it `remember` tool to save the key point of your last answer.”* After a successful save, the card appears in **All cards** within a few seconds. Its first review is tomorrow with the default delay.
 
-### Other assistant apps
+#### Codex and the ChatGPT desktop app
+
+```bash
+codex mcp add again-and-again -- "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
+```
+
+Check it with `codex mcp list`, or with `/mcp` in the Codex terminal UI. The ChatGPT desktop app reads the same configuration.
+
+#### Other assistant apps
 
 Any MCP client that can start a local stdio server can use the same start script as its command.
 
@@ -195,7 +224,7 @@ Any MCP client that can start a local stdio server can use the same start script
 
 ### With an assistant
 
-Use Claude Desktop or Claude Code connected as above. Start the desktop app without `AGAIN_AND_AGAIN_DATA_DIR`, so it opens the same wheel as the server, and set **A new card joins the wheel** to **Right away** to see new cards due at once.
+Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as above. Start the desktop app without `AGAIN_AND_AGAIN_DATA_DIR`, so it opens the same wheel as the server, and set **A new card joins the wheel** to **Right away** to see new cards due at once.
 
 1. Ask a technical question, for example *"How does REQUIRES_NEW propagation work in Spring?"*. The assistant first calls `asked_before`, finds nothing, answers, then calls `remember`. The new card appears in the desktop app.
 2. In a new chat, ask the same thing in other words, for example *"What happens to the outer transaction when a method uses REQUIRES_NEW?"*. The assistant tells you that you asked this before and when, and asks you to answer first. Answer, and it grades you and calls `record_answer`. The card's next review date changes in the app.
@@ -227,6 +256,7 @@ Set `AGAIN_AND_AGAIN_DATA_DIR` to use another folder. The phone apps keep their 
 flowchart LR
     A[Assistant app] -- MCP over stdio --> M[mcpServer]
     M --> C[core]
+    D -. runs with the mcp flag .-> M
     D[desktopApp] --> U[ui]
     P[androidApp] --> U
     I[iosApp] --> U
@@ -238,12 +268,12 @@ flowchart LR
 
 | Module | What it holds |
 |---|---|
-| `core` | Everything that is not UI, in Kotlin Multiplatform for Android, iOS and the JVM: the card model, the review ladder, chapters, duplicate detection, the SQLDelight database and its migrations, the sync protocol and merge rules, and the assistant tools with their descriptions. |
+| `core` | Everything that is not UI, in Kotlin Multiplatform for Android, iOS and the JVM: the card model, the review ladder, chapters, duplicate detection, the SQLDelight database and its migrations, the sync protocol and merge rules, the assistant tools with their descriptions, and the rules for adding the wheel to each assistant app's configuration. |
 | `ui` | Every screen in Compose Multiplatform: the wheel, the review panel, chapters, the card editor, all cards, settings and pairing, with their view models and the theme. |
-| `desktopApp` | The desktop entry point: opens the database, starts the local sync server and shows the shared `App`. |
+| `desktopApp` | The desktop entry point: opens the database, starts the local sync server and shows the shared `App`. Started with `--mcp`, it runs the MCP server instead, which is how connected assistant apps start it. |
 | `androidApp` | The Android entry point, plus the Android-only parts: reminders with WorkManager, the QR scanner and the share target. |
 | `iosApp` | A SwiftUI host for the shared `App`, as an Xcode project. |
-| `mcpServer` | The MCP server entry point, using the official Kotlin MCP SDK. It turns MCP calls into calls to `core`. |
+| `mcpServer` | The MCP server, using the official Kotlin MCP SDK. It turns MCP calls into calls to `core`. The desktop app runs it with `--mcp`, and it also builds as a standalone start script for the MCP Inspector and manual setups. |
 
 The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the sync server on the JVM, and the time zone. About 6,100 of the 6,800 non-blank lines of Kotlin (90%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
 
