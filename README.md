@@ -1,45 +1,203 @@
 # own it
 
-A revision wheel for the technical things you learn.
+A revision wheel for the technical things you learn, that your assistant app feeds and quizzes from.
 
-You add what you learned. Each item joins the wheel after a fixed delay, and the wheel turns to the next item to revise. Through MCP, assistant apps such as Claude Desktop and the ChatGPT desktop app can save cards for you, and when you ask about a topic you already asked before, the assistant finds the old card and asks you to answer first.
+You ask an assistant a technical question, for example how `REQUIRES_NEW` works in Spring. Through MCP, the assistant saves the key point as a card on your wheel. The card joins your wheel the next day, then comes back after 3, 7, 14, 30 and 60 days as long as you remember it. Weeks later you ask the same question again, in other words. The assistant finds the old card, tells you that you asked this before, and asks you to answer first. It then grades your answer and reschedules the card.
 
-## Modules
+The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and an iOS app, written once in Kotlin Multiplatform and Compose Multiplatform. About 90% of the Kotlin code is in common code.
 
-| Module | What it is |
-|---|---|
-| `core` | Shared logic, Kotlin Multiplatform for Android, iOS and the JVM |
-| `ui` | Shared screens, Compose Multiplatform |
-| `androidApp` | The Android app |
-| `iosApp` | The Xcode project for the iPhone and iPad app |
-| `desktopApp` | The desktop app for Windows, macOS and Linux |
-| `mcpServer` | The MCP server that assistant apps start |
+## Contents
+
+- [What it does](#what-it-does)
+- [Requirements](#requirements)
+- [Run each target](#run-each-target)
+- [Connect an assistant app](#connect-an-assistant-app)
+- [Try the key features](#try-the-key-features)
+- [Data storage](#data-storage)
+- [Architecture](#architecture)
+- [Build and test](#build-and-test)
+- [Fonts](#fonts) and [License](#license)
+
+## What it does
+
+- **The wheel.** Cards sit on a half-wheel. The pointer shows the next card to revise, and due cards are highlighted. Turn it by dragging, scrolling, tapping a card, or with the keyboard (arrows, Page Up/Down, Home, End). A new card joins the wheel after a delay you choose (1 day by default).
+- **Reviews.** Show the answer, then choose **Remembered** or **Forgot**. A remembered card waits 3, 7, 14, 30, then 60 days. A forgotten card comes back the next day and starts again. **Undo** restores the previous schedule. A card remembered at the 60-day review is learned and leaves the wheel.
+- **Assistant tools.** The MCP server gives assistant apps five tools: `asked_before`, `remember`, `due_today`, `record_answer` and `suggest_chapter`. It warns the assistant before it saves a duplicate of an existing card.
+- **Chapters.** Cards that belong together, such as every card about one system's architecture, can become one chapter: one item on the wheel, revised as a whole. The app suggests chapters from cards that share a topic, and the assistant can suggest them too. A chapter can be split back into its cards.
+- **Linked reading.** A card can hold a web link. **Open reading** opens it, and **Mark revised** counts the reading as a review.
+- **Phone sync.** The desktop app pairs with the Android or iOS app over the local network, with a QR code or a typed code. Cards and reviews merge both ways.
+- **Android extras.** A daily reminder, QR scanning, and sharing a page from any app to create a card.
 
 ## Requirements
 
-- JDK 17 or newer.
-- For the Android app: the Android SDK with API 37. Point Gradle to it with `sdk.dir` in `local.properties` or with the `ANDROID_HOME` environment variable.
-- For the iOS app: an Apple silicon Mac with Xcode 26.4 (the recommended version for the pinned Kotlin toolchain), an iOS simulator runtime, and a JDK available to Xcode. The app targets iOS 15 and later.
+- **All targets:** a JDK, version 17 or newer, with `JAVA_HOME` set or `java` on the `PATH`. The Gradle wrapper downloads Gradle itself.
+- **Android:** the Android SDK with platform API 37. Point Gradle to it with `sdk.dir=/path/to/Android/Sdk` in `local.properties` at the project root, or with the `ANDROID_HOME` environment variable. A device or emulator with Android 7.0 (API 24) or newer.
+- **iOS:** an Apple silicon Mac with Xcode 26.4 (the recommended version for the pinned Kotlin toolchain), an iOS simulator runtime, and a JDK available to Xcode. The app targets iOS 15 and later.
+- **MCP Inspector (optional):** Node.js 22.23.4+, 24.22.1+ or 26.12.1+.
 
-## Run
+Clone the repository and open a terminal in its folder:
 
-On Windows, use `gradlew.bat` instead of `./gradlew`.
+```bash
+git clone <repository URL>
+cd again-and-again
+```
 
-- Desktop app: `./gradlew :desktopApp:run`
-- Android app, on a connected device or a running emulator: `./gradlew :androidApp:installDebug`
-- iOS app: open `iosApp/iosApp.xcodeproj` in Xcode, select the `iosApp` scheme and an iPhone or iPad simulator, and click Run. Xcode builds the Kotlin framework through the Gradle wrapper. To run on a device, select a development team under Signing & Capabilities and use a bundle identifier available to that team.
-- MCP server: `./gradlew :mcpServer:installDist` builds the start script `mcpServer/build/install/mcpServer/bin/mcpServer` (`mcpServer.bat` on Windows). Assistant apps start this script and talk to it over standard input and output. It offers the tools `remember`, `asked_before`, `due_today` and `record_answer`.
-- Code style, tests and Android lint: `./gradlew check`
+On Windows, use `gradlew.bat` instead of `./gradlew` in every command below.
 
-On iOS, add a card with **Add card** and reopen the app to see it saved locally. To sync, open **Settings → Pair a phone** on the desktop and **Pair a computer** on iOS. On the same Wi-Fi, enter the desktop address and the eight-character code, then allow Local Network access when iOS asks. If the first connection times out during the prompt, try pairing again after granting access. The desktop app must stay open for sync. iOS uses typed pairing and the shared wheel, editor, review and Undo. Camera scanning, daily reminders and the share target are available on Android.
+## Run each target
 
-### Review a linked topic
+### Desktop app (Windows, macOS, Linux)
 
-Save a card with a question, an answer and a web address in the optional link field. Select it on the wheel and choose **Open reading**. When the card is due, return from the browser and choose **Mark revised**. The wheel moves to the next due card, and **Undo** restores the previous schedule. For example, the first reading of a database indexes card brings it back in 3 days at the same recall level. To practice recall, use **Show answer** and choose **Remembered** or **Forgot**.
+```bash
+./gradlew :desktopApp:run
+```
 
-Update both paired apps to sync reading reviews.
+To try the app without touching your own wheel, give it an empty demo folder with the `AGAIN_AND_AGAIN_DATA_DIR` environment variable. Use an absolute path:
 
-### Data storage
+```bash
+AGAIN_AND_AGAIN_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
+```
+
+On Windows PowerShell:
+
+```powershell
+$env:AGAIN_AND_AGAIN_DATA_DIR = "$PWD\build\demo-wheel"; .\gradlew.bat :desktopApp:run
+```
+
+### Android app
+
+Start an emulator or connect a device with USB debugging, then:
+
+```bash
+./gradlew :androidApp:installDebug
+```
+
+Open **own it** from the launcher.
+
+### iOS app
+
+Open `iosApp/iosApp.xcodeproj` in Xcode, select the `iosApp` scheme and an iPhone or iPad simulator, and click Run. Xcode builds the Kotlin framework through the Gradle wrapper. To run on a device, select a development team under Signing & Capabilities and use a bundle identifier available to that team.
+
+iOS uses the shared wheel, editor, review, Undo and chapters, with typed pairing. Camera scanning, daily reminders and the share target are on Android only.
+
+### MCP server
+
+```bash
+./gradlew :mcpServer:installDist
+```
+
+This builds the start script `mcpServer/build/install/mcpServer/bin/mcpServer` (`mcpServer.bat` on Windows). You don't run it yourself: an assistant app or the MCP Inspector starts it and talks to it over standard input and output. It uses the same wheel as the desktop app on that computer, so a card saved from a chat appears in the open desktop app.
+
+After you change or update the server, run `installDist` again, then fully quit and reopen the assistant app so it starts the new build.
+
+## Connect an assistant app
+
+Every setup below needs the absolute path of the start script. Print it from the project folder:
+
+```bash
+echo "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
+```
+
+On Windows, the script is `<project folder>\mcpServer\build\install\mcpServer\bin\mcpServer.bat`.
+
+### Without an assistant: MCP Inspector
+
+The MCP Inspector calls the tools by hand, so you can try the server without any assistant subscription.
+
+```bash
+npx @modelcontextprotocol/inspector mcpServer/build/install/mcpServer/bin/mcpServer
+```
+
+On Windows:
+
+```powershell
+npx @modelcontextprotocol/inspector cmd /c mcpServer\build\install\mcpServer\bin\mcpServer.bat
+```
+
+The Inspector prints a local address with an access token. Open that address, connect, and open the **Tools** tab. To use the demo wheel, add `-e AGAIN_AND_AGAIN_DATA_DIR="$(pwd)/build/demo-wheel"` before the script path. A short run:
+
+1. Call `remember` with topic `Spring transactions`, question `What does REQUIRES_NEW do?` and answer `It suspends the current transaction and runs the method in a new one.` The result says when the card is first reviewed.
+2. Call `asked_before` with the keywords `["REQUIRES_NEW", "propagation"]`. It returns the card, with the date it was saved.
+3. Call `remember` again with the same topic and a reworded question. Instead of saving, it returns the related card and asks for a comparison.
+4. Call `record_answer` with the card's id and `remembered` set to `true`. The result gives the next review date.
+
+### Claude Desktop
+
+Claude Desktop runs on macOS, Windows and Linux. In Claude Desktop, open the **Claude** menu in the system menu bar, then **Settings… → Developer → Edit Config**. This opens `claude_desktop_config.json`. Add the server under `mcpServers`, with your own absolute path:
+
+```json
+{
+  "mcpServers": {
+    "again-and-again": {
+      "command": "/absolute/path/to/again-and-again/mcpServer/build/install/mcpServer/bin/mcpServer"
+    }
+  }
+}
+```
+
+On Windows, start the script through `cmd`, and double every backslash:
+
+```json
+{
+  "mcpServers": {
+    "again-and-again": {
+      "command": "cmd",
+      "args": ["/c", "C:\\path\\to\\again-and-again\\mcpServer\\build\\install\\mcpServer\\bin\\mcpServer.bat"]
+    }
+  }
+}
+```
+
+Save the file, then quit Claude Desktop completely and open it again. The server name `again-and-again` is the project's technical name, so the tools appear as `again-and-again` in the app's connector list.
+
+If the server doesn't connect, read its log: `mcp-server-again-and-again.log` in `~/Library/Logs/Claude` (macOS), `%APPDATA%\Claude\logs` (Windows) or `~/.config/Claude/logs` (Linux). If it says Java is not found, add an `env` block next to `command` with `"JAVA_HOME": "/path/to/your/jdk"`.
+
+### Claude Code
+
+```bash
+claude mcp add --transport stdio again-and-again -- "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
+```
+
+On Windows:
+
+```powershell
+claude mcp add --transport stdio again-and-again -- cmd /c "C:\path\to\again-and-again\mcpServer\build\install\mcpServer\bin\mcpServer.bat"
+```
+
+Add `--scope user` after `add` to use the wheel in every project. Check the connection with `claude mcp list`, or with `/mcp` inside Claude Code.
+
+### Other assistant apps
+
+Any MCP client that can start a local stdio server can use the same start script as its command.
+
+## Try the key features
+
+### On the desktop, without an assistant
+
+1. Start the desktop app on the demo wheel (see [Desktop app](#desktop-app-windows-macos-linux)).
+2. Open **Settings** and set **A new card joins the wheel** to **Right away**, so new cards are due at once.
+3. Click **Add card**. Enter a topic, a question and an answer, and save. Add two more cards with the same topic, for example `Systole architecture`.
+4. The card under the pointer shows its question. Click **Show answer**, then **Remembered**. The wheel turns to the next due card, and the reviewed card moves 3 days ahead. Click **Undo** to bring it back.
+5. Turn the wheel with the arrow keys, the mouse wheel or by dragging. When the selected card shares its topic with other cards, the app shows **Make a chapter?**. Click it, check the cards, and click **Create chapter**. The cards become one item, revised with all its questions at once. Open the chapter from **All cards** to rename it or **Split into cards**.
+6. Add a card with a web address in **Link (optional)**. Select it and click **Open reading**, then **Mark revised** when it is due.
+
+### With an assistant
+
+Use Claude Desktop or Claude Code connected as above. Start the desktop app without `AGAIN_AND_AGAIN_DATA_DIR`, so it opens the same wheel as the server, and set **A new card joins the wheel** to **Right away** to see new cards due at once.
+
+1. Ask a technical question, for example *"How does REQUIRES_NEW propagation work in Spring?"*. The assistant first calls `asked_before`, finds nothing, answers, then calls `remember`. The new card appears in the desktop app.
+2. In a new chat, ask the same thing in other words, for example *"What happens to the outer transaction when a method uses REQUIRES_NEW?"*. The assistant tells you that you asked this before and when, and asks you to answer first. Answer, and it grades you and calls `record_answer`. The card's next review date changes in the app.
+3. Ask *"Quiz me on what is due today"*. The assistant calls `due_today` and asks the questions one at a time.
+4. Ask a few questions about one subject. When several saved cards cover it, the assistant calls `suggest_chapter`, and the desktop app shows the chapter with **Suggested by your assistant.**
+
+### Sync with a phone
+
+1. Install the Android app (or run the iOS app). The phone and the computer must be on the same Wi-Fi network, and the desktop app must stay open.
+2. On the desktop, open **Settings → Pair a phone**. It shows a QR code, the computer's addresses and an eight-character code.
+3. On Android, open **Settings → Pair a computer → Scan QR code**. On iOS, or without a camera, type the address and the code. On iOS, allow Local Network access when asked; if the first connection times out during that prompt, pair again.
+4. Cards and reviews now sync both ways. Review a card on the phone and watch it move on the desktop.
+
+## Data storage
 
 The desktop app and the MCP server keep the wheel in `again-and-again.db`, in the data folder of the OS:
 
@@ -49,11 +207,43 @@ The desktop app and the MCP server keep the wheel in `again-and-again.db`, in th
 | macOS | `~/Library/Application Support/again-and-again` |
 | Linux | `$XDG_DATA_HOME/again-and-again`, or `~/.local/share/again-and-again` |
 
-Set the environment variable `AGAIN_AND_AGAIN_DATA_DIR` to use another folder, for example for a demo.
+Set `AGAIN_AND_AGAIN_DATA_DIR` to use another folder. The phone apps keep their own database and merge it with the desktop's when they sync.
 
-`remember` reuses an existing card for an identical question and answer under the same topic. When it finds related cards, it saves nothing until the assistant compares them. A separate concept can be saved with the compared card ids in `distinct_from` and an explanation in `distinction`. Rewording an existing question should reuse its card. Review dates and history are preserved.
+## Architecture
 
-After updating the MCP server, rebuild it with `./gradlew :mcpServer:installDist`, then fully quit and reopen the connected assistant app so it starts the updated server.
+```mermaid
+flowchart LR
+    A[Assistant app] -- MCP over stdio --> M[mcpServer]
+    M --> C[core]
+    D[desktopApp] --> U[ui]
+    P[androidApp] --> U
+    I[iosApp] --> U
+    U --> C
+    C --> DB[(SQLite wheel)]
+    P <-- local sync over HTTP --> D
+    I <-- local sync over HTTP --> D
+```
+
+| Module | What it holds |
+|---|---|
+| `core` | Everything that is not UI, in Kotlin Multiplatform for Android, iOS and the JVM: the card model, the review ladder, chapters, duplicate detection, the SQLDelight database and its migrations, the sync protocol and merge rules, and the assistant tools with their descriptions. |
+| `ui` | Every screen in Compose Multiplatform: the wheel, the review panel, chapters, the card editor, all cards, settings and pairing, with their view models and the theme. |
+| `desktopApp` | The desktop entry point: opens the database, starts the local sync server and shows the shared `App`. |
+| `androidApp` | The Android entry point, plus the Android-only parts: reminders with WorkManager, the QR scanner and the share target. |
+| `iosApp` | A SwiftUI host for the shared `App`, as an Xcode project. |
+| `mcpServer` | The MCP server entry point, using the official Kotlin MCP SDK. It turns MCP calls into calls to `core`. |
+
+The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the sync server on the JVM, and the time zone. About 6,100 of the 6,800 non-blank lines of Kotlin (90%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
+
+Main libraries: Kotlin 2.4.21, Compose Multiplatform 1.12.2, SQLDelight 2.4.1, Ktor 3.6.2 (sync), kotlinx.serialization, the Kotlin MCP SDK 0.16.0, WorkManager and ZXing on Android.
+
+## Build and test
+
+```bash
+./gradlew check
+```
+
+This runs ktlint (Kotlin coding conventions), the unit tests of `core` on the JVM and Android, the Compose UI tests on the JVM, the MCP server tests, and Android lint. A fresh clone needs the Android SDK for this, because `check` includes the Android targets.
 
 ## Fonts
 
