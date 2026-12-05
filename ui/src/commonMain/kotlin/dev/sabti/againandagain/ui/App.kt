@@ -20,6 +20,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.sabti.againandagain.core.assistant.connect.AssistantConnections
+import dev.sabti.againandagain.ui.assistant.AssistantAppsScreen
+import dev.sabti.againandagain.ui.assistant.AssistantAppsViewModel
 import dev.sabti.againandagain.ui.cards.AllCardsScreen
 import dev.sabti.againandagain.ui.cards.AllCardsViewModel
 import dev.sabti.againandagain.ui.editor.AddCardDialog
@@ -47,6 +50,7 @@ import kotlinx.coroutines.flow.emptyFlow
  *
  * @param sharedDrafts drafts that other apps shared; each one opens the card editor filled in (D-046).
  * @param reminders the platform's daily reminder, or `null` where there is none (D-047).
+ * @param assistantApps connects assistant apps on this computer, or `null` where the platform cannot (D-084).
  */
 @Composable
 fun App(
@@ -56,6 +60,7 @@ fun App(
     reminders: Reminders? = null,
     desktopPairing: DesktopPairing? = null,
     qrScanner: QrScanner? = null,
+    assistantApps: AssistantConnections? = null,
 ) {
     var destination by remember { mutableStateOf<Destination>(Destination.Wheel) }
     var visits by remember { mutableIntStateOf(0) }
@@ -128,7 +133,15 @@ fun App(
                                 null
                             },
                             pairingLabel = if (dependencies.phoneSync != null) "Pair a computer" else "Pair a phone",
+                            onAssistantApps = assistantApps?.let { { destination = Destination.AssistantApps } },
                         )
+
+                        Destination.AssistantApps -> assistantApps?.let { connections ->
+                            AssistantAppsScreen(
+                                viewModel = viewModel { AssistantAppsViewModel(connections) },
+                                onBack = { destination = Destination.Settings },
+                            )
+                        }
 
                         Destination.Pairing -> when {
                             desktopPairing != null -> DesktopPairingScreen(

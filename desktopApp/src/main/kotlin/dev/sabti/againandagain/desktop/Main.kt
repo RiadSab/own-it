@@ -5,6 +5,9 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.sabti.againandagain.core.AppInfo
+import dev.sabti.againandagain.core.assistant.connect.DesktopAssistantConnections
+import dev.sabti.againandagain.core.assistant.connect.MCP_SERVER_FLAG
+import dev.sabti.againandagain.core.assistant.connect.currentDesktopLaunch
 import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.DataVersionWatcher
 import dev.sabti.againandagain.core.storage.SettingRepository
@@ -17,6 +20,7 @@ import dev.sabti.againandagain.core.sync.newPairingCode
 import dev.sabti.againandagain.core.sync.newSyncSecret
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.systemUtcOffset
+import dev.sabti.againandagain.mcp.runStdioServer
 import dev.sabti.againandagain.ui.App
 import dev.sabti.againandagain.ui.AppDependencies
 import dev.sabti.againandagain.ui.everyInterval
@@ -29,11 +33,19 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlin.io.path.Path
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
-/** Entry point of the desktop app: opens the wheel shared with the MCP server and shows it in a window. */
-fun main() {
+// The class that holds main(), which assistant apps start with --mcp.
+private const val MAIN_CLASS = "dev.sabti.againandagain.desktop.MainKt"
+
+/**
+ * Entry point of the desktop app: opens the wheel shared with the MCP server and shows it in a window. Started with
+ * [MCP_SERVER_FLAG], it serves the wheel to an assistant app over stdio instead, without a window (D-084).
+ */
+fun main(args: Array<String>) {
+    if (MCP_SERVER_FLAG in args) return runStdioServer()
     val databaseFile = defaultDatabaseFile()
     val driver = createSqlDriver(databaseFile)
     val database = WheelDatabase(driver)
@@ -52,6 +64,13 @@ fun main() {
         // Cards saved by an assistant through the MCP server show up within 2 seconds (D-039).
         refreshSignals = merge(DataVersionWatcher(databaseFile, Dispatchers.IO).changes, everyInterval(1.minutes)),
         utcOffset = ::systemUtcOffset,
+    )
+    val assistantApps = DesktopAssistantConnections(
+        launch = currentDesktopLaunch(mainClass = MAIN_CLASS),
+        home = Path(System.getProperty("user.home")),
+        osName = System.getProperty("os.name").orEmpty(),
+        environment = System::getenv,
+        dispatcher = Dispatchers.IO,
     )
     application {
         Window(
@@ -72,6 +91,7 @@ fun main() {
                     ::newPairingCode,
                     ::encodePairingQr,
                 ),
+                assistantApps = assistantApps,
             )
         }
     }

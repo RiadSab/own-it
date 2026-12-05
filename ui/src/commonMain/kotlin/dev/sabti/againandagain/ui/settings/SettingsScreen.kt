@@ -28,7 +28,10 @@ import dev.sabti.againandagain.ui.theme.HintText
 import dev.sabti.againandagain.ui.theme.ScreenScaffold
 import dev.sabti.againandagain.ui.theme.SectionCard
 
-/** The settings: the delay before a new card joins the wheel, and the daily reminder where there is one. */
+/**
+ * The settings: the delay before a new card joins the wheel, assistant apps and sync where the platform has them,
+ * and the daily reminder where there is one.
+ */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -36,6 +39,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onPair: (() -> Unit)? = null,
     pairingLabel: String = "Pair a phone",
+    onAssistantApps: (() -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
@@ -45,6 +49,7 @@ fun SettingsScreen(
         modifier = modifier,
         onPair = onPair,
         pairingLabel = pairingLabel,
+        onAssistantApps = onAssistantApps,
     )
 }
 
@@ -57,9 +62,17 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onPair: (() -> Unit)? = null,
     pairingLabel: String = "Pair a phone",
+    onAssistantApps: (() -> Unit)? = null,
 ) {
     ScreenScaffold(title = "Settings", onBack = onBack, modifier = modifier) {
         SectionCard { JoinDelaySection(uiState = uiState, onUiEvent = onUiEvent) }
+        onAssistantApps?.let {
+            SectionCard {
+                Text(text = "Assistant apps", style = MaterialTheme.typography.titleMedium)
+                HintText("Let Claude, Codex or ChatGPT save what you learn and quiz you on it.")
+                OutlinedButton(onClick = it) { Text("Connect assistant apps") }
+            }
+        }
         onPair?.let {
             SectionCard {
                 Text(text = "Sync", style = MaterialTheme.typography.titleMedium)

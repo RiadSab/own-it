@@ -24,11 +24,14 @@ sealed interface Destination {
 
     /** Connects the phone and computer over the local network. */
     data object Pairing : Destination
+
+    /** Connects assistant apps on this computer to the wheel (D-084). */
+    data object AssistantApps : Destination
 }
 
 /** Returns where the Back button leads: from an opened card to the card list, from anywhere else to the wheel. */
 fun Destination.previous(): Destination = when (this) {
     is Destination.EditCard -> Destination.AllCards
-    Destination.Pairing -> Destination.Settings
+    Destination.Pairing, Destination.AssistantApps -> Destination.Settings
     Destination.Wheel, is Destination.AddCard, Destination.AllCards, Destination.Settings -> Destination.Wheel
 }

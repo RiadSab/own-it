@@ -9,6 +9,8 @@ plugins {
 dependencies {
     implementation(projects.core)
     implementation(projects.ui)
+    // Started with --mcp, the desktop app serves the wheel to assistant apps itself (D-084).
+    implementation(projects.mcpServer)
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
 }
