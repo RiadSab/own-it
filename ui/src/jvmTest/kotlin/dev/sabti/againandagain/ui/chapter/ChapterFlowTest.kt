@@ -105,6 +105,38 @@ class ChapterFlowTest {
         }
 
     @Test
+    fun theSuggestionFollowsTheSelectedCard() = runTest(StandardTestDispatcher().also(Dispatchers::setMain)) {
+        val testWheel = TestWheel(StandardTestDispatcher(testScheduler))
+        try {
+            testWheel.add("Systole", "Q1")
+            testWheel.add("SQL", "Q2")
+            testWheel.add("Systole", "Q3")
+            testWheel.add("SQL", "Q4")
+            testWheel.add("Git", "Q5")
+            testWheel.advanceBy(1.days)
+            val viewModel = WheelViewModel(testWheel.wheel, { Duration.ZERO }, emptyFlow())
+            advanceUntilIdle()
+
+            val shown = (0 until 5).associate { index ->
+                viewModel.onUiEvent(WheelUiEvent.Select(index))
+                advanceUntilIdle()
+                val state = viewModel.uiState.value
+                state.selectedCard?.card?.topic to state.chapterSuggestion?.title
+            }
+
+            assertEquals(mapOf<String?, String?>("Systole" to "Systole", "SQL" to "SQL", "Git" to null), shown)
+            viewModel.onUiEvent(WheelUiEvent.Select(0))
+            advanceUntilIdle()
+            viewModel.onUiEvent(WheelUiEvent.Chapter(ChapterUiEvent.Review))
+            val draft = assertNotNull(viewModel.uiState.value.chapterDraft)
+            assertEquals(viewModel.uiState.value.selectedCard?.card?.topic, draft.title)
+        } finally {
+            testWheel.close()
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
     fun theEditorRenamesAndSplitsAChapter() = runTest(StandardTestDispatcher().also(Dispatchers::setMain)) {
         val testWheel = TestWheel(StandardTestDispatcher(testScheduler))
         try {

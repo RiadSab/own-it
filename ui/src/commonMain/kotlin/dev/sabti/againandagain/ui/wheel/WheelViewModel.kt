@@ -46,6 +46,9 @@ class WheelViewModel(
     private var dueCount = 0
     private var undoReceipt: ReviewUndo? = null
     private var noticeSequence = 0L
+    private var suggestions: List<ChapterSuggestion> = emptyList()
+
+    // The suggestion shown follows the selected card (D-079).
     private var suggestion: ChapterSuggestion? = null
     private val savedCardOffset: Int get() = if (savedCards.isNotEmpty() && dueCount == 0) 1 else 0
 
@@ -235,7 +238,7 @@ class WheelViewModel(
         val previous = _uiState.value
         val now = wheel.currentTime()
         val cards = wheel.cards()
-        suggestion = wheel.chapterSuggestions().firstOrNull()
+        suggestions = wheel.chapterSuggestions()
         val due = cards.dueAt(now)
         dueCount = due.size
         val dueIds = due.map { it.id }.toSet()
@@ -258,6 +261,8 @@ class WheelViewModel(
         val offset = utcOffset()
         val selectedIndex = index.coerceIn(0, (savedCards.lastIndex + savedCardOffset).coerceAtLeast(0))
         val card = savedCards.getOrNull(selectedIndex - savedCardOffset)
+        // The selected card's group, if it has one; at the resting position, the first suggestion.
+        suggestion = if (card == null) suggestions.firstOrNull() else suggestions.firstOrNull { card.id in it.cardIds }
         val slots = (
             (selectedIndex - savedCardOffset - SLOT_RADIUS).coerceAtLeast(
                 0,
