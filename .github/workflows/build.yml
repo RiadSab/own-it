@@ -31,7 +31,7 @@ jobs:
         run: ./gradlew :androidApp:assembleDebug :desktopApp:assemble :mcpServer:assemble
 
   ios:
-    name: Build the iOS app
+    name: Build the iOS app and take simulator screenshots
     runs-on: macos-26
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
@@ -51,4 +51,17 @@ jobs:
       - name: Build for the iOS simulator
         run: >-
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
-          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+
+      - name: Run the app in the simulator and take screenshots
+        run: >-
+          .github/scripts/ios-simulator-screenshots.sh
+          build/ios/Build/Products/Debug-iphonesimulator/again-and-again.app build/ios-screenshots
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-screenshots
+          path: build/ios-screenshots/
+          if-no-files-found: warn
