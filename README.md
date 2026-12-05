@@ -154,17 +154,29 @@ If the server doesn't connect, read its log: `mcp-server-again-and-again.log` in
 
 ### Claude Code
 
+These steps apply to the CLI and to Code sessions inside Claude Desktop. Register the wheel with `alwaysLoad` so Claude Code waits up to five seconds for its tools before sending the first prompt. By default this setup applies to the current project. Add `--scope user` after `add-json` to use it in every project. [Claude Code MCP setup](https://code.claude.com/docs/en/mcp#exempt-a-server-from-deferral)
+
+On macOS or Linux, replace the example path with the absolute launcher path printed above.
+
 ```bash
-claude mcp add --transport stdio again-and-again -- "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
+claude mcp add-json again-and-again '{"type":"stdio","command":"/absolute/path/to/again-and-again/mcpServer/build/install/mcpServer/bin/mcpServer","alwaysLoad":true}'
 ```
 
-On Windows:
+On Windows, run this in PowerShell from the project folder with a current Claude Code CLI.
 
 ```powershell
-claude mcp add --transport stdio again-and-again -- cmd /c "C:\path\to\again-and-again\mcpServer\build\install\mcpServer\bin\mcpServer.bat"
+$launcher = (Resolve-Path -LiteralPath '.\mcpServer\build\install\mcpServer\bin\mcpServer.bat').Path
+@{
+    type = 'stdio'
+    command = 'cmd'
+    args = @('/c', $launcher)
+    alwaysLoad = $true
+} | ConvertTo-Json -Compress | claude mcp add-json again-and-again -
 ```
 
-Add `--scope user` after `add` to use the wheel in every project. Check the connection with `claude mcp list`, or with `/mcp` inside Claude Code.
+If you already registered the server, add `"alwaysLoad": true` alongside `"command"` in the existing `again-and-again` entry. Claude Code stores user and local entries in `~/.claude.json` (`%USERPROFILE%\.claude.json` on Windows). A local entry is under the project's path in `projects`. A project-scoped entry is in the project's `.mcp.json`.
+
+Start a new Code session and check that `/mcp` shows `again-and-again` connected. If Claude answered a question before the server connected, return to that chat once the connection is ready and ask *“Use the own it `remember` tool to save the key point of your last answer.”* After a successful save, the card appears in **All cards** within a few seconds. Its first review is tomorrow with the default delay.
 
 ### Other assistant apps
 
