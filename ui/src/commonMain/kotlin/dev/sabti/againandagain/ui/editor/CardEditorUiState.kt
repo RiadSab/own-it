@@ -11,6 +11,8 @@ import dev.sabti.againandagain.core.card.NewCardProblem
  * @property isDeleteConfirmationShown whether the user is asked to confirm deleting the card.
  * @property isDone whether the card was saved or deleted, so the screen can close.
  * @property isNotFound whether the card to edit no longer exists.
+ * @property chapterQuestions the questions of the chapter being edited, which only renames it (D-078); `null` for a
+ * card.
  */
 data class CardEditorUiState(
     val cardId: String? = null,
@@ -25,4 +27,8 @@ data class CardEditorUiState(
     val isSaving: Boolean = false,
     val savedCardId: String? = null,
     val isNotFound: Boolean = false,
-)
+    val chapterQuestions: List<String>? = null,
+) {
+    /** Whether a chapter is being edited. */
+    val isChapter: Boolean get() = chapterQuestions != null
+}

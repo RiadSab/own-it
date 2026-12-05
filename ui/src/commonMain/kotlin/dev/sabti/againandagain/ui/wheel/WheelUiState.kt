@@ -1,6 +1,8 @@
 package dev.sabti.againandagain.ui.wheel
 
 import dev.sabti.againandagain.core.card.CardSource
+import dev.sabti.againandagain.ui.chapter.ChapterDraft
+import dev.sabti.againandagain.ui.chapter.ChapterSuggestionUi
 
 /** The single saved-card wheel and the card selected under its pointer. */
 data class WheelUiState(
@@ -13,6 +15,8 @@ data class WheelUiState(
     val nextReviewLabel: String? = null,
     val notice: ReviewNotice? = null,
     val scrollRequest: WheelScrollRequest = WheelScrollRequest(),
+    val chapterSuggestion: ChapterSuggestionUi? = null,
+    val chapterDraft: ChapterDraft? = null,
 ) {
     /** When nothing is due, the wheel rests before the saved cards without selecting one. */
     val savedCardOffset: Int get() = if (cardCount > 0 && dueCount == 0) 1 else 0
@@ -45,7 +49,11 @@ data class WheelSlot(
 /** The selected card, another due card, or another saved card. */
 enum class SlotKind { CURRENT, DUE, SAVED }
 
-/** The question and saved answer, revealed only on request. */
+/**
+ * The question and saved answer, revealed only on request.
+ *
+ * @property parts the questions and answers of a chapter, asked together (D-078); empty for a single card.
+ */
 data class ReviewCard(
     val cardId: String,
     val topic: String,
@@ -54,7 +62,11 @@ data class ReviewCard(
     val isAnswerShown: Boolean = false,
     val reading: CardSource.Link? = null,
     val readingOpened: Boolean = false,
+    val parts: List<ChapterPart> = emptyList(),
 )
+
+/** One question of a chapter and its saved answer. */
+data class ChapterPart(val question: String, val answer: String)
 
 /** Feedback for the latest action; its id prevents an old dismiss or Undo from affecting a new review. */
 data class ReviewNotice(val id: Long, val message: String, val canUndo: Boolean = false)

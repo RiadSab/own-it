@@ -2,6 +2,7 @@ package dev.sabti.againandagain.ui.text
 
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardSchedule
+import dev.sabti.againandagain.core.card.ChapterProblem
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.wheel.CardStatus
 import dev.sabti.againandagain.core.wheel.localDaysBetween
@@ -88,4 +89,12 @@ fun reviewStatusLabel(card: Card, now: Instant, utcOffset: Duration): String = w
         val next = "Next review ${relativeDay(now, (card.schedule as CardSchedule.Active).nextReviewAt, utcOffset)}"
         if (reviewed == null) next else "$reviewed · $next"
     }
+}
+
+/** Explains why cards cannot become a chapter (D-078). */
+fun chapterProblemText(problem: ChapterProblem): String = when (problem) {
+    ChapterProblem.BLANK_TITLE -> "Give the chapter a name."
+    ChapterProblem.TOO_FEW_CARDS -> "Keep at least two cards in the chapter."
+    ChapterProblem.UNKNOWN_CARD -> "One of these cards was deleted. Close this and try again."
+    ChapterProblem.NOT_A_SINGLE_CARD -> "One of these cards is already in a chapter. Close this and try again."
 }

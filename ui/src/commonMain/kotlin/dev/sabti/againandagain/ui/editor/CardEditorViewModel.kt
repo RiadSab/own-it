@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.NewCard
+import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.wheel.AddCardResult
 import dev.sabti.againandagain.core.wheel.DeleteCardResult
 import dev.sabti.againandagain.core.wheel.EditCardResult
+import dev.sabti.againandagain.core.wheel.RenameChapterResult
 import dev.sabti.againandagain.core.wheel.RevisionWheel
+import dev.sabti.againandagain.core.wheel.SplitChapterResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +51,7 @@ class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: 
             CardEditorUiEvent.Delete -> _uiState.update { it.copy(isDeleteConfirmationShown = cardId != null) }
             CardEditorUiEvent.CancelDelete -> _uiState.update { it.copy(isDeleteConfirmationShown = false) }
             CardEditorUiEvent.ConfirmDelete -> viewModelScope.launch { delete() }
+            CardEditorUiEvent.Split -> viewModelScope.launch { split() }
         }
     }
 
@@ -63,6 +67,7 @@ class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: 
                     question = card.question,
                     answer = card.answer,
                     sourceUrl = (card.source as? CardSource.Link)?.url.orEmpty(),
+                    chapterQuestions = if (card.isChapter) card.parts.map { it.question } else null,
                 )
             }
         }
@@ -72,6 +77,7 @@ class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: 
         val state = _uiState.value
         if (state.isSaving || state.isDone) return
         _uiState.update { it.copy(isSaving = true) }
+        if (state.isChapter && cardId != null) return renameChapter(cardId, state.topic)
         val texts = NewCard(
             topic = state.topic,
             question = state.question,
@@ -95,6 +101,31 @@ class CardEditorViewModel(private val wheel: RevisionWheel, private val cardId: 
                 is EditCardResult.Invalid -> _uiState.update { it.copy(problems = result.problems, isSaving = false) }
 
                 EditCardResult.CardNotFound -> _uiState.update { it.copy(isNotFound = true, isSaving = false) }
+            }
+        }
+    }
+
+    private suspend fun renameChapter(id: String, title: String) {
+        when (wheel.renameChapter(id, title)) {
+            is RenameChapterResult.Renamed -> _uiState.update {
+                it.copy(isDone = true, isSaving = false, savedCardId = id)
+            }
+
+            RenameChapterResult.Invalid -> _uiState.update {
+                it.copy(problems = listOf(NewCardProblem.BLANK_TOPIC), isSaving = false)
+            }
+
+            RenameChapterResult.CardNotFound -> _uiState.update { it.copy(isNotFound = true, isSaving = false) }
+        }
+    }
+
+    private suspend fun split() {
+        val id = cardId ?: return
+        when (wheel.splitChapter(id)) {
+            is SplitChapterResult.Split -> _uiState.update { it.copy(isDone = true) }
+
+            SplitChapterResult.NotAChapter, SplitChapterResult.CardNotFound -> _uiState.update {
+                it.copy(isNotFound = true)
             }
         }
     }
