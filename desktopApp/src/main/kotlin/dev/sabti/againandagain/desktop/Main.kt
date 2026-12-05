@@ -14,6 +14,7 @@ import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import dev.sabti.againandagain.core.storage.defaultDatabaseFile
+import dev.sabti.againandagain.core.sync.DesktopCertificate
 import dev.sabti.againandagain.core.sync.LocalSyncServer
 import dev.sabti.againandagain.core.sync.SyncSettings
 import dev.sabti.againandagain.core.sync.newPairingCode
@@ -51,8 +52,10 @@ fun main(args: Array<String>) {
     val database = WheelDatabase(driver)
     val repository = CardRepository(database, Dispatchers.IO)
     val settings = SettingRepository(database, Dispatchers.IO)
-    val identity = runBlocking { SyncSettings(settings).desktopIdentity(::newSyncSecret) }
-    val syncServer = LocalSyncServer(repository, identity, Clock.System)
+    val syncSettings = SyncSettings(settings)
+    val identity = runBlocking { syncSettings.desktopIdentity(::newSyncSecret) }
+    val certificate = runBlocking { DesktopCertificate.load(syncSettings, Clock.System) }
+    val syncServer = LocalSyncServer(repository, identity, certificate, Clock.System)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     scope.launch { syncServer.start() }
     val dependencies = AppDependencies(
@@ -88,6 +91,7 @@ fun main(args: Array<String>) {
                 desktopPairing = DesktopPairing(
                     syncServer.state,
                     syncServer.pairing,
+                    certificate.sha256,
                     ::newPairingCode,
                     ::encodePairingQr,
                 ),

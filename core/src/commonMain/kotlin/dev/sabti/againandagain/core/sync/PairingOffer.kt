@@ -3,13 +3,17 @@ package dev.sabti.againandagain.core.sync
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-/** A QR payload containing the computer's local addresses and authenticated pairing identity (D-051). */
+/**
+ * A QR payload containing the computer's local addresses, its authenticated pairing identity (D-051) and the
+ * fingerprint of its HTTPS certificate, which the phone pins (D-085).
+ */
 @Serializable
 data class PairingOffer(
     val addresses: List<String>,
     val identity: SyncIdentity,
+    val certificateSha256: String,
     val app: String = "again-and-again",
-    val version: Int = 1,
+    val version: Int = 2,
 ) {
     /** Encodes the QR payload. The bearer secret belongs only in the QR code and local settings. */
     fun toJson(): String = Json.encodeToString(this)
@@ -22,11 +26,12 @@ data class PairingOffer(
             } else {
                 val offer = Json.decodeFromString<PairingOffer>(text)
                 when {
-                    offer.version != 1 -> SyncDecode.UnsupportedVersion
+                    offer.version != 2 -> SyncDecode.UnsupportedVersion
 
                     offer.app != "again-and-again" || offer.addresses.isEmpty() ||
                         offer.addresses.any { normalizeSyncAddress(it) == null } ||
-                        offer.identity.databaseId.isBlank() || offer.identity.secret.length < 32 -> SyncDecode.Invalid
+                        offer.identity.databaseId.isBlank() || offer.identity.secret.length < 32 ||
+                        !isCertificateFingerprint(offer.certificateSha256) -> SyncDecode.Invalid
 
                     else -> SyncDecode.Valid(offer)
                 }
@@ -37,11 +42,14 @@ data class PairingOffer(
     }
 }
 
-/** Normalizes a typed IPv4 address or localhost with an explicit port, accepting only plain HTTP without a path. */
+/**
+ * Normalizes a typed IPv4 address or localhost with an explicit port into the HTTPS address of the sync server
+ * (D-085), without a path. A typed `http://` is upgraded, since the server only speaks HTTPS.
+ */
 fun normalizeSyncAddress(text: String): String? {
-    val value = text.trim().let { if (it.startsWith("http://")) it else "http://$it" }.removeSuffix("/")
+    val value = text.trim().removePrefix("https://").removePrefix("http://").removeSuffix("/").let { "https://$it" }
     val match =
-        Regex("^http://(localhost|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}):([0-9]{1,5})$").matchEntire(value) ?: return null
+        Regex("^https://(localhost|(?:[0-9]{1,3}\\.){3}[0-9]{1,3}):([0-9]{1,5})$").matchEntire(value) ?: return null
     val host = match.groupValues[1]
     if (host != "localhost" && host.split('.').any { (it.toIntOrNull() ?: 256) !in 0..255 }) return null
     if (match.groupValues[2].toInt() !in 1..65535) return null

@@ -4,8 +4,9 @@ import dev.sabti.againandagain.core.storage.CardRepository
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
-import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.engine.sslConnector
+import io.ktor.server.netty.Netty
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.post
@@ -18,10 +19,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.io.readString
 import kotlin.time.Clock
 
-/** Platform adapter for the desktop's HTTP listener. All endpoint and merge rules stay in common code. */
+/**
+ * Platform adapter for the desktop's HTTPS listener, which presents [certificate] (D-085). All endpoint and merge
+ * rules stay in common code.
+ */
 class LocalSyncServer(
     repository: CardRepository,
     identity: SyncIdentity,
+    certificate: DesktopCertificate,
     clock: Clock,
     private val port: Int = DEFAULT_SYNC_PORT,
 ) {
@@ -29,7 +34,20 @@ class LocalSyncServer(
     val pairing = PairingSession(identity, clock)
     private val service = SyncService(repository, pairing)
     private val _state = MutableStateFlow(SyncServerState())
-    private val server = embeddedServer(CIO, host = "0.0.0.0", port = port) { syncRoutes(service) }
+    private val server = embeddedServer(
+        Netty,
+        configure = {
+            sslConnector(
+                keyStore = certificate.keyStore,
+                keyAlias = DesktopCertificate.ALIAS,
+                keyStorePassword = certificate::password,
+                privateKeyPassword = certificate::password,
+            ) {
+                host = "0.0.0.0"
+                port = this@LocalSyncServer.port
+            }
+        },
+    ) { syncRoutes(service) }
 
     /** Current listener addresses or a recoverable startup problem. */
     val state: StateFlow<SyncServerState> = _state.asStateFlow()

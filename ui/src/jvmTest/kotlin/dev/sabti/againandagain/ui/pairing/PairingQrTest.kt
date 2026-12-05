@@ -12,7 +12,12 @@ import kotlin.test.assertEquals
 class PairingQrTest {
     @Test
     fun generatedQrDecodesToTheExactPairingPayload() {
-        val offer = PairingOffer(listOf("http://192.168.1.2:53217"), SyncIdentity("test-database", "a".repeat(64)))
+        val offer =
+            PairingOffer(
+                listOf("https://192.168.1.2:53217"),
+                SyncIdentity("test-database", "a".repeat(64)),
+                "b".repeat(64),
+            )
         val code = encodePairingQr(offer.toJson())
         val width = code.rows.size * 4
         val pixels =

@@ -79,7 +79,7 @@ class PhoneSync(
     suspend fun pair(address: String, code: String): PhonePairingResult {
         val normalized = normalizeSyncAddress(address) ?: return PhonePairingResult.INVALID_ADDRESS
         val credential = code.trim().let { if (it.length == 8) it.uppercase() else it }
-        val result = lock.withLock { pairAt(address = normalized, credential = credential) }
+        val result = lock.withLock { pairAt(address = normalized, credential = credential, certificateSha256 = null) }
         if (result == PhonePairingResult.PAIRED) syncNow()
         return result
     }
@@ -94,6 +94,7 @@ class PhoneSync(
                 pairAt(
                     address = address,
                     credential = offer.identity.secret,
+                    certificateSha256 = offer.certificateSha256,
                     expectedDatabaseId = offer.identity.databaseId,
                 )
             }
@@ -116,6 +117,7 @@ class PhoneSync(
                 val result = transport.exchange(
                     peer.address,
                     peer.identity.secret,
+                    peer.certificateSha256,
                     SyncRequest(peer.identity.databaseId, peer.receivedThrough, upload.changes),
                 )
             ) {
@@ -154,15 +156,18 @@ class PhoneSync(
     private suspend fun pairAt(
         address: String,
         credential: String,
+        certificateSha256: String?,
         expectedDatabaseId: String? = null,
     ): PhonePairingResult {
         return try {
-            when (val result = transport.pair(address, credential)) {
+            when (val result = transport.pair(address, credential, certificateSha256)) {
                 is SyncNetworkResult.Success -> {
-                    if (expectedDatabaseId != null && result.value.databaseId != expectedDatabaseId) {
+                    val computer = result.value
+                    if (expectedDatabaseId != null && computer.identity.databaseId != expectedDatabaseId) {
                         return PhonePairingResult.CODE_NOT_ACCEPTED
                     }
-                    val peer = PhonePairing(address, result.value)
+                    val address = normalizeSyncAddress(address) ?: return PhonePairingResult.INVALID_ADDRESS
+                    val peer = PhonePairing(address, computer.identity, computer.certificateSha256)
                     settings.savePhonePairing(peer)
                     pairing = peer
                     _state.value = peer.toState(SyncPhase.READY)

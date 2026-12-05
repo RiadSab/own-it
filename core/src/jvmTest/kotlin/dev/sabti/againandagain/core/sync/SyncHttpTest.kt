@@ -24,15 +24,20 @@ class SyncHttpTest {
             val pairing = PairingSession(identity, Clock.System)
             application { syncRoutes(SyncService(repository, pairing)) }
             pairing.open("ABCD2345")
-            val transport = KtorSyncTransport(client)
-            val paired = assertIs<SyncNetworkResult.Success<SyncIdentity>>(
-                transport.pair(address = "http://localhost:80", credential = "ABCD2345"),
+            // The test engine has no TLS, so the client reports the certificate that a real handshake would see.
+            val transport = KtorSyncTransport { trust ->
+                trust.accept(PIN)
+                createClient {}
+            }
+            val paired = assertIs<SyncNetworkResult.Success<PairedComputer>>(
+                transport.pair(address = "https://localhost:80", credential = "ABCD2345", certificateSha256 = null),
             )
-            assertEquals(identity, paired.value)
+            assertEquals(PairedComputer(identity, PIN), paired.value)
             val reply = assertIs<SyncNetworkResult.Success<SyncReply>>(
                 transport.exchange(
-                    address = "http://localhost:80",
+                    address = "https://localhost:80",
                     secret = identity.secret,
+                    certificateSha256 = PIN,
                     request = SyncRequest(identity.databaseId),
                 ),
             )
@@ -40,8 +45,9 @@ class SyncHttpTest {
             assertEquals(
                 SyncNetworkResult.Unauthorized,
                 transport.exchange(
-                    address = "http://localhost:80",
+                    address = "https://localhost:80",
                     secret = "wrong",
+                    certificateSha256 = PIN,
                     request = SyncRequest(identity.databaseId),
                 ),
             )
@@ -72,5 +78,9 @@ class SyncHttpTest {
             assertEquals(HttpStatusCode.OK, response.status)
             assertIs<SyncDecode.Valid<SyncReply>>(SyncJson.decodeReply(response.bodyAsText()))
         }
+    }
+
+    private companion object {
+        val PIN = "a".repeat(64)
     }
 }

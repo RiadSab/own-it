@@ -11,7 +11,8 @@ class SyncSettings(private val settings: SettingRepository) {
         val text = settings.localValue("sync_phone_pairing") ?: return null
         return try {
             Json.decodeFromString<PhonePairing>(text).takeIf {
-                normalizeSyncAddress(it.address) != null && it.identity.databaseId.isNotBlank() &&
+                normalizeSyncAddress(it.address) == it.address && isCertificateFingerprint(it.certificateSha256) &&
+                    it.identity.databaseId.isNotBlank() &&
                     it.identity.secret.length >= 32 && it.sentThrough >= 0 && it.receivedThrough >= 0
             }
         } catch (_: IllegalArgumentException) {
@@ -22,6 +23,15 @@ class SyncSettings(private val settings: SettingRepository) {
     /** Persists both acknowledged cursors together after received changes have been stored. */
     suspend fun savePhonePairing(pairing: PhonePairing) {
         settings.saveLocalValue(key = "sync_phone_pairing", value = Json.encodeToString(pairing))
+    }
+
+    /**
+     * Loads the desktop's HTTPS certificate in the platform's own encoding, creating it on first use or when the
+     * stored one is no longer [isUsable], for example after it expired (D-085).
+     */
+    suspend fun desktopCertificate(create: () -> String, isUsable: (String) -> Boolean): String {
+        settings.localValue("sync_desktop_certificate")?.takeIf(isUsable)?.let { return it }
+        return create().also { settings.saveLocalValue(key = "sync_desktop_certificate", value = it) }
     }
 
     /** Loads the desktop identity, creating its secret with the platform's secure random generator on first use. */

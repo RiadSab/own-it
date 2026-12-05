@@ -20,7 +20,7 @@ fun newPairingCode(): String {
 fun localSyncAddresses(port: Int): List<String> = try {
     NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().filter { it.isUp && !it.isLoopback }
         .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
-        .filter { it.isSiteLocalAddress }.map { "http://${it.hostAddress}:$port" }.distinct().sorted()
+        .filter { it.isSiteLocalAddress }.map { "https://${it.hostAddress}:$port" }.distinct().sorted()
 } catch (_: SocketException) {
     emptyList()
 }

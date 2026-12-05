@@ -18,11 +18,25 @@ sealed interface SyncNetworkResult<out T> {
     data object TooLarge : SyncNetworkResult<Nothing>
 }
 
+/**
+ * A computer the phone has paired with: its persistent identity and the fingerprint of the HTTPS certificate it
+ * presented, which the phone pins from then on (D-085).
+ */
+data class PairedComputer(val identity: SyncIdentity, val certificateSha256: String)
+
 /** Network boundary, with a fake implementation for deterministic client tests. */
 interface SyncTransport {
-    /** Authenticates with the typed code or QR secret and returns the persistent identity. */
-    suspend fun pair(address: String, credential: String): SyncNetworkResult<SyncIdentity>
+    /**
+     * Authenticates with the typed code or QR secret and returns the persistent identity. [certificateSha256] comes
+     * from the QR code; without it, as in typed pairing, the first certificate seen is trusted and returned.
+     */
+    suspend fun pair(address: String, credential: String, certificateSha256: String?): SyncNetworkResult<PairedComputer>
 
-    /** Sends one batch and receives the desktop's merged changes. */
-    suspend fun exchange(address: String, secret: String, request: SyncRequest): SyncNetworkResult<SyncReply>
+    /** Sends one batch to the computer whose certificate is [certificateSha256] and receives its merged changes. */
+    suspend fun exchange(
+        address: String,
+        secret: String,
+        certificateSha256: String,
+        request: SyncRequest,
+    ): SyncNetworkResult<SyncReply>
 }

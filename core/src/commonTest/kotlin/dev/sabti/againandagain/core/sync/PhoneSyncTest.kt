@@ -138,10 +138,39 @@ class PhoneSyncTest {
 
     @Test
     fun qrTriesAnotherAddressWhenTheFirstIsUnreachable() = runSyncTest { fixture ->
-        val offer = PairingOffer(listOf("http://192.168.1.99:53217", ADDRESS), fixture.identity)
+        val offer = PairingOffer(listOf("https://192.168.1.99:53217", ADDRESS), fixture.identity, PIN)
         assertEquals(PhonePairingResult.PAIRED, fixture.phoneSync.pairQr(offer.toJson()))
         assertEquals(ADDRESS, fixture.settings.phonePairing()?.address)
+        assertEquals(PIN, fixture.settings.phonePairing()?.certificateSha256)
         assertEquals(PhonePairingResult.INVALID_QR, fixture.phoneSync.pairQr("other QR"))
+    }
+
+    @Test
+    fun aQrCodeForAnotherCertificateDoesNotPair() = runSyncTest { fixture ->
+        val offer = PairingOffer(listOf(ADDRESS), fixture.identity, "b".repeat(64))
+
+        assertEquals(PhonePairingResult.CODE_NOT_ACCEPTED, fixture.phoneSync.pairQr(offer.toJson()))
+        assertNull(fixture.settings.phonePairing())
+    }
+
+    @Test
+    fun typedPairingPinsTheFirstCertificateAndAChangedOneAsksToPairAgain() = runSyncTest { fixture ->
+        assertEquals(PhonePairingResult.PAIRED, fixture.phoneSync.pair("10.0.2.2:53217", "ABCD2345"))
+        assertEquals(PIN, fixture.settings.phonePairing()?.certificateSha256)
+        assertEquals(ADDRESS, fixture.settings.phonePairing()?.address)
+
+        fixture.transport.certificate = "c".repeat(64)
+        fixture.phoneSync.syncNow()
+
+        assertEquals(SyncPhase.PAIR_AGAIN, fixture.phoneSync.state.value.phase)
+    }
+
+    @Test
+    fun aPairingSavedBeforeHttpsHasToPairAgain() = runSyncTest { fixture ->
+        val plain = PhonePairing("http://10.0.2.2:53217", fixture.identity)
+        fixture.settings.savePhonePairing(plain)
+
+        assertNull(fixture.settings.phonePairing())
     }
 
     private fun runSyncTest(block: suspend TestScope.(Fixture) -> Unit) = runTest {
@@ -176,20 +205,32 @@ class PhoneSyncTest {
         var loseNextReply = false
         var duringExchange: (suspend () -> Unit)? = null
 
-        override suspend fun pair(address: String, credential: String): SyncNetworkResult<SyncIdentity> = when {
+        var certificate = PIN
+
+        override suspend fun pair(
+            address: String,
+            credential: String,
+            certificateSha256: String?,
+        ): SyncNetworkResult<PairedComputer> = when {
             offline || address != ADDRESS -> SyncNetworkResult.Unreachable
-            credential == "ABCD2345" || credential == identity.secret -> SyncNetworkResult.Success(identity)
+
+            certificateSha256 != null && certificateSha256 != certificate -> SyncNetworkResult.Unauthorized
+
+            credential == "ABCD2345" || credential == identity.secret ->
+                SyncNetworkResult.Success(PairedComputer(identity, certificate))
+
             else -> SyncNetworkResult.Unauthorized
         }
 
         override suspend fun exchange(
             address: String,
             secret: String,
+            certificateSha256: String,
             request: SyncRequest,
         ): SyncNetworkResult<SyncReply> {
             exchanges++
             if (offline) return SyncNetworkResult.Unreachable
-            if (rejectSync) return SyncNetworkResult.Unauthorized
+            if (rejectSync || certificateSha256 != certificate) return SyncNetworkResult.Unauthorized
             duringExchange?.also { duringExchange = null }?.invoke()
             val result = desktop.exchange(request.changes, request.since)
             if (loseNextReply) {
@@ -201,6 +242,7 @@ class PhoneSyncTest {
     }
 
     private companion object {
-        const val ADDRESS = "http://10.0.2.2:53217"
+        const val ADDRESS = "https://10.0.2.2:53217"
+        val PIN = "a".repeat(64)
     }
 }

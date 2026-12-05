@@ -21,7 +21,9 @@ class DesktopPairingViewModel(private val pairing: DesktopPairing) : ViewModel()
                     server.addresses,
                     window?.code.orEmpty(),
                     server.addresses.takeIf { it.isNotEmpty() }?.let { addresses ->
-                        pairing.qrCode(PairingOffer(addresses, pairing.session.identity).toJson())
+                        pairing.qrCode(
+                            PairingOffer(addresses, pairing.session.identity, pairing.certificateSha256).toJson(),
+                        )
                     },
                     window?.isUsed ?: false,
                     server.problem,
