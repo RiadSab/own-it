@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -44,6 +45,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.sabti.againandagain.core.AppInfo
+import dev.sabti.againandagain.ui.chapter.ChapterDialog
+import dev.sabti.againandagain.ui.chapter.ChapterSuggestionCard
 import dev.sabti.againandagain.ui.theme.StatusPill
 import dev.sabti.againandagain.ui.theme.StatusTone
 import kotlin.math.abs
@@ -124,13 +127,21 @@ fun WheelScreen(
                     contentAlignment = if (isNarrow) Alignment.TopCenter else Alignment.Center,
                 ) {
                     if (!uiState.isLoading) {
-                        ReviewPanel(
-                            selectedCard = uiState.selectedCard,
-                            hasSavedCards = uiState.cardCount > 0,
-                            nextReviewLabel = uiState.nextReviewLabel,
-                            onUiEvent = onUiEvent,
-                            onAddCard = onAddCard,
-                        )
+                        Column(
+                            modifier = Modifier.widthIn(max = 560.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            uiState.chapterSuggestion?.let { suggestion ->
+                                ChapterSuggestionCard(suggestion, onUiEvent = { onUiEvent(WheelUiEvent.Chapter(it)) })
+                            }
+                            ReviewPanel(
+                                selectedCard = uiState.selectedCard,
+                                hasSavedCards = uiState.cardCount > 0,
+                                nextReviewLabel = uiState.nextReviewLabel,
+                                onUiEvent = onUiEvent,
+                                onAddCard = onAddCard,
+                            )
+                        }
                     }
                 }
             }
@@ -169,6 +180,9 @@ fun WheelScreen(
             Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.55f)
         }
         SnackbarHost(feedback, modifier = feedbackPlacement.padding(12.dp))
+        uiState.chapterDraft?.let { draft ->
+            ChapterDialog(draft, onUiEvent = { onUiEvent(WheelUiEvent.Chapter(it)) })
+        }
     }
 }
 

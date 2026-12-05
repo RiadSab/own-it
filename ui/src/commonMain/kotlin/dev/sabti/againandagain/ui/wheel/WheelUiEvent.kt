@@ -1,5 +1,7 @@
 package dev.sabti.againandagain.ui.wheel
 
+import dev.sabti.againandagain.ui.chapter.ChapterUiEvent
+
 /** What the user does on the wheel screen. */
 sealed interface WheelUiEvent {
     data class ShowAnswer(val cardId: String) : WheelUiEvent
@@ -11,4 +13,5 @@ sealed interface WheelUiEvent {
     data class Undo(val noticeId: Long) : WheelUiEvent
     data class DismissNotice(val noticeId: Long) : WheelUiEvent
     data class Refresh(val selectCardId: String? = null) : WheelUiEvent
+    data class Chapter(val event: ChapterUiEvent) : WheelUiEvent
 }

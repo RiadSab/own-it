@@ -9,6 +9,7 @@ import dev.sabti.againandagain.core.storage.CardRepository
 import dev.sabti.againandagain.core.storage.SettingRepository
 import dev.sabti.againandagain.core.storage.createTestSqlDriver
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
+import dev.sabti.againandagain.core.wheel.MakeChapterResult
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.TestClock
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -43,11 +44,15 @@ class AssistantToolsTest {
 
     @Test
     fun toolsAreListedWithTheirRequiredArguments() = runToolsTest { tools, _ ->
-        assertEquals(listOf("remember", "asked_before", "due_today", "record_answer"), tools.tools.map { it.name })
+        assertEquals(
+            listOf("remember", "asked_before", "due_today", "record_answer", "suggest_chapter"),
+            tools.tools.map { it.name },
+        )
         val byName = tools.tools.associateBy { it.name }
         assertEquals(listOf("topic", "question", "answer"), byName.getValue("remember").required)
         assertEquals(listOf("keywords"), byName.getValue("asked_before").required)
         assertEquals(listOf("card_id", "remembered"), byName.getValue("record_answer").required)
+        assertEquals(listOf("title", "card_ids"), byName.getValue("suggest_chapter").required)
         assertEquals(listOf("asked_before", "due_today"), tools.tools.filter { it.readOnly }.map { it.name })
         tools.tools.forEach { tool ->
             tool.required.forEach { assertTrue(it in tool.properties, "${tool.name} lists no schema for $it") }
@@ -355,6 +360,58 @@ class AssistantToolsTest {
 
         assertEquals(JsonPrimitive("array"), keywords["type"])
         assertEquals(JsonPrimitive("string"), keywords.getValue("items").jsonObject["type"])
+    }
+
+    @Test
+    fun suggestChapterWaitsForTheUserInTheApp() = runToolsTest { tools, wheel ->
+        tools.call("remember", rememberArguments())
+        tools.call("remember", systoleArguments("What does the ledger store?", "Every transfer, in order."))
+
+        val reply = tools.call("suggest_chapter", chapterArguments("Systole architecture", "card-1", "card-2"))
+
+        assertFalse(reply.isError)
+        assertContains(reply.text, "Suggested the chapter \"Systole architecture\" with 2 cards")
+        assertEquals(listOf("Systole architecture"), wheel.chapterSuggestions().map { it.title })
+        assertEquals(2, wheel.cards().size, "nothing changes on the wheel until the user accepts")
+        val invalid = tools.call("suggest_chapter", chapterArguments("Systole", "card-1", "missing"))
+        assertTrue(invalid.isError)
+        assertContains(invalid.text, "does not exist")
+    }
+
+    @Test
+    fun aChapterIsAskedAsAWholeAndGradedOnceThroughAnyOfItsCards() = runToolsTest { tools, wheel ->
+        tools.call("remember", systoleArguments("What does the gateway do?", "Routes requests to services."))
+        tools.call("remember", systoleArguments("What does the ledger store?", "Every transfer, in order."))
+        val chapter = assertIs<MakeChapterResult.Made>(
+            wheel.makeChapter("Systole architecture", listOf("card-1", "card-2")),
+        ).chapter
+        clock.advanceBy(1.days)
+
+        val found = tools.call("asked_before", keywords("ledger"))
+        assertContains(found.text, "Chapter ${chapter.id}")
+        assertContains(found.text, "Title: Systole architecture")
+        assertContains(found.text, "1. Question: What does the gateway do?")
+        assertContains(found.text, "2. Question: What does the ledger store?")
+        assertContains(found.text, "record_answer once with the chapter id")
+        assertContains(tools.call("due_today", null).text, "1 card due today")
+
+        val recorded = tools.call("record_answer", answer("card-2", remembered = true))
+
+        assertEquals("Recorded: remembered. Next review in 3 days, on 2026-12-05.", recorded.text)
+        assertEquals(1, wheel.find(chapter.id)?.reviews?.size)
+    }
+
+    private fun systoleArguments(question: String, answer: String) = buildJsonObject {
+        put("topic", "Systole")
+        put("question", question)
+        put("answer", answer)
+        if (question.contains("ledger")) putJsonArray("distinct_from") { add("card-1") }
+        if (question.contains("ledger")) put("distinction", "The ledger, not the gateway.")
+    }
+
+    private fun chapterArguments(title: String, vararg ids: String) = buildJsonObject {
+        put("title", title)
+        putJsonArray("card_ids") { ids.forEach { add(it) } }
     }
 
     private fun rememberArguments(

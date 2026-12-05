@@ -116,11 +116,15 @@ private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val card = selected.card
         Text(text = card.topic, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(
-            text = card.question,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.testTag("question"),
-        )
+        if (card.parts.isNotEmpty()) {
+            ChapterQuestions(card)
+        } else {
+            Text(
+                text = card.question,
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.testTag("question"),
+            )
+        }
         card.reading?.let { reading ->
             ReadingLink(reading = reading, onOpened = {
                 onUiEvent(WheelUiEvent.ReadingOpened(card.cardId, reading.url))
@@ -131,7 +135,9 @@ private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, 
         }
         if (!card.isAnswerShown) {
             if (selected.canReview && !card.readingOpened) {
-                val hint = if (card.reading == null) {
+                val hint = if (card.parts.isNotEmpty()) {
+                    "Answer each question, then reveal the answers."
+                } else if (card.reading == null) {
                     "Try answering, then reveal the answer."
                 } else {
                     "Answer from memory, or open the reading and return to mark it revised."
@@ -141,19 +147,8 @@ private fun Question(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Unit, 
             if (!selected.canReview) {
                 Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
             }
-        } else {
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = card.answer,
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(16.dp).testTag("answer"),
-                )
-            }
+        } else if (card.parts.isEmpty()) {
+            AnswerBox(card.answer, Modifier.testTag("answer"))
         }
     }
 }
@@ -191,6 +186,34 @@ private fun GradeActions(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Un
                 Text("Forgot")
             }
         }
+    }
+}
+
+// A chapter asks all its questions together; revealing shows each answer under its question (D-078).
+@Composable
+private fun ChapterQuestions(card: ReviewCard, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.testTag("question"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Chapter · ${card.parts.size} questions",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        card.parts.forEachIndexed { index, part ->
+            Text(text = "${index + 1}. ${part.question}", style = MaterialTheme.typography.titleMedium)
+            if (card.isAnswerShown) AnswerBox(part.answer, Modifier.testTag("answer-$index"))
+        }
+    }
+}
+
+@Composable
+private fun AnswerBox(answer: String, modifier: Modifier = Modifier) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(text = answer, style = MaterialTheme.typography.bodyLarge, modifier = modifier.padding(16.dp))
     }
 }
 

@@ -41,7 +41,8 @@ class AllCardsViewModel(
                 CardListItem(
                     cardId = card.id,
                     topic = card.topic,
-                    question = card.question,
+                    // A chapter has no question of its own; its row says how many cards it holds (D-078).
+                    question = if (card.isChapter) "Chapter · ${card.parts.size} cards" else card.question,
                     status = statusLabel(card, now, offset),
                     isDue = card.statusAt(now) == CardStatus.DUE,
                 )

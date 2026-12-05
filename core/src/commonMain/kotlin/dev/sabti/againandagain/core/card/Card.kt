@@ -15,7 +15,10 @@ import kotlin.time.Instant
  * @property schedule whether the card is still on the wheel and when it is due.
  * @property reviews every review of the card, oldest first.
  * @property textsChangedAt when the topic, question, answer or source last changed.
- * @property scheduleChangedAt when the join time, schedule or reviews last changed.
+ * @property scheduleChangedAt when the join time, schedule, reviews or chapter membership last changed.
+ * @property kind a question card, or a chapter that holds several cards as one wheel item (D-078).
+ * @property chapterId the chapter that holds this card, which then leaves the wheel; `null` for a card on its own.
+ * @property parts the cards a chapter holds, oldest first, filled in when the wheel reads its items; empty otherwise.
  */
 data class Card(
     val id: String,
@@ -29,4 +32,10 @@ data class Card(
     val reviews: List<Review> = emptyList(),
     val textsChangedAt: Instant = createdAt,
     val scheduleChangedAt: Instant = createdAt,
-)
+    val kind: CardKind = CardKind.QUESTION,
+    val chapterId: String? = null,
+    val parts: List<Card> = emptyList(),
+) {
+    /** Whether this is a chapter, reviewed as a whole with all its parts. */
+    val isChapter: Boolean get() = kind == CardKind.CHAPTER
+}

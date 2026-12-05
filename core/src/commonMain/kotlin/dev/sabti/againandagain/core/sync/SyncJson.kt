@@ -2,6 +2,7 @@ package dev.sabti.againandagain.core.sync
 
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardDeletion
+import dev.sabti.againandagain.core.card.CardKind
 import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.NewCard
@@ -59,10 +60,10 @@ object SyncJson {
         if (text.length > MAX_MESSAGE_BYTES) return SyncDecode.Invalid
         return try {
             val message = json.decodeFromString<Message>(text)
-            if (message.version !in 1..2) return SyncDecode.UnsupportedVersion
+            if (message.version !in 1..3) return SyncDecode.UnsupportedVersion
             if (message.databaseId.isBlank() || message.cursor < 0) return SyncDecode.Invalid
             val cards = message.cards.map { it.toCard() ?: return SyncDecode.Invalid }
-            if (message.version == 1 && cards.any { it.hasReadingReview() }) return SyncDecode.Invalid
+            if (message.version < cards.protocolVersion()) return SyncDecode.Invalid
             if (message.deletions.any { it.id.isBlank() }) return SyncDecode.Invalid
             val deletions = message.deletions.map { CardDeletion(it.id, Instant.fromEpochMilliseconds(it.deletedAt)) }
             SyncDecode.Valid(create(message, CardChanges(cards, deletions)))
@@ -74,7 +75,16 @@ object SyncJson {
 
 private fun Card.hasReadingReview(): Boolean = reviews.any { it.recall == Recall.REVISED }
 
-private fun CardChanges.protocolVersion(): Int = if (cards.any { it.hasReadingReview() }) 2 else 1
+private fun Card.hasChapter(): Boolean = isChapter || chapterId != null
+
+// Version 2 added reading reviews (D-073) and version 3 chapters (D-078); other batches keep the oldest version.
+private fun List<Card>.protocolVersion(): Int = when {
+    any { it.hasChapter() } -> 3
+    any { it.hasReadingReview() } -> 2
+    else -> 1
+}
+
+private fun CardChanges.protocolVersion(): Int = cards.protocolVersion()
 
 @Serializable
 private data class Message(
@@ -106,6 +116,8 @@ private data class CardDto(
     val reviews: List<ReviewDto> = emptyList(),
     val textsChangedAt: Long,
     val scheduleChangedAt: Long,
+    val kind: String = "QUESTION",
+    val chapterId: String? = null,
 )
 
 private fun Card.toDto(): CardDto = CardDto(
@@ -122,19 +134,22 @@ private fun Card.toDto(): CardDto = CardDto(
     reviews = reviews.map { ReviewDto(it.reviewedAt.toEpochMilliseconds(), it.recall.name, it.ladderStepBefore) },
     textsChangedAt = textsChangedAt.toEpochMilliseconds(),
     scheduleChangedAt = scheduleChangedAt.toEpochMilliseconds(),
+    kind = kind.name,
+    chapterId = chapterId,
 )
 
 private fun CardDto.toCard(): Card? {
     val source = sourceUrl?.let(CardSource::Link) ?: CardSource.Chat
-    if (id.isBlank() || NewCard(
-            topic = topic,
-            question = question,
-            answer = answer,
-            source = source,
-        ).problems().isNotEmpty()
-    ) {
-        return null
+    val cardKind = CardKind.entries.find { it.name == kind } ?: return null
+    if (id.isBlank()) return null
+    // A chapter has only a name; its questions are the cards it holds (D-078).
+    val valid = if (cardKind == CardKind.CHAPTER) {
+        topic.isNotBlank() && chapterId == null
+    } else {
+        NewCard(topic = topic, question = question, answer = answer, source = source).problems().isEmpty() &&
+            chapterId != id && chapterId?.isBlank() != true
     }
+    if (!valid) return null
     if ((nextReviewAt == null) == (learnedAt == null) || ladderStep !in 0..Scheduler.DEFAULT_GAPS.size) return null
     if (reviews.any { it.ladderStepBefore !in 0..Scheduler.DEFAULT_GAPS.size }) return null
     if (reviews.zipWithNext().any { (a, b) -> a.reviewedAt > b.reviewedAt }) return null
@@ -159,5 +174,7 @@ private fun CardDto.toCard(): Card? {
         reviews = history,
         textsChangedAt = Instant.fromEpochMilliseconds(textsChangedAt),
         scheduleChangedAt = Instant.fromEpochMilliseconds(scheduleChangedAt),
+        kind = cardKind,
+        chapterId = chapterId,
     )
 }

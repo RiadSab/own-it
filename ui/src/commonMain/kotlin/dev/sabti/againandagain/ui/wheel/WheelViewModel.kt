@@ -5,14 +5,21 @@ import androidx.lifecycle.viewModelScope
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.CardSource
+import dev.sabti.againandagain.core.card.ChapterSuggestion
 import dev.sabti.againandagain.core.card.Recall
 import dev.sabti.againandagain.core.wheel.CardStatus
+import dev.sabti.againandagain.core.wheel.MakeChapterResult
 import dev.sabti.againandagain.core.wheel.ReviewDueResult
 import dev.sabti.againandagain.core.wheel.ReviewUndo
 import dev.sabti.againandagain.core.wheel.RevisionWheel
 import dev.sabti.againandagain.core.wheel.UndoReviewResult
 import dev.sabti.againandagain.core.wheel.dueAt
 import dev.sabti.againandagain.core.wheel.statusAt
+import dev.sabti.againandagain.ui.chapter.ChapterCandidate
+import dev.sabti.againandagain.ui.chapter.ChapterDraft
+import dev.sabti.againandagain.ui.chapter.ChapterSuggestionUi
+import dev.sabti.againandagain.ui.chapter.ChapterUiEvent
+import dev.sabti.againandagain.ui.text.chapterProblemText
 import dev.sabti.againandagain.ui.text.relativeDay
 import dev.sabti.againandagain.ui.text.reviewStatusLabel
 import dev.sabti.againandagain.ui.text.statusLabel
@@ -39,6 +46,7 @@ class WheelViewModel(
     private var dueCount = 0
     private var undoReceipt: ReviewUndo? = null
     private var noticeSequence = 0L
+    private var suggestion: ChapterSuggestion? = null
     private val savedCardOffset: Int get() = if (savedCards.isNotEmpty() && dueCount == 0) 1 else 0
 
     init {
@@ -96,6 +104,73 @@ class WheelViewModel(
             }
 
             is WheelUiEvent.Refresh -> viewModelScope.launch { reload(event.selectCardId) }
+
+            is WheelUiEvent.Chapter -> onChapterEvent(event.event)
+        }
+    }
+
+    private fun onChapterEvent(event: ChapterUiEvent) {
+        when (event) {
+            ChapterUiEvent.Review -> {
+                val proposed = suggestion ?: return
+                val byId = savedCards.associateBy { it.id }
+                _uiState.update { state ->
+                    state.copy(
+                        chapterDraft = ChapterDraft(
+                            title = proposed.title,
+                            cards = proposed.cardIds.mapNotNull { byId[it] }.map {
+                                ChapterCandidate(it.id, it.topic, it.question)
+                            },
+                        ),
+                    )
+                }
+            }
+
+            ChapterUiEvent.Dismiss -> viewModelScope.launch {
+                suggestion?.let { wheel.dismissChapterSuggestion(it) }
+                reload()
+            }
+
+            is ChapterUiEvent.TitleChanged -> updateDraft { it.copy(title = event.title, problem = null) }
+
+            is ChapterUiEvent.ToggleCard -> updateDraft { draft ->
+                draft.copy(
+                    cards = draft.cards.map {
+                        if (it.cardId ==
+                            event.cardId
+                        ) {
+                            it.copy(isSelected = !it.isSelected)
+                        } else {
+                            it
+                        }
+                    },
+                    problem = null,
+                )
+            }
+
+            ChapterUiEvent.Create -> viewModelScope.launch { createChapter() }
+
+            ChapterUiEvent.Cancel -> _uiState.update { it.copy(chapterDraft = null) }
+        }
+    }
+
+    private fun updateDraft(change: (ChapterDraft) -> ChapterDraft) =
+        _uiState.update { state -> state.copy(chapterDraft = state.chapterDraft?.let(change)) }
+
+    private suspend fun createChapter() = answering.withLock {
+        val draft = _uiState.value.chapterDraft ?: return@withLock
+        if (draft.isSaving) return@withLock
+        updateDraft { it.copy(isSaving = true) }
+        when (val result = wheel.makeChapter(draft.title, draft.selectedIds)) {
+            is MakeChapterResult.Made -> {
+                _uiState.update { it.copy(chapterDraft = null) }
+                showNotice("Made the chapter ${result.chapter.topic} with ${result.chapter.parts.size} cards.")
+                reload(selectCardId = result.chapter.id)
+            }
+
+            is MakeChapterResult.Invalid -> updateDraft {
+                it.copy(isSaving = false, problem = chapterProblemText(result.problem))
+            }
         }
     }
 
@@ -160,6 +235,7 @@ class WheelViewModel(
         val previous = _uiState.value
         val now = wheel.currentTime()
         val cards = wheel.cards()
+        suggestion = wheel.chapterSuggestions().firstOrNull()
         val due = cards.dueAt(now)
         dueCount = due.size
         val dueIds = due.map { it.id }.toSet()
@@ -193,7 +269,11 @@ class WheelViewModel(
                     key = saved.id,
                     cardId = saved.id,
                     topic = saved.topic,
-                    label = statusLabel(saved, now, offset),
+                    label = if (saved.isChapter) {
+                        "chapter · ${statusLabel(saved, now, offset)}"
+                    } else {
+                        statusLabel(saved, now, offset)
+                    },
                     position = slotIndex + savedCardOffset - selectedIndex,
                     kind = when {
                         slotIndex + savedCardOffset == selectedIndex -> SlotKind.CURRENT
@@ -216,8 +296,9 @@ class WheelViewModel(
                 selectedIndex = selectedIndex,
                 selectedCard = card?.let {
                     val reading = it.source as? CardSource.Link
+                    val parts = it.parts.map { part -> ChapterPart(part.question, part.answer) }
                     val sameQuestion = previous?.cardId == it.id && previous.question == it.question &&
-                        previous.answer == it.answer
+                        previous.answer == it.answer && previous.parts == parts
                     val canReview = it.statusAt(now) == CardStatus.DUE
                     SelectedCard(
                         card = ReviewCard(
@@ -229,6 +310,7 @@ class WheelViewModel(
                             reading = reading,
                             readingOpened = canReview && sameQuestion && previous.readingOpened &&
                                 previous.reading == reading,
+                            parts = parts,
                         ),
                         savedDate = (it.createdAt + offset).toString().substringBefore('T'),
                         status = statusLabel(it, now, offset),
@@ -240,6 +322,9 @@ class WheelViewModel(
                             "You can read this card now. Grading is available when it is due."
                         },
                     )
+                },
+                chapterSuggestion = suggestion?.let {
+                    ChapterSuggestionUi(it.title, it.cardIds.size, isFromAssistant = it.assistantSuggestionId != null)
                 },
                 scrollRequest = if (requestScroll) {
                     WheelScrollRequest(selectedIndex, state.scrollRequest.sequence + 1, animated)

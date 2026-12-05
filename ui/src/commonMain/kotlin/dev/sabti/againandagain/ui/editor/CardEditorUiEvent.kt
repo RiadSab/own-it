@@ -25,4 +25,7 @@ sealed interface CardEditorUiEvent {
 
     /** Keeps the card after all. */
     data object CancelDelete : CardEditorUiEvent
+
+    /** Splits the chapter back into its cards (D-078). */
+    data object Split : CardEditorUiEvent
 }

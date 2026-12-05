@@ -2,6 +2,7 @@ package dev.sabti.againandagain.core.sync
 
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardDeletion
+import dev.sabti.againandagain.core.card.CardKind
 import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.DAY_ONE
@@ -49,13 +50,35 @@ class SyncJsonTest {
     }
 
     @Test
+    fun chaptersRoundTripAsVersionThree() {
+        val chapter = Card(
+            "chapter", "Systole architecture", "", "", CardSource.Chat,
+            DAY_ONE, DAY_ONE, CardSchedule.Active(DAY_ONE + 1.days, 0), kind = CardKind.CHAPTER,
+        )
+        val part = Card(
+            "part", "Systole", "What does the gateway do?", "Routes requests.", CardSource.Chat,
+            DAY_ONE, DAY_ONE, CardSchedule.Active(DAY_ONE + 1.days, 0), chapterId = "chapter",
+        )
+        val request = SyncRequest("database", 1, CardChanges(listOf(chapter, part)))
+        val json = SyncJson.encodeRequest(request)
+
+        assertEquals(true, json.contains("\"version\":3"))
+        assertEquals(SyncDecode.Valid(request), SyncJson.decodeRequest(json))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest(json.replace("\"version\":3", "\"version\":2")))
+        val nested = CardChanges(listOf(chapter.copy(chapterId = "other")))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest(SyncJson.encodeRequest(SyncRequest("d", 0, nested))))
+        val unnamed = CardChanges(listOf(chapter.copy(topic = " ")))
+        assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest(SyncJson.encodeRequest(SyncRequest("d", 0, unnamed))))
+    }
+
+    @Test
     fun rejectsMalformedMessagesAndUnsupportedVersions() {
         assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("not json"))
         assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("{}"))
         assertEquals(SyncDecode.Invalid, SyncJson.decodeRequest("{\"databaseId\":\"d\",\"cursor\":-1}"))
         assertEquals(
             SyncDecode.UnsupportedVersion,
-            SyncJson.decodeRequest("{\"version\":3,\"databaseId\":\"d\",\"cursor\":0}"),
+            SyncJson.decodeRequest("{\"version\":4,\"databaseId\":\"d\",\"cursor\":0}"),
         )
     }
 

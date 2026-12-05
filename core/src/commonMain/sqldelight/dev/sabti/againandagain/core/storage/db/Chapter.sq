@@ -1,0 +1,29 @@
+-- Chapter suggestions from an assistant, and suggestions the user dismissed (D-078). They stay on this device.
+CREATE TABLE chapter_suggestion (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    -- The ids of the suggested cards, separated by commas.
+    card_ids TEXT NOT NULL,
+    suggested_at INTEGER NOT NULL
+);
+
+-- The key is the sorted ids of the dismissed cards, so a group that gains a card is suggested again.
+CREATE TABLE chapter_dismissal (
+    key TEXT NOT NULL PRIMARY KEY,
+    dismissed_at INTEGER NOT NULL
+);
+
+saveSuggestion:
+INSERT OR REPLACE INTO chapter_suggestion (id, title, card_ids, suggested_at) VALUES (?, ?, ?, ?);
+
+selectSuggestions:
+SELECT * FROM chapter_suggestion ORDER BY suggested_at, id;
+
+deleteSuggestion:
+DELETE FROM chapter_suggestion WHERE id = ?;
+
+saveDismissal:
+INSERT OR REPLACE INTO chapter_dismissal (key, dismissed_at) VALUES (?, ?);
+
+selectDismissals:
+SELECT key FROM chapter_dismissal;

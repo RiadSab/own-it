@@ -52,7 +52,11 @@ fun CardEditorScreen(
     ) {
         Column(modifier = Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = if (uiState.cardId == null) "New card" else "Edit card",
+                text = when {
+                    uiState.cardId == null -> "New card"
+                    uiState.isChapter -> "Edit chapter"
+                    else -> "Edit card"
+                },
                 style = MaterialTheme.typography.headlineSmall,
             )
             when {
@@ -62,6 +66,8 @@ fun CardEditorScreen(
                 }
 
                 uiState.isLoading -> Text("Loading…")
+
+                uiState.isChapter -> ChapterEditor(uiState = uiState, onUiEvent = onUiEvent, onBack = onBack)
 
                 else -> {
                     CardEditorFields(uiState = uiState, onUiEvent = onUiEvent)
@@ -73,8 +79,18 @@ fun CardEditorScreen(
     if (uiState.isDeleteConfirmationShown) {
         AlertDialog(
             onDismissRequest = { onUiEvent(CardEditorUiEvent.CancelDelete) },
-            title = { Text("Delete this card?") },
-            text = { Text("The card and its review history are removed. This cannot be undone.") },
+            title = { Text(if (uiState.isChapter) "Delete this chapter?" else "Delete this card?") },
+            text = {
+                Text(
+                    if (uiState.isChapter) {
+                        val count = uiState.chapterQuestions.orEmpty().size
+                        "The chapter and its $count cards are removed, with their review history. " +
+                            "This cannot be undone. To keep the cards, split the chapter instead."
+                    } else {
+                        "The card and its review history are removed. This cannot be undone."
+                    },
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { onUiEvent(CardEditorUiEvent.ConfirmDelete) }) { Text("Delete") }
             },
@@ -82,6 +98,32 @@ fun CardEditorScreen(
                 TextButton(onClick = { onUiEvent(CardEditorUiEvent.CancelDelete) }) { Text("Keep") }
             },
         )
+    }
+}
+
+// A chapter keeps its cards' texts; the editor renames it, splits it back into its cards, or deletes it (D-078).
+@Composable
+private fun ChapterEditor(uiState: CardEditorUiState, onUiEvent: (CardEditorUiEvent) -> Unit, onBack: () -> Unit) {
+    EditorField(
+        label = "Chapter name",
+        value = uiState.topic,
+        problem = NewCardProblem.BLANK_TOPIC.takeIf { it in uiState.problems },
+        onValueChange = { onUiEvent(CardEditorUiEvent.TopicChanged(it)) },
+        tag = "topic",
+    )
+    Text("Questions in this chapter", style = MaterialTheme.typography.titleMedium)
+    uiState.chapterQuestions.orEmpty().forEachIndexed { index, question -> Text("${index + 1}. $question") }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { onUiEvent(CardEditorUiEvent.Save) }, enabled = !uiState.isSaving) { Text("Save") }
+        OutlinedButton(onClick = onBack, enabled = !uiState.isSaving) { Text("Cancel") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onUiEvent(CardEditorUiEvent.Split) }) { Text("Split into cards") }
+        Spacer(modifier = Modifier.weight(1f))
+        TextButton(
+            onClick = { onUiEvent(CardEditorUiEvent.Delete) },
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) { Text("Delete chapter") }
     }
 }
 
