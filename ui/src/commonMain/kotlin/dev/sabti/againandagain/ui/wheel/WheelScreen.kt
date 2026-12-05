@@ -245,15 +245,14 @@ private fun Modifier.wheelAccessibility(uiState: WheelUiState, onUiEvent: (Wheel
         }
     }
 
-/** The name with each "&" in the accent color. */
+/** The name with its last word, "it", in the accent color. */
 @Composable
 private fun wordmark(): AnnotatedString {
     val accent = MaterialTheme.colorScheme.tertiary
+    val lastWord = AppInfo.NAME.substringAfterLast(' ')
     return buildAnnotatedString {
-        AppInfo.NAME.split("&").forEachIndexed { index, part ->
-            if (index > 0) withStyle(SpanStyle(color = accent)) { append("&") }
-            append(part)
-        }
+        append(AppInfo.NAME.removeSuffix(lastWord))
+        withStyle(SpanStyle(color = accent)) { append(lastWord) }
     }
 }
 

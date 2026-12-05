@@ -21,7 +21,7 @@ class PhoneQrScanner(activity: ComponentActivity) : QrScanner {
         return try {
             launcher.launch(
                 ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                    .setPrompt("Scan the code shown by again&again on your computer")
+                    .setPrompt("Scan the code shown by own it on your computer")
                     .setBeepEnabled(false).setOrientationLocked(false),
             )
             result.await()

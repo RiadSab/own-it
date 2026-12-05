@@ -14,7 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * The look of again&again on every platform (D-074): deep teal for actions and the selected card, amber for what is
+ * The look of own it on every platform (D-074): deep teal for actions and the selected card, amber for what is
  * due, on warm paper-like surfaces. Follows the system's dark mode.
  */
 @Composable

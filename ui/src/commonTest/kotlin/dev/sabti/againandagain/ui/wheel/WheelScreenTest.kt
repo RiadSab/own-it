@@ -123,7 +123,7 @@ class WheelScreenTest {
     fun headerShowsTheNameAndHowManyCardsAreDue() = runComposeUiTest {
         val current = mutableStateOf(state.copy(dueCount = 2))
         setContent { screen(current.value) }
-        onNodeWithText("again&again").assertIsDisplayed()
+        onNodeWithText("own it").assertIsDisplayed()
         onNodeWithText("2 cards to revise").assertIsDisplayed()
         runOnIdle { current.value = state.copy(dueCount = 0) }
         onNodeWithText("Nothing due").assertIsDisplayed()

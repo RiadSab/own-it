@@ -20,7 +20,7 @@ import kotlinx.io.Source
 /** Builds the MCP server that offers the [tools] to assistant apps. */
 fun createMcpServer(tools: AssistantTools): Server {
     val server = Server(
-        Implementation(name = AppInfo.TECHNICAL_NAME, version = AppInfo.VERSION),
+        Implementation(name = AppInfo.TECHNICAL_NAME, version = AppInfo.VERSION, title = AppInfo.NAME),
         ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
         instructions = tools.instructions,
     )

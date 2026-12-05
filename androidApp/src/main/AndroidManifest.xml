@@ -22,7 +22,7 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Share → again&again": shared links and text open the card editor filled in. -->
+            <!-- "Share → own it": shared links and text open the card editor filled in. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
 

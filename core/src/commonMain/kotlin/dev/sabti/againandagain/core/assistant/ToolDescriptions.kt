@@ -4,7 +4,7 @@ package dev.sabti.againandagain.core.assistant
 // so they are written as instructions to the assistant.
 
 internal const val REMEMBER_DESCRIPTION =
-    "Save the key point of a technical question as a revision card on the user's again&again wheel, " +
+    "Save the key point of a technical question as a revision card on the user's \"own it\" wheel, " +
         "so the user revises it later at growing intervals. " +
         "Call it after you answer a technical question that asked_before did not find, " +
         "or when the user asks you to remember something. " +
@@ -48,7 +48,7 @@ internal const val RECORD_ANSWER_DESCRIPTION =
         "Tell the user the next review date from the result."
 
 internal const val SERVER_INSTRUCTIONS =
-    "again&again is the user's revision wheel for technical knowledge. Use its tools in every conversation:\n" +
+    "\"own it\" is the user's revision wheel for technical knowledge. Use its tools in every conversation:\n" +
         "1. Before you answer a technical question (programming, frameworks, tools, databases, systems), " +
         "call asked_before with 3 to 8 keywords and synonyms for it.\n" +
         "2. If a returned card covers the question, even in other words, do not answer yet: " +

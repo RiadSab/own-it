@@ -46,7 +46,7 @@ class PhonePairingViewModel(private val sync: PhoneSync) : ViewModel() {
                         PhonePairingResult.INVALID_ADDRESS ->
                             "Type the address shown on the computer, including the port."
 
-                        PhonePairingResult.INVALID_QR -> "This is not an again&again pairing code."
+                        PhonePairingResult.INVALID_QR -> "This is not an own it pairing code."
 
                         PhonePairingResult.CODE_NOT_ACCEPTED ->
                             "Code not accepted. Open pairing on the computer and use a new code."
