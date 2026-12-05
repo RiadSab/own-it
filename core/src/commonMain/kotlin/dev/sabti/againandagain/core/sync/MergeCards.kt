@@ -32,11 +32,14 @@ private fun mergeCard(first: Card, second: Card): Card {
         schedule = schedule.schedule,
         reviews = schedule.reviews,
         scheduleChangedAt = schedule.scheduleChangedAt,
+        // Joining or leaving a chapter moves a card on or off the wheel, so it travels with the schedule (D-078).
+        chapterId = schedule.chapterId,
     )
 }
 
 private fun Card.scheduleKey(): String = buildString {
     append(joinsWheelAt.toEpochMilliseconds())
+    append("|${chapterId.orEmpty()}")
     when (val schedule = schedule) {
         is CardSchedule.Active -> append(
             "|active|${schedule.nextReviewAt.toEpochMilliseconds()}|${schedule.ladderStep}",

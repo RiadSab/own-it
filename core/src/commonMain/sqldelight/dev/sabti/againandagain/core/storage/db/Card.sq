@@ -14,6 +14,9 @@ CREATE TABLE card (
     learned_at INTEGER,
     texts_changed_at INTEGER NOT NULL,
     schedule_changed_at INTEGER NOT NULL,
+    -- A chapter is one wheel item holding the cards whose chapter_id points at it; its own question and answer are empty.
+    kind TEXT NOT NULL DEFAULT 'QUESTION' CHECK (kind IN ('QUESTION', 'CHAPTER')),
+    chapter_id TEXT,
     CHECK ((next_review_at IS NULL) <> (learned_at IS NULL))
 );
 
@@ -36,7 +39,7 @@ UPDATE card SET id = id WHERE 0;
 saveCard:
 INSERT OR REPLACE INTO card (
     id, topic, question, answer, source_url, created_at, joins_wheel_at, next_review_at, ladder_step, learned_at,
-    texts_changed_at, schedule_changed_at
+    texts_changed_at, schedule_changed_at, kind, chapter_id
 )
 VALUES ?;
 

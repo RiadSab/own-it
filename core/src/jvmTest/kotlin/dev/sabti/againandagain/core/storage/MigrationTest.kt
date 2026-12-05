@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.core.storage
 
+import dev.sabti.againandagain.core.card.CardKind
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -10,6 +11,7 @@ import kotlin.io.path.deleteRecursively
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -73,6 +75,11 @@ class MigrationTest {
                 val repository = CardRepository(database, dispatcher)
                 val card = assertNotNull(repository.find("card-1"))
                 assertEquals(Instant.fromEpochMilliseconds(1000), card.textsChangedAt)
+                // Version 5 adds chapters (D-078): existing cards are question cards on their own.
+                assertEquals(CardKind.QUESTION, card.kind)
+                assertNull(card.chapterId)
+                database.chapterQueries.saveDismissal("a,b", 1)
+                assertEquals(listOf("a,b"), database.chapterQueries.selectDismissals().executeAsList())
                 assertEquals(card.reviews.single().reviewedAt, card.scheduleChangedAt)
                 assertEquals(3.hours, SettingRepository(database, dispatcher).joinDelay())
                 assertEquals(listOf("card-1"), database.syncQueries.changesAfter(0).executeAsList())

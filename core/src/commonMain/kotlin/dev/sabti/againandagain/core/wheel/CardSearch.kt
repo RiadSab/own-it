@@ -9,7 +9,7 @@ const val MAX_CANDIDATES = 20
 const val MIN_KEYWORD_LENGTH = 2
 
 /**
- * Returns the cards whose topic, question or answer contains any of the [keywords], ignoring case (D-028).
+ * Returns the cards whose topic, question or answer, or those of a chapter's parts, contains any of the [keywords], ignoring case (D-028).
  *
  * Cards that match more keywords come first, then the most recent ones. At most [limit] cards are returned.
  */
@@ -28,4 +28,6 @@ fun List<Card>.matching(keywords: List<String>, limit: Int = MAX_CANDIDATES): Li
         .map { (card, _) -> card }
 }
 
-private fun Card.searchableText(): String = "$topic\n$question\n$answer".lowercase()
+// A chapter is found through its parts too (D-078).
+private fun Card.searchableText(): String =
+    (listOf("$topic\n$question\n$answer") + parts.map { it.searchableText() }).joinToString("\n").lowercase()

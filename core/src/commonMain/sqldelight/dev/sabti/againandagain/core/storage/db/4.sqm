@@ -1,0 +1,15 @@
+-- Chapters (D-078): a card can be a chapter, or one of the cards a chapter holds.
+ALTER TABLE card ADD COLUMN kind TEXT NOT NULL DEFAULT 'QUESTION' CHECK (kind IN ('QUESTION', 'CHAPTER'));
+ALTER TABLE card ADD COLUMN chapter_id TEXT;
+
+CREATE TABLE chapter_suggestion (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    card_ids TEXT NOT NULL,
+    suggested_at INTEGER NOT NULL
+);
+
+CREATE TABLE chapter_dismissal (
+    key TEXT NOT NULL PRIMARY KEY,
+    dismissed_at INTEGER NOT NULL
+);

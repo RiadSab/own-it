@@ -1,6 +1,7 @@
 package dev.sabti.againandagain.core.storage
 
 import dev.sabti.againandagain.core.card.Card
+import dev.sabti.againandagain.core.card.CardKind
 import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.Recall
@@ -24,6 +25,8 @@ internal fun Card.toRow(): CardRow = CardRow(
     learned_at = (schedule as? CardSchedule.Learned)?.learnedAt?.toEpochMilliseconds(),
     texts_changed_at = textsChangedAt.toEpochMilliseconds(),
     schedule_changed_at = scheduleChangedAt.toEpochMilliseconds(),
+    kind = kind.name,
+    chapter_id = chapterId,
 )
 
 internal fun CardRow.toCard(reviews: List<ReviewRow>): Card = Card(
@@ -38,6 +41,8 @@ internal fun CardRow.toCard(reviews: List<ReviewRow>): Card = Card(
     reviews = reviews.map { it.toReview() },
     textsChangedAt = Instant.fromEpochMilliseconds(texts_changed_at),
     scheduleChangedAt = Instant.fromEpochMilliseconds(schedule_changed_at),
+    kind = CardKind.entries.find { it.name == kind } ?: error("Unknown card kind in the database: $kind"),
+    chapterId = chapter_id,
 )
 
 internal fun ReviewRow.toReview(): Review = Review(

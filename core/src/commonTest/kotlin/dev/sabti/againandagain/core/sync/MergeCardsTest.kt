@@ -22,6 +22,19 @@ class MergeCardsTest {
     }
 
     @Test
+    fun joiningAChapterTravelsWithTheScheduleSoANewerEditKeepsIt() {
+        val initial = card()
+        val joined = initial.copy(chapterId = "chapter", scheduleChangedAt = DAY_ONE + 8.hours)
+        val edited = initial.copy(answer = "Suspends the outer transaction.", textsChangedAt = DAY_ONE + 9.hours)
+
+        val merged = mergeCardChanges(changes(joined), changes(edited)).cards.single()
+
+        assertEquals("chapter", merged.chapterId)
+        assertEquals("Suspends the outer transaction.", merged.answer)
+        assertEquals(merged, mergeCardChanges(changes(edited), changes(joined)).cards.single())
+    }
+
+    @Test
     fun newerTextsAndAnEarlierReviewBothSurvive() {
         val initial = card()
         val edited = initial.copy(
