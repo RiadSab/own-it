@@ -4,7 +4,7 @@ A revision wheel for the technical things you learn, that your assistant app fee
 
 You ask an assistant a technical question, for example how `REQUIRES_NEW` works in Spring. Through MCP, the assistant saves the key point as a card on your wheel. The card joins your wheel the next day, then comes back after 3, 7, 14, 30 and 60 days as long as you remember it. Weeks later you ask the same question again, in other words. The assistant finds the old card, tells you that you asked this before, and asks you to answer first. It then grades your answer and reschedules the card.
 
-The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and an iOS app, written once in Kotlin Multiplatform and Compose Multiplatform. About 90% of the Kotlin code is in common code.
+The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and an iOS app, written once in Kotlin Multiplatform and Compose Multiplatform. About 86% of the Kotlin code is in common code.
 
 ## Contents
 
@@ -25,7 +25,7 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 - **Assistant tools.** The MCP server gives assistant apps five tools: `asked_before`, `remember`, `due_today`, `record_answer` and `suggest_chapter`. It warns the assistant before it saves a duplicate of an existing card. The desktop app connects Claude Desktop, Claude Code, Codex and the ChatGPT desktop app itself, from **Settings → Connect assistant apps**.
 - **Chapters.** Cards that belong together, such as every card about one system's architecture, can become one chapter: one item on the wheel, revised as a whole. The app suggests chapters from cards that share a topic, and the assistant can suggest them too. A chapter can be split back into its cards.
 - **Linked reading.** A card can hold a web link. **Open reading** opens it, and **Mark revised** counts the reading as a review.
-- **Phone sync.** The desktop app pairs with the Android or iOS app over the local network, with a QR code or a typed code. Cards and reviews merge both ways.
+- **Phone sync.** The desktop app pairs with the Android or iOS app over the local network, with a QR code or a typed code. Cards and reviews merge both ways, over HTTPS: the desktop signs its own certificate, and the phone accepts only the certificate whose fingerprint the QR code carries.
 - **Android extras.** A daily reminder, QR scanning, and sharing a page from any app to create a card.
 
 ## Requirements
@@ -238,6 +238,8 @@ Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as 
 3. On Android, open **Settings → Pair a computer → Scan QR code**. On iOS, or without a camera, type the address and the code. On iOS, allow Local Network access when asked; if the first connection times out during that prompt, pair again.
 4. Cards and reviews now sync both ways. Review a card on the phone and watch it move on the desktop.
 
+Sync runs over HTTPS on port 53217. The desktop creates its own certificate on first start and keeps it in its local settings. The QR code carries the certificate's SHA-256 fingerprint, so the phone accepts that certificate and no other. With a typed code there is no fingerprint to compare: the phone trusts the certificate it sees while pairing and pins it from then on. A phone paired with an older version, which used plain HTTP, asks to pair again.
+
 ## Data storage
 
 The desktop app and the MCP server keep the wheel in `again-and-again.db`, in the data folder of the OS:
@@ -262,8 +264,8 @@ flowchart LR
     I[iosApp] --> U
     U --> C
     C --> DB[(SQLite wheel)]
-    P <-- local sync over HTTP --> D
-    I <-- local sync over HTTP --> D
+    P <-- local sync over HTTPS --> D
+    I <-- local sync over HTTPS --> D
 ```
 
 | Module | What it holds |
@@ -275,9 +277,9 @@ flowchart LR
 | `iosApp` | A SwiftUI host for the shared `App`, as an Xcode project. |
 | `mcpServer` | The MCP server, using the official Kotlin MCP SDK. It turns MCP calls into calls to `core`. The desktop app runs it with `--mcp`, and it also builds as a standalone start script for the MCP Inspector and manual setups. |
 
-The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the sync server on the JVM, and the time zone. About 6,100 of the 6,800 non-blank lines of Kotlin (90%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
+The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the time zone, the HTTPS sync server and its certificate on the JVM, the certificate-pinning HTTPS client (shared by the desktop and Android in `jvmAndAndroidMain`, and on Darwin for iOS), and the files and commands of the assistant connections. About 6,800 of the 8,000 non-blank lines of Kotlin (86%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
 
-Main libraries: Kotlin 2.4.21, Compose Multiplatform 1.12.2, SQLDelight 2.4.1, Ktor 3.6.2 (sync), kotlinx.serialization, the Kotlin MCP SDK 0.16.0, WorkManager and ZXing on Android.
+Main libraries: Kotlin 2.4.21, Compose Multiplatform 1.12.2, SQLDelight 2.4.1, Ktor 3.6.2 (HTTPS sync: Netty on the desktop, CIO on Android, Darwin on iOS), kotlinx.serialization, the Kotlin MCP SDK 0.16.0, WorkManager and ZXing on Android.
 
 ## Build and test
 
