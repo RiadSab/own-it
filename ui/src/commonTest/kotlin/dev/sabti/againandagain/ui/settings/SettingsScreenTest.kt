@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +18,7 @@ import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.ui.text.timeOfDayLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -78,7 +80,10 @@ class SettingsScreenTest {
             }
         }
 
-        uiState.reminderTimes.forEach { minute -> onNodeWithText(timeOfDayLabel(minute)).assertIsDisplayed() }
+        // Every time wraps inside the 320 dp width instead of hiding off to the right.
+        uiState.reminderTimes.forEach { minute ->
+            assertTrue(onNodeWithText(timeOfDayLabel(minute)).getBoundsInRoot().right <= 320.dp)
+        }
     }
 
     @Test

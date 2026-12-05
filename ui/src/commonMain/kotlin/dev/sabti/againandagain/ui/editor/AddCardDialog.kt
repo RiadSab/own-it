@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.ui.editor
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ fun AddCardDialog(
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            shadowElevation = 8.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = modifier.imePadding().padding(16.dp).widthIn(max = 560.dp).fillMaxWidth()
                 .heightIn(max = 660.dp).testTag("add-card-dialog")
                 .onPreviewKeyEvent { event ->

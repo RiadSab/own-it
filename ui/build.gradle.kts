@@ -32,6 +32,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.androidx.lifecycle.runtime.compose)
             implementation(libs.androidx.navigationevent.compose)
+            implementation(libs.compose.components.resources)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.runtime)
@@ -54,4 +55,9 @@ kotlin {
             implementation(libs.sqldelight.sqlite.driver)
         }
     }
+}
+
+// The fonts of the sabti.dev design, bundled in the shared UI (D-077).
+compose.resources {
+    packageOfResClass = "dev.sabti.againandagain.ui.resources"
 }

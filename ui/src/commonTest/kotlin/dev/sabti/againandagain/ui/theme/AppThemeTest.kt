@@ -29,7 +29,7 @@ class AppThemeTest {
             }
         }
         runOnIdle {
-            assertTrue(light[0].luminance() > 0.8f, "The light surface is light")
+            assertTrue(light[0].luminance() > 0.7f, "The light surface is light")
             assertTrue(dark[0].luminance() < 0.05f, "The dark surface is dark")
             listOf(light, dark).forEach { (surface, onSurface, due, onDue) ->
                 assertTrue(contrast(surface, onSurface) >= 7f, "Body text has AAA contrast")

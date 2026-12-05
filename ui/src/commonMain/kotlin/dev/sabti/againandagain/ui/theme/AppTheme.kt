@@ -10,101 +10,143 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.sabti.againandagain.ui.resources.Res
+import dev.sabti.againandagain.ui.resources.bricolage
+import dev.sabti.againandagain.ui.resources.caudex_bold
+import dev.sabti.againandagain.ui.resources.caudex_regular
+import dev.sabti.againandagain.ui.resources.caveat
+import dev.sabti.againandagain.ui.resources.recursive_casual
+import org.jetbrains.compose.resources.Font
 
 /**
- * The look of own it on every platform (D-074): deep teal for actions and the selected card, amber for what is
- * due, on warm paper-like surfaces. Follows the system's dark mode.
+ * The look of own it on every platform, taken from the sabti.dev design (D-077): light paper, coffee-brown actions,
+ * a cream caramel for what is due, Caudex titles and Bricolage Grotesque text, with flat surfaces and thin rules.
+ * Its dark mode is the site's dark brown one, and it follows the system's setting.
  */
 @Composable
 fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = AppTypography,
+        typography = appTypography(),
         shapes = AppShapes,
         content = content,
     )
 }
 
-private val LightColors: ColorScheme = lightColorScheme(
-    primary = Color(0xFF0E6B68),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFB7ECE6),
-    onPrimaryContainer = Color(0xFF00201E),
-    secondary = Color(0xFF4A6361),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFD6EBE8),
-    onSecondaryContainer = Color(0xFF051F1E),
-    tertiary = Color(0xFF8A5100),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDDBE),
-    onTertiaryContainer = Color(0xFF2C1600),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFFAF8F4),
-    onBackground = Color(0xFF1C1B19),
-    surface = Color(0xFFFAF8F4),
-    onSurface = Color(0xFF1C1B19),
-    surfaceVariant = Color(0xFFE6E2DA),
-    onSurfaceVariant = Color(0xFF4A4740),
-    outline = Color(0xFF7A776F),
-    outlineVariant = Color(0xFFD3CEC4),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF5F2EC),
-    surfaceContainer = Color(0xFFEFECE6),
-    surfaceContainerHigh = Color(0xFFE9E6E0),
-    surfaceContainerHighest = Color(0xFFE3E0DA),
-)
+/** Handwritten notes, as in the site's margins. */
+@Composable
+fun noteFontFamily(): FontFamily = FontFamily(Font(Res.font.caveat, FontWeight.Medium))
 
-private val DarkColors: ColorScheme = darkColorScheme(
-    primary = Color(0xFF7FD6CF),
-    onPrimary = Color(0xFF003734),
-    primaryContainer = Color(0xFF00504C),
-    onPrimaryContainer = Color(0xFFA2F2EA),
-    secondary = Color(0xFFB0CCC9),
-    onSecondary = Color(0xFF1C3533),
-    secondaryContainer = Color(0xFF2A3F3D),
-    onSecondaryContainer = Color(0xFFCCE8E5),
-    tertiary = Color(0xFFFFB86B),
-    onTertiary = Color(0xFF4A2800),
-    tertiaryContainer = Color(0xFF6A3C00),
-    onTertiaryContainer = Color(0xFFFFDDBE),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF141413),
-    onBackground = Color(0xFFE6E2DB),
-    surface = Color(0xFF141413),
-    onSurface = Color(0xFFE6E2DB),
-    surfaceVariant = Color(0xFF49473F),
-    onSurfaceVariant = Color(0xFFCBC6BC),
-    outline = Color(0xFF959188),
-    outlineVariant = Color(0xFF3F3D37),
-    surfaceContainerLowest = Color(0xFF0F0F0E),
-    surfaceContainerLow = Color(0xFF1C1B19),
-    surfaceContainer = Color(0xFF201F1D),
-    surfaceContainerHigh = Color(0xFF2B2A27),
-    surfaceContainerHighest = Color(0xFF363532),
-)
+/** The casual monospace of the site's tagline, used for short status labels. */
+@Composable
+fun casualFontFamily(): FontFamily = FontFamily(Font(Res.font.recursive_casual))
 
-private val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(22.dp),
-    extraLarge = RoundedCornerShape(28.dp),
-)
-
-private val AppTypography: Typography = Typography().run {
-    copy(
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+@Composable
+private fun appTypography(): Typography {
+    val title = FontFamily(Font(Res.font.caudex_regular), Font(Res.font.caudex_bold, FontWeight.Bold))
+    val body = FontFamily(
+        Font(Res.font.bricolage, FontWeight.Normal),
+        Font(Res.font.bricolage, FontWeight.Medium),
+        Font(Res.font.bricolage, FontWeight.SemiBold),
+    )
+    val base = Typography()
+    fun TextStyle.titles() = copy(fontFamily = title, fontWeight = FontWeight.Bold)
+    fun TextStyle.text(weight: FontWeight = FontWeight.Normal) = copy(fontFamily = body, fontWeight = weight)
+    return base.copy(
+        displayLarge = base.displayLarge.titles(),
+        displayMedium = base.displayMedium.titles(),
+        displaySmall = base.displaySmall.titles(),
+        headlineLarge = base.headlineLarge.titles(),
+        headlineMedium = base.headlineMedium.titles(),
+        headlineSmall = base.headlineSmall.titles(),
+        titleLarge = base.titleLarge.titles(),
+        titleMedium = base.titleMedium.titles().copy(fontSize = 17.sp),
+        titleSmall = base.titleSmall.text(FontWeight.SemiBold),
+        bodyLarge = base.bodyLarge.text().copy(fontSize = 17.sp, lineHeight = 27.sp),
+        bodyMedium = base.bodyMedium.text(),
+        bodySmall = base.bodySmall.text(),
+        labelLarge = base.labelLarge.text(FontWeight.SemiBold),
+        labelMedium = base.labelMedium.text(FontWeight.Medium),
+        labelSmall = base.labelSmall.text(FontWeight.Medium),
     )
 }
+
+// The site's light palette: page #e1e1db, text #262625, muted #5f606b, links #6f3b1c, rules #cfcec5, band #d3d2c8.
+private val LightColors: ColorScheme = lightColorScheme(
+    primary = Color(0xFF6F3B1C),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFE8D5C4),
+    onPrimaryContainer = Color(0xFF2A1609),
+    secondary = Color(0xFF5F606B),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFEBE3D6),
+    onSecondaryContainer = Color(0xFF3B2E2A),
+    tertiary = Color(0xFF8A4B14),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF1DDC2),
+    onTertiaryContainer = Color(0xFF3B2E2A),
+    error = Color(0xFFA4281C),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFF6D8D2),
+    onErrorContainer = Color(0xFF3F0702),
+    background = Color(0xFFE1E1DB),
+    onBackground = Color(0xFF262625),
+    surface = Color(0xFFE1E1DB),
+    onSurface = Color(0xFF262625),
+    surfaceVariant = Color(0xFFD3D2C8),
+    onSurfaceVariant = Color(0xFF5F606B),
+    outline = Color(0xFF8C8B82),
+    outlineVariant = Color(0xFFC4C3B8),
+    surfaceContainerLowest = Color(0xFFF2F1EC),
+    surfaceContainerLow = Color(0xFFE8E8E2),
+    surfaceContainer = Color(0xFFDBDAD3),
+    surfaceContainerHigh = Color(0xFFD3D2C8),
+    surfaceContainerHighest = Color(0xFFCAC9BF),
+)
+
+// The site's dark palette: page #3b2e2a, text #e1e1db, muted #b3a497, links #e69f67, rules #574743, band #2a201d.
+private val DarkColors: ColorScheme = darkColorScheme(
+    primary = Color(0xFFE69F67),
+    onPrimary = Color(0xFF3B1D08),
+    primaryContainer = Color(0xFF5A3A2A),
+    onPrimaryContainer = Color(0xFFF6DCC4),
+    secondary = Color(0xFFB3A497),
+    onSecondary = Color(0xFF2A201D),
+    secondaryContainer = Color(0xFF4A3A35),
+    onSecondaryContainer = Color(0xFFEDE0D6),
+    tertiary = Color(0xFFE6B98A),
+    onTertiary = Color(0xFF3B2410),
+    tertiaryContainer = Color(0xFF5C4030),
+    onTertiaryContainer = Color(0xFFF6E3CC),
+    error = Color(0xFFFFB4A9),
+    onError = Color(0xFF5F1409),
+    errorContainer = Color(0xFF7E2A1F),
+    onErrorContainer = Color(0xFFFFDAD4),
+    background = Color(0xFF3B2E2A),
+    onBackground = Color(0xFFE1E1DB),
+    surface = Color(0xFF3B2E2A),
+    onSurface = Color(0xFFE1E1DB),
+    surfaceVariant = Color(0xFF4A3B36),
+    onSurfaceVariant = Color(0xFFB3A497),
+    outline = Color(0xFF8C7B72),
+    outlineVariant = Color(0xFF574743),
+    surfaceContainerLowest = Color(0xFF2A201D),
+    surfaceContainerLow = Color(0xFF332824),
+    surfaceContainer = Color(0xFF42342F),
+    surfaceContainerHigh = Color(0xFF4A3B36),
+    surfaceContainerHighest = Color(0xFF544540),
+)
+
+// The site is flat, with square-ish corners and thin rules instead of shadows.
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(12.dp),
+)

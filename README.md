@@ -55,6 +55,10 @@ Set the environment variable `AGAIN_AND_AGAIN_DATA_DIR` to use another folder, f
 
 After updating the MCP server, rebuild it with `./gradlew :mcpServer:installDist`, then fully quit and reopen the connected assistant app so it starts the updated server.
 
+## Fonts
+
+The shared UI bundles Caudex, Bricolage Grotesque, Caveat and Recursive (Latin subsets) in `ui/src/commonMain/composeResources/font`. They are licensed under the SIL Open Font License 1.1; the license texts are in `ui/src/commonMain/composeResources/files/licenses`.
+
 ## License
 
 Apache License 2.0, see [LICENSE](LICENSE).

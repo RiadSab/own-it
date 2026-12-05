@@ -176,7 +176,6 @@ private fun WheelChip(
         shape = MaterialTheme.shapes.small,
         color = container,
         contentColor = content,
-        shadowElevation = if (slot.kind == SlotKind.CURRENT) 3.dp else 0.dp,
     ) {
         Box(contentAlignment = Alignment.CenterStart) {
             val weight = if (slot.kind == SlotKind.CURRENT) FontWeight.Bold else FontWeight.Normal
