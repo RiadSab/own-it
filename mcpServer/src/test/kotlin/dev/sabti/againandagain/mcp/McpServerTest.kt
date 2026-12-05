@@ -88,7 +88,10 @@ class McpServerTest {
                         val tools = client.request("tools/list").getValue("tools").jsonArray.map {
                             it.jsonObject.getValue("name").jsonPrimitive.content
                         }
-                        assertEquals(listOf("remember", "asked_before", "due_today", "record_answer"), tools)
+                        assertEquals(
+                            listOf("remember", "asked_before", "due_today", "record_answer", "suggest_chapter"),
+                            tools,
+                        )
 
                         val cardArguments = buildJsonObject {
                             put("topic", "Spring transactions")
