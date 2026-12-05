@@ -106,7 +106,6 @@ fun WheelScreen(
     ) {
         // Below 600 dp, as on a phone held upright, the wheel goes on top and the review panel below it (D-045).
         val isNarrow = maxWidth < NARROW_WIDTH
-        val phoneWheelHeight = minOf(maxHeight * 0.22f, 156.dp)
         Column(modifier = Modifier.fillMaxSize()) {
             Header(
                 uiState = uiState,
@@ -150,9 +149,13 @@ fun WheelScreen(
                 }
             }
             if (isNarrow) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    wheel(Modifier.height(phoneWheelHeight).fillMaxWidth())
-                    panel(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                // The wheel takes a fixed share of the phone, so its cards never move while the panel grows (D-086).
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val wheelHeight = (maxHeight * PHONE_WHEEL_SHARE).coerceAtLeast(MIN_PHONE_WHEEL)
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        wheel(Modifier.height(wheelHeight).fillMaxWidth())
+                        panel(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
                 }
             } else {
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -282,3 +285,8 @@ private fun dueText(uiState: WheelUiState): String = when {
 }
 
 private val NARROW_WIDTH = 600.dp
+
+// On a phone the wheel takes this share of the height below the header, and never less than MIN_PHONE_WHEEL
+// (D-072, D-086); the review panel gets the rest and scrolls inside its card when a card is longer.
+private const val PHONE_WHEEL_SHARE = 0.45f
+private val MIN_PHONE_WHEEL = 156.dp

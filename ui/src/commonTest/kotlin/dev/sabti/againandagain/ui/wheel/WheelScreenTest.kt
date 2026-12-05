@@ -93,8 +93,9 @@ class WheelScreenTest {
         setContent { Box(Modifier.size(400.dp, 820.dp)) { screen(state) } }
         val wheel = onNodeWithTag("wheel").getBoundsInRoot()
         val question = onNodeWithTag("question").getBoundsInRoot()
-        assertTrue(wheel.bottom - wheel.top <= 156.dp)
-        assertTrue(question.top > wheel.bottom && question.top < 410.dp)
+        // The wheel takes 45% of the height below the header, and never less than 156 dp (D-086).
+        assertTrue(wheel.bottom - wheel.top > 300.dp)
+        assertTrue(question.top > wheel.bottom)
         onNodeWithContentDescription("Wheel position, due cards then saved cards").assertDoesNotExist()
         onNodeWithText("Previous").assertDoesNotExist()
         onNodeWithText("Next").assertDoesNotExist()
