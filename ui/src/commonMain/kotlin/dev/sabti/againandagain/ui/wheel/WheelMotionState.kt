@@ -36,6 +36,16 @@ internal class WheelMotionState(initialIndex: Int, itemCount: Int) : DraggableSt
         private set
     var spacingPx: Float = 1f
     val selectedIndex: Int get() = position.roundToInt()
+
+    /**
+     * The card under the pointer after the user's own movement: dragging, scrolling or a fling. Navigation does not
+     * change it, so a wheel still catching up with the keyboard never reports its passing position as a selection.
+     */
+    var userIndex by mutableStateOf(initialIndex)
+        private set
+
+    // The speed of the last navigation, kept when a new target interrupts it, such as a held arrow key.
+    private var velocity = 0f
     private val lastIndex: Float get() = (count - 1).coerceAtLeast(0).toFloat()
     val scrollableState = ScrollableState { delta -> consume(delta) }
 
@@ -89,15 +99,31 @@ internal class WheelMotionState(initialIndex: Int, itemCount: Int) : DraggableSt
     }
 
     private suspend fun animatePosition(target: Float) {
-        animate(initialValue = position, targetValue = target, animationSpec = spring(stiffness = 500f)) { value, _ ->
+        // A wheel already moving keeps its speed and follows the new target more tightly, so repeated keys glide.
+        val stiffness = if (velocity == 0f) SETTLE_STIFFNESS else FOLLOW_STIFFNESS
+        animate(
+            initialValue = position,
+            targetValue = target,
+            initialVelocity = velocity,
+            animationSpec = spring(stiffness = stiffness),
+        ) { value, speed ->
             position = value.coerceIn(0f, lastIndex)
+            velocity = speed
         }
+        velocity = 0f
     }
 
     private fun consume(delta: Float): Float {
+        velocity = 0f
         val previous = position
         position = (position - delta / spacingPx.coerceAtLeast(1f)).coerceIn(0f, lastIndex)
+        userIndex = selectedIndex
         return (previous - position) * spacingPx.coerceAtLeast(1f)
+    }
+
+    private companion object {
+        const val SETTLE_STIFFNESS = 500f
+        const val FOLLOW_STIFFNESS = 1200f
     }
 }
 
@@ -114,11 +140,10 @@ internal fun rememberWheelMotionState(uiState: WheelUiState, onUiEvent: (WheelUi
         val request = uiState.scrollRequest
         if (request.sequence != initialRequest) motion.navigateTo(request.index, animated = request.animated)
     }
+    // Only the user's own movement changes the selection from here (D-080); navigation already set it.
     LaunchedEffect(motion) {
-        snapshotFlow { motion.selectedIndex to motion.isNavigating }
-            .collect { (index, navigating) ->
-                if (!navigating && index != selectedIndex) onEvent(WheelUiEvent.Scrolled(index))
-            }
+        snapshotFlow { motion.userIndex }
+            .collect { index -> if (index != selectedIndex) onEvent(WheelUiEvent.Scrolled(index)) }
     }
     LaunchedEffect(motion) {
         snapshotFlow { motion.scrollableState.isScrollInProgress }.collectLatest { scrolling ->

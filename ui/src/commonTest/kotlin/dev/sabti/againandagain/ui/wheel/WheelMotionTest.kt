@@ -111,6 +111,31 @@ class WheelMotionTest {
     }
 
     @Test
+    fun holdingAnArrowKeyMovesOneCardPerRepeatAndTheWheelKeepsUp() = runComposeUiTest {
+        val browser = TestBrowser()
+        setContent { browser.Screen() }
+        mainClock.autoAdvance = false
+        val wheel = onNodeWithTag("wheel")
+
+        // A held key repeats about every 40 ms; each repeat must move exactly one card, never back.
+        repeat(12) {
+            wheel.performKeyInput { pressKey(Key.DirectionDown) }
+            mainClock.advanceTimeBy(40)
+        }
+
+        runOnIdle { assertEquals(12, browser.state.selectedIndex) }
+        assertTrue(
+            browser.scrolledBack.isEmpty(),
+            "the wheel reported positions behind the keys: ${browser.scrolledBack}",
+        )
+        // Released, the wheel catches up with the selection within a short settle.
+        mainClock.advanceTimeBy(600)
+        mainClock.autoAdvance = true
+        onNodeWithTag("question").assertTextEquals("Question 12")
+        assertSelectionAtPointer()
+    }
+
+    @Test
     fun screenReadersTurnTheWheelThroughItsActions() = runComposeUiTest {
         val browser = TestBrowser()
         setContent { browser.Screen() }
@@ -167,6 +192,7 @@ class WheelMotionTest {
 
     private class TestBrowser {
         var state by mutableStateOf(stateAt(0))
+        val scrolledBack = mutableListOf<Int>()
 
         @androidx.compose.runtime.Composable
         fun Screen(modifier: Modifier = Modifier) {
@@ -175,7 +201,10 @@ class WheelMotionTest {
                     uiState = state,
                     onUiEvent = { event ->
                         when (event) {
-                            is WheelUiEvent.Scrolled -> state = stateAt(event.index, state.scrollRequest)
+                            is WheelUiEvent.Scrolled -> {
+                                if (event.index < state.selectedIndex) scrolledBack += event.index
+                                state = stateAt(event.index, state.scrollRequest)
+                            }
 
                             is WheelUiEvent.Select -> {
                                 val request = WheelScrollRequest(
