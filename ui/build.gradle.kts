@@ -12,6 +12,8 @@ kotlin {
         namespace = "dev.sabti.againandagain.ui"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
+        // Without this, the Android library ships none of the Compose resources, so the fonts fall back.
+        androidResources.enable = true
 
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17
