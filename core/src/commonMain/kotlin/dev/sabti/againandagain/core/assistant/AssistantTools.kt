@@ -3,6 +3,7 @@ package dev.sabti.againandagain.core.assistant
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.CardSource
+import dev.sabti.againandagain.core.card.ChapterProblem
 import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
@@ -12,6 +13,7 @@ import dev.sabti.againandagain.core.wheel.MAX_CANDIDATES
 import dev.sabti.againandagain.core.wheel.RememberCardResult
 import dev.sabti.againandagain.core.wheel.ReviewResult
 import dev.sabti.againandagain.core.wheel.RevisionWheel
+import dev.sabti.againandagain.core.wheel.SuggestChapterResult
 import dev.sabti.againandagain.core.wheel.localDate
 import dev.sabti.againandagain.core.wheel.localDaysBetween
 import dev.sabti.againandagain.core.wheel.statusAt
@@ -24,8 +26,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * The tools that assistant apps call through the MCP server: `remember`, `asked_before`, `due_today`
- * and `record_answer` (D-020). Every reply is plain text written for the assistant to read.
+ * The tools that assistant apps call through the MCP server: `remember`, `asked_before`, `due_today`,
+ * `record_answer` (D-020) and `suggest_chapter` (D-078). Every reply is plain text written for the assistant to read.
  *
  * @param utcOffset the current offset of the user's time zone from UTC, read at each call.
  */
@@ -102,6 +104,25 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
             },
             required = listOf("card_id", "remembered"),
         ),
+        AssistantTool(
+            name = SUGGEST_CHAPTER,
+            description = SUGGEST_CHAPTER_DESCRIPTION,
+            properties = buildJsonObject {
+                stringProperty(
+                    name = "title",
+                    description = "A short name for the subject, such as \"Systole architecture\".",
+                )
+                putJsonObject("card_ids") {
+                    put("type", "array")
+                    putJsonObject("items") { put("type", "string") }
+                    put(
+                        "description",
+                        "The ids of two or more cards on their own, as asked_before or remember returned them.",
+                    )
+                }
+            },
+            required = listOf("title", "card_ids"),
+        ),
     )
 
     /** Runs the tool called [name] with the [arguments] the assistant sent. */
@@ -123,6 +144,11 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
             cardId = arguments.string("card_id") ?: return missing("card_id"),
             remembered = arguments.boolean("remembered") ?: return missing("remembered"),
             correction = arguments.boolean("correction") ?: false,
+        )
+
+        SUGGEST_CHAPTER -> suggestChapter(
+            title = arguments.string("title") ?: return missing("title"),
+            cardIds = arguments.stringList("card_ids") ?: return missing("card_ids"),
         )
 
         else -> ToolReply("There is no tool named \"$name\".", isError = true)
@@ -258,21 +284,59 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
         return ToolReply("$action ${recall.word()}. ${scheduleSentence(card)}")
     }
 
+    /** Stores a chapter suggestion for the user to accept or dismiss in the app (D-078). */
+    suspend fun suggestChapter(title: String, cardIds: List<String>): ToolReply =
+        when (val result = wheel.suggestChapter(title, cardIds)) {
+            is SuggestChapterResult.Suggested -> ToolReply(
+                "Suggested the chapter \"${result.suggestion.title}\" with ${result.suggestion.cardIds.size} cards. " +
+                    "It appears in the own it app, where the user can accept or dismiss it. Nothing changed yet.",
+            )
+
+            is SuggestChapterResult.Invalid -> ToolReply(
+                "Nothing was suggested: ${result.problem.explanation()}.",
+                isError = true,
+            )
+        }
+
     private fun scheduleSentence(card: Card): String = when (val schedule = card.schedule) {
         is CardSchedule.Learned -> "The card is learned and leaves the wheel."
         is CardSchedule.Active -> "Next review ${dayPhrase(schedule.nextReviewAt)}, on ${date(schedule.nextReviewAt)}."
     }
 
-    private fun describe(card: Card, now: Instant): String = buildString {
-        appendLine("Card ${card.id}")
-        appendLine("Topic: ${card.topic}")
-        appendLine("Question: ${card.question}")
-        appendLine("Saved answer (do not show before the user tries): ${card.answer}")
-        (card.source as? CardSource.Link)?.let { appendLine("Source: ${it.url}") }
-        appendLine("Saved on: ${date(card.createdAt)}")
-        appendLine("Status: ${status(card, now)}")
-        val last = card.reviews.lastOrNull()
-        append("Reviews: ${card.reviews.size}")
+    private fun describe(card: Card, now: Instant): String = if (card.isChapter) {
+        describeChapter(card, now)
+    } else {
+        buildString {
+            appendLine("Card ${card.id}")
+            appendLine("Topic: ${card.topic}")
+            appendLine("Question: ${card.question}")
+            appendLine("Saved answer (do not show before the user tries): ${card.answer}")
+            (card.source as? CardSource.Link)?.let { appendLine("Source: ${it.url}") }
+            appendLine("Saved on: ${date(card.createdAt)}")
+            appendLine("Status: ${status(card, now)}")
+            val last = card.reviews.lastOrNull()
+            append("Reviews: ${card.reviews.size}")
+            if (last != null) append(" (last: ${last.recall.word()} on ${date(last.reviewedAt)})")
+        }
+    }
+
+    // A chapter is asked as a whole: all its questions, then one grade for the chapter (D-078).
+    private fun describeChapter(chapter: Card, now: Instant): String = buildString {
+        appendLine("Chapter ${chapter.id}")
+        appendLine("Title: ${chapter.topic}")
+        appendLine(
+            "Ask its ${chapter.parts.size} questions one at a time, " +
+                "then call record_answer once with the chapter id; " +
+                "remembered=true only if the user knew the key points overall.",
+        )
+        chapter.parts.forEachIndexed { index, part ->
+            appendLine("${index + 1}. Question: ${part.question}")
+            appendLine("   Saved answer (do not show before the user tries): ${part.answer}")
+        }
+        appendLine("Saved on: ${date(chapter.createdAt)}")
+        appendLine("Status: ${status(chapter, now)}")
+        val last = chapter.reviews.lastOrNull()
+        append("Reviews: ${chapter.reviews.size}")
         if (last != null) append(" (last: ${last.recall.word()} on ${date(last.reviewedAt)})")
     }
 
@@ -317,6 +381,9 @@ class AssistantTools(private val wheel: RevisionWheel, private val utcOffset: ()
 
         /** The tool that records a graded answer, or corrects the last one. */
         const val RECORD_ANSWER = "record_answer"
+
+        /** The tool that proposes making one chapter of several cards. */
+        const val SUGGEST_CHAPTER = "suggest_chapter"
     }
 }
 
@@ -331,6 +398,13 @@ private fun NewCardProblem.explanation(): String = when (this) {
     NewCardProblem.BLANK_QUESTION -> "the question is empty"
     NewCardProblem.BLANK_ANSWER -> "the answer is empty"
     NewCardProblem.BLANK_SOURCE_URL -> "the source URL is empty"
+}
+
+private fun ChapterProblem.explanation(): String = when (this) {
+    ChapterProblem.BLANK_TITLE -> "the title is empty"
+    ChapterProblem.TOO_FEW_CARDS -> "a chapter needs at least two different cards"
+    ChapterProblem.UNKNOWN_CARD -> "one of the card ids does not exist; use ids returned by asked_before or remember"
+    ChapterProblem.NOT_A_SINGLE_CARD -> "one of the cards is a chapter or already belongs to one"
 }
 
 private fun plural(count: Int, word: String): String = if (count == 1) word else "${word}s"

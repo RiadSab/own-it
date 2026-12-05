@@ -41,6 +41,7 @@ internal const val DUE_TODAY_DESCRIPTION =
 internal const val RECORD_ANSWER_DESCRIPTION =
     "Record how the user answered a card's question in the chat, which reschedules the card. " +
         "Call it once after each answer to a question from asked_before or due_today. " +
+        "For a chapter, ask all its questions first, then grade the chapter once with the chapter's id. " +
         "Set remembered=true when the answer contains the key point of the saved answer, " +
         "even in other words, and remembered=false when it misses it or the user did not know. " +
         "If the user disagrees with your grade, call it again for the same card with correction=true " +
@@ -60,4 +61,15 @@ internal const val SERVER_INSTRUCTIONS =
         "cards, nothing was saved: compare them. Retry with distinct_from ids and a distinction only when " +
         "the new card tests a different concept. Never blindly retry to bypass this check.\n" +
         "4. When the user wants to revise or be quizzed, call due_today and ask the questions one at a time.\n" +
-        "5. If the user disagrees with a grade, call record_answer again with correction=true."
+        "5. If the user disagrees with a grade, call record_answer again with correction=true.\n" +
+        "6. When asked_before or remember shows several saved cards that together cover one subject, such as the " +
+        "parts of one system's architecture, call suggest_chapter with a short title and their ids. " +
+        "The user accepts or dismisses the chapter in the app."
+
+internal const val SUGGEST_CHAPTER_DESCRIPTION =
+    "Propose that several saved cards become one chapter: one item on the wheel, revised as a whole with one " +
+        "schedule, for example every card about the Systole architecture. " +
+        "Call it when asked_before or remember shows two or more cards on their own that together cover one " +
+        "subject. Use the card ids they returned, and a short title for the subject. " +
+        "Nothing changes on the wheel until the user accepts the chapter in the app; they can also dismiss it. " +
+        "Tell the user in one sentence that you suggested the chapter."
