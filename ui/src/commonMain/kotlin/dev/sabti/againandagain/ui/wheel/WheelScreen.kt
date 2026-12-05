@@ -24,7 +24,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -85,12 +87,14 @@ fun WheelScreen(
 ) {
     // The wheel turns by hand (drag, scroll) or by keyboard (D-075), so the screen keeps the keyboard focus.
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    var hasFocus by remember { mutableStateOf(false) }
+    // A button that had the focus can disappear, such as Show answer once tapped; the focus then comes back. The
+    // request runs as an effect, which stops when the screen leaves, so it never targets a screen being removed.
+    LaunchedEffect(hasFocus) { if (!hasFocus) focus.requestFocus() }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            // A button that had the focus can disappear, such as Show answer once tapped; the focus then comes back.
-            .onFocusChanged { if (!it.hasFocus) focus.requestFocus() }
+            .onFocusChanged { hasFocus = it.hasFocus }
             .focusRequester(focus)
             .focusable()
             .onKeyEvent { event ->
