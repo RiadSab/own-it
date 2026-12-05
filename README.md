@@ -162,7 +162,7 @@ On macOS or Linux, replace the example path with the absolute launcher path prin
 claude mcp add-json again-and-again '{"type":"stdio","command":"/absolute/path/to/again-and-again/mcpServer/build/install/mcpServer/bin/mcpServer","alwaysLoad":true}'
 ```
 
-On Windows, run this in PowerShell from the project folder with a current Claude Code CLI.
+On Windows, run this in PowerShell from the project folder, outside a Claude Code session. Piping the JSON needs Claude Code v2.1.327 or later.
 
 ```powershell
 $launcher = (Resolve-Path -LiteralPath '.\mcpServer\build\install\mcpServer\bin\mcpServer.bat').Path
