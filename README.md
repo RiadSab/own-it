@@ -19,11 +19,13 @@ Open the [latest release](https://github.com/RiadSab/own-it/releases/latest) and
 | Device | File | How to open it |
 |---|---|---|
 | Windows | `own-it-windows-x64.msi` | Run the installer, then open **own-it** from Start. Windows may warn about an unknown publisher: choose **More info → Run anyway**. |
-| Mac (Apple silicon) | `own-it-macos-arm64.dmg` | Drag **own-it** to Applications and open it. The app is not notarized by Apple; if macOS blocks it, [run it from source](#run-from-source). |
+| Mac (Apple silicon) | `own-it-macos-arm64.dmg` | Drag **own-it** to Applications and open it. If Gatekeeper blocks the first launch, open **System Settings → Privacy & Security → Open Anyway** after trying to launch the app. [Apple’s instructions](https://support.apple.com/en-us/102445). |
 | Ubuntu or Debian | `own-it-linux-amd64.deb` | `sudo apt install ./own-it-linux-amd64.deb`, then open **own-it** from the app menu. |
 | Android | `own-it-android.apk` | Open it on the phone and allow the install when asked. |
 | iOS simulator (Apple silicon Mac) | `own-it-ios-simulator-arm64.zip` | Unzip it and drag **own-it.app** onto a running simulator. |
 | iPhone | `own-it-iphone-unsigned.ipa` | Sign it with your own Apple ID, for example with [xtool](https://github.com/xtool-org/xtool): `xtool install own-it-iphone-unsigned.ipa`. The [technical guide](TECHNICAL.md#ios-app) has the other ways to run on iOS. |
+
+If Android rejects an update because the APK signature changed, sync your cards to the desktop before removing the old app. After installing the new APK, pair again to restore the cards.
 
 ### 2. Your first minute
 

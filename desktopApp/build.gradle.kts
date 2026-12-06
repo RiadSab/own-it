@@ -25,7 +25,7 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             // The name of the installed app, its launcher and its folder (D-095).
             packageName = "own-it"
-            packageVersion = "1.0.3"
+            packageVersion = "1.0.4"
             description = "A revision wheel that assistant apps can feed and quiz from"
             // The wheel icon, drawn once and exported for each system (D-096).
             linux {
