@@ -23,15 +23,20 @@ def call(process, message):
 
 def check(launcher, folder):
     env = dict(os.environ, OWN_IT_DATA_DIR=folder)
-    app = subprocess.Popen([launcher], env=env)
-    try:
-        time.sleep(8)
-        if app.poll() is not None or not Path(folder, "own-it.db").is_file():
-            raise RuntimeError("Packaged app failed to start and open its database")
-    finally:
-        if app.poll() is None:
-            app.terminate()
-        app.wait(timeout=20)
+    launch_log = Path(folder, "startup.log")
+    with launch_log.open("wb") as log:
+        app = subprocess.Popen([launcher], env=env, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            time.sleep(8)
+            output = launch_log.read_text(encoding="utf-8", errors="replace")
+            if app.poll() is not None or not Path(folder, "own-it.db").is_file():
+                raise RuntimeError(f"Packaged app failed to start and open its database:\n{output}")
+            if "Error was captured in composition" in output or "Exception in thread" in output:
+                raise RuntimeError(f"Packaged app reported an exception during startup:\n{output}")
+        finally:
+            if app.poll() is None:
+                app.terminate()
+            app.wait(timeout=20)
 
     with subprocess.Popen([launcher, "--mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                           text=True, encoding="utf-8", env=env) as server:

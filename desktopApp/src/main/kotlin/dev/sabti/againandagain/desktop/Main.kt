@@ -37,7 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import javax.imageio.ImageIO
+import org.jetbrains.skia.Image
 import kotlin.io.path.Path
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -79,6 +79,7 @@ fun main(args: Array<String>) {
         environment = System::getenv,
         dispatcher = Dispatchers.IO,
     )
+    val icon = windowIcon()
     application {
         Window(
             onCloseRequest = {
@@ -88,7 +89,7 @@ fun main(args: Array<String>) {
                 exitApplication()
             },
             title = AppInfo.NAME,
-            icon = windowIcon(),
+            icon = icon,
             state = rememberWindowState(width = 1000.dp, height = 680.dp),
         ) {
             App(
@@ -109,4 +110,4 @@ fun main(args: Array<String>) {
 // The wheel icon for the title bar and the task bar (D-096). An installed app also has it in its package.
 private fun windowIcon(): Painter? = Thread.currentThread().contextClassLoader
     .getResourceAsStream("own-it-window.png")
-    ?.use { BitmapPainter(ImageIO.read(it).toComposeImageBitmap()) }
+    ?.use { BitmapPainter(Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()) }
