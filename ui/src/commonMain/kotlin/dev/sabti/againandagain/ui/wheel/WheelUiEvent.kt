@@ -13,5 +13,8 @@ sealed interface WheelUiEvent {
     data class Undo(val noticeId: Long) : WheelUiEvent
     data class DismissNotice(val noticeId: Long) : WheelUiEvent
     data class Refresh(val selectCardId: String? = null) : WheelUiEvent
+
+    /** Fills an empty wheel with the sample cards and selects the one due now (D-093). */
+    data object AddSampleCards : WheelUiEvent
     data class Chapter(val event: ChapterUiEvent) : WheelUiEvent
 }

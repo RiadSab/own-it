@@ -5,6 +5,8 @@ import dev.sabti.againandagain.core.card.CardSchedule
 import dev.sabti.againandagain.core.card.DAY_ONE
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
+import dev.sabti.againandagain.core.card.SAMPLE_CARDS
+import dev.sabti.againandagain.core.card.problems
 import dev.sabti.againandagain.core.card.sampleNewCard
 import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.core.storage.CardRepository
@@ -314,6 +316,24 @@ class RevisionWheelTest {
         } else {
             RevisionWheel(cards, settings, clock, newId = newId)
         }
+    }
+
+    @Test
+    fun sampleCardsAreSavedWithOneDueNowWhateverTheJoinDelay() = runWheelTest { wheel ->
+        wheel.setJoinDelay(7.days)
+
+        val samples = wheel.addSampleCards()
+
+        assertEquals(3, samples.size)
+        assertEquals(SAMPLE_CARDS.map { it.card.question }, samples.map { it.question })
+        assertEquals(listOf(DAY_ONE, DAY_ONE + 1.days, DAY_ONE + 3.days), samples.map { it.joinsWheelAt })
+        assertEquals(listOf(samples.first().id), wheel.due().map { it.id })
+        assertEquals(samples.map { it.id }.toSet(), wheel.cards().map { it.id }.toSet())
+    }
+
+    @Test
+    fun everySampleCardIsValid() {
+        SAMPLE_CARDS.forEach { assertEquals(emptyList(), it.card.problems()) }
     }
 
     private fun runWheelTest(block: suspend TestScope.(RevisionWheel) -> Unit) = runTest {

@@ -108,6 +108,11 @@ class WheelViewModel(
 
             is WheelUiEvent.Refresh -> viewModelScope.launch { reload(event.selectCardId) }
 
+            WheelUiEvent.AddSampleCards -> viewModelScope.launch {
+                val samples = wheel.addSampleCards()
+                reload(selectCardId = samples.firstOrNull()?.id)
+            }
+
             is WheelUiEvent.Chapter -> onChapterEvent(event.event)
         }
     }

@@ -8,6 +8,7 @@ import dev.sabti.againandagain.core.card.MIN_CHAPTER_CARDS
 import dev.sabti.againandagain.core.card.NewCard
 import dev.sabti.againandagain.core.card.NewCardProblem
 import dev.sabti.againandagain.core.card.Recall
+import dev.sabti.againandagain.core.card.SAMPLE_CARDS
 import dev.sabti.againandagain.core.card.chapterKey
 import dev.sabti.againandagain.core.card.chapterProblem
 import dev.sabti.againandagain.core.card.newChapter
@@ -46,6 +47,22 @@ class RevisionWheel(
                 AddCardResult.Added(result.card)
             }
         }
+
+    /**
+     * Saves the [SAMPLE_CARDS] with their own join delays, whatever the settings say, and returns them in order (D-093).
+     * The first one is due right away.
+     */
+    suspend fun addSampleCards(): List<Card> {
+        val now = now()
+        val cards = SAMPLE_CARDS.map { sample ->
+            when (val result = scheduler.create(sample.card, id = newId(), now = now, joinDelay = sample.dueAfter)) {
+                is NewCardResult.Created -> result.card
+                is NewCardResult.Invalid -> error("Sample card is invalid: ${result.problems}")
+            }
+        }
+        cards.forEach { repository.save(it) }
+        return cards
+    }
 
     /**
      * Saves a card from a chat only after checking existing content. A related card must be compared

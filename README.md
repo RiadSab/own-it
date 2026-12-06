@@ -43,7 +43,7 @@ Open the [latest GitHub Release](https://github.com/RiadSab/own-it/releases/late
 | iPhone or iPad simulator on an Apple silicon Mac | `own-it-ios-simulator-arm64.zip` | Open a booted iOS simulator in Xcode, unzip the download and drag **again-and-again.app** onto the simulator. Tap **own it**. |
 | Physical iPhone | `own-it-iphone-unsigned.ipa` | Sign and install the app with your Apple ID. With [xtool](https://github.com/xtool-org/xtool) and a connected iPhone, run `xtool auth login`, then `xtool install own-it-iphone-unsigned.ipa`. Trust your profile in **Settings → General → VPN & Device Management** and enable Developer Mode if prompted. |
 
-**First review, without an assistant account.** Open **Settings**, set **A new card joins the wheel** to **Right away**, and add a card. Choose **Show answer → Remembered**. The next review moves three days ahead. Choose **Undo** to bring the card back. To try the chat flow, choose **Settings → Connect assistant apps** on the desktop and connect your client.
+**Your first minute, without an assistant account.** On the empty wheel, choose **Try sample cards**. Three cards join the wheel and one is due now. Choose **Show answer → Remembered**: the card's next review moves three days ahead. Choose **Undo** to bring it back. Delete the sample cards from **All cards** when you are done. To try the chat flow, choose **Settings → Connect assistant apps** on the desktop and connect your client; an installed app registers its own launcher, so nothing needs to be copied.
 
 ## Requirements
 
@@ -250,7 +250,7 @@ Any MCP client that can start a local stdio server can use the same start script
 
 1. Start the desktop app on the demo wheel (see [Desktop app](#desktop-app-windows-macos-linux)).
 2. Open **Settings** and set **A new card joins the wheel** to **Right away**, so new cards are due at once.
-3. Click **Add card**. Enter a topic, a question and an answer, and save. Add two more cards with the same topic, for example `Systole architecture`.
+3. Click **Add card**. Enter a topic, a question and an answer, and save. On an empty wheel, **Try sample cards** adds three ready-made cards instead. Add two more cards with the same topic, for example `Systole architecture`.
 4. The card under the pointer shows its question. Click **Show answer**, then **Remembered**. The wheel turns to the next due card, and the reviewed card moves 3 days ahead. Click **Undo** to bring it back.
 5. Turn the wheel with the arrow keys, the mouse wheel or by dragging. When the selected card shares its topic with other cards, the app shows **Make a chapter?**. Click it, check the cards, and click **Create chapter**. The cards become one item, revised with all its questions at once. Open the chapter from **All cards** to rename it or **Split into cards**.
 6. Add a card with a web address in **Link (optional)**. Select it and click **Open reading**, then **Mark revised** when it is due.

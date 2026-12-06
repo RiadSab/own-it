@@ -11,6 +11,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -93,7 +94,18 @@ fun ReviewPanel(
                                 "Add your first card to fill a slot, then turn the wheel to explore what you saved.",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Button(onClick = onAddCard) { Text("Add a card") }
+                            // The buttons wrap onto two lines on a narrow phone.
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Button(onClick = onAddCard) { Text("Add a card") }
+                                OutlinedButton(
+                                    onClick = { onUiEvent(WheelUiEvent.AddSampleCards) },
+                                    modifier = Modifier.testTag("sample-cards"),
+                                ) { Text("Try sample cards") }
+                            }
+                            HintText("Three sample cards, one due now. Delete them from All cards when you are done.")
                         }
 
                         else -> {
