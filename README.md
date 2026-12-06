@@ -26,7 +26,8 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 - **Chapters.** Cards that belong together, such as every card about one system's architecture, can become one chapter: one item on the wheel, revised as a whole. The app suggests chapters from cards that share a topic, and the assistant can suggest them too. A chapter can be split back into its cards.
 - **Linked reading.** A card can hold a web link. **Open reading** opens it, and **Mark revised** counts the reading as a review.
 - **Phone sync.** The desktop app pairs with the Android or iOS app over the local network, with a QR code or a typed code. Cards and reviews merge both ways, over HTTPS: the desktop signs its own certificate, and the phone accepts only the certificate whose fingerprint the QR code carries.
-- **Android extras.** A daily reminder, QR scanning, and sharing a page from any app to create a card.
+- **Android extras.** A daily reminder and sharing a page from any app to create a card.
+- **Light or dark.** The app is light by default. Settings → Appearance switches it to dark or to the system's setting, on each device.
 
 ## Requirements
 
@@ -78,7 +79,7 @@ Open **own it** from the launcher.
 
 Open `iosApp/iosApp.xcodeproj` in Xcode, select the `iosApp` scheme and an iPhone or iPad simulator, and click Run. Xcode builds the Kotlin framework through the Gradle wrapper. To run on a device, select a development team under Signing & Capabilities and use a bundle identifier available to that team.
 
-iOS uses the shared wheel, editor, review, Undo and chapters, with typed pairing. Camera scanning, daily reminders and the share target are on Android only.
+iOS uses the shared wheel, editor, review, Undo and chapters, and pairs by scanning the QR code with the camera or by typing the code. Daily reminders and the share target are on Android only.
 
 ### MCP server
 
@@ -235,10 +236,12 @@ Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as 
 
 1. Install the Android app (or run the iOS app). The phone and the computer must be on the same Wi-Fi network, and the desktop app must stay open.
 2. On the desktop, open **Settings → Pair a phone**. It shows a QR code, the computer's addresses and an eight-character code.
-3. On Android, open **Settings → Pair a computer → Scan QR code**. On iOS, or without a camera, type the address and the code. On iOS, allow Local Network access when asked; if the first connection times out during that prompt, pair again.
+3. On the phone, open **Settings → Pair a computer → Scan QR code**, and allow the camera when asked. Without a camera, type the address and the code; the desktop lists its Wi-Fi or Ethernet address first. On iOS, allow Local Network access when asked; if the first connection times out during that prompt, pair again.
 4. Cards and reviews now sync both ways. Review a card on the phone and watch it move on the desktop.
 
 Sync runs over HTTPS on port 53217. The desktop creates its own certificate on first start and keeps it in its local settings. The QR code carries the certificate's SHA-256 fingerprint, so the phone accepts that certificate and no other. With a typed code there is no fingerprint to compare: the phone trusts the certificate it sees while pairing and pins it from then on. A phone paired with an older version, which used plain HTTP, asks to pair again.
+
+If the phone cannot reach the computer, check three things. Both devices must be on the same network. The computer's firewall must accept TCP port 53217 from that network: on Ubuntu with `ufw`, run `sudo ufw allow from 192.168.1.0/24 to any port 53217 proto tcp` with your network's range, and on Windows allow Java when Windows Defender Firewall asks. Public and café Wi-Fi networks often stop devices from reaching each other; a phone hotspot or a home network works instead.
 
 ## Data storage
 

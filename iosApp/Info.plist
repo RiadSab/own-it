@@ -6,6 +6,8 @@
     <string>own it</string>
     <key>CADisableMinimumFrameDurationOnPhone</key>
     <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>Scan the pairing code that own it shows on your computer.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Sync your revision cards with your computer over your local network.</string>
     <key>UIApplicationSceneManifest</key>
