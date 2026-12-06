@@ -22,8 +22,9 @@ internal class RelayPhoneTransport(private val origin: String) {
         exchange: suspend (String) -> SyncNetworkResult<T>,
     ): SyncNetworkResult<T> {
         var result = connect(route, exchange)
-        // The desktop re-registers its slot after each stream. Give it time to become available.
-        for (pause in listOf(400L, 700L)) {
+        // The desktop re-registers its slot after each stream, which can take seconds on a slow computer or network,
+        // for example between pairing and the first sync. Wait up to about 5 seconds before reporting it offline.
+        for (pause in DESKTOP_RETRY_PAUSES) {
             if (result != SyncNetworkResult.DesktopOffline) break
             delay(pause)
             result = connect(route, exchange)
@@ -89,3 +90,6 @@ internal class RelayPhoneTransport(private val origin: String) {
         }
     }
 }
+
+// The pauses between attempts while the desktop's relay slot is not available, about 5.4 seconds in all.
+private val DESKTOP_RETRY_PAUSES = listOf(300L, 600L, 1_000L, 1_500L, 2_000L)
