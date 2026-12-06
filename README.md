@@ -1,335 +1,99 @@
 # own it
 
-A revision wheel for the technical things you learn, that your assistant app feeds and quizzes from.
+<img src="desktopApp/icons/own-it.png" alt="The own it icon: a wheel" width="96">
 
-You ask an assistant a technical question, for example how `REQUIRES_NEW` works in Spring. Through MCP, the assistant saves the key point as a card on your wheel. The card joins your wheel the next day, then comes back after 3, 7, 14, 30 and 60 days as long as you remember it. Weeks later you ask the same question again, in other words. The assistant finds the old card, tells you that you asked this before, and asks you to answer first. It then grades your answer and reschedules the card.
+**A revision wheel for the technical things you learn, fed and quizzed by your AI assistant.**
 
-The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and an iOS app, written once in Kotlin Multiplatform and Compose Multiplatform. About 86% of the Kotlin code is in common code.
+You ask an assistant such as Claude or Codex a technical question, for example how `REQUIRES_NEW` works in Spring. The assistant answers and saves the key point as a card on your wheel. The card comes back the next day, then after 3, 7, 14, 30 and 60 days, as long as you remember it. Weeks later you ask the same thing again, in other words. This time the assistant recognizes the question, tells you that you asked it before, and asks you to answer first. Then it grades your answer and reschedules the card.
 
-## Contents
+own it runs on Windows, macOS, Linux, Android and iOS from one Kotlin Multiplatform codebase. Your wheel stays on your devices: the phone syncs with the computer over your own Wi-Fi, with no account and no cloud.
 
-- [What it does](#what-it-does)
-- [Download and try own it](#download-and-try-own-it)
-- [Requirements](#requirements)
-- [Run each target](#run-each-target)
-- [Connect an assistant app](#connect-an-assistant-app)
-- [Try the key features](#try-the-key-features)
-- [Data storage](#data-storage)
-- [Architecture](#architecture)
-- [Build and test](#build-and-test)
-- [Fonts](#fonts) and [License](#license)
+![The desktop app: the wheel on the left, the card under the pointer on the right](images/desktop-wheel.png)
 
-## What it does
+## Try it
 
-- **The wheel.** Cards sit on a half-wheel. The pointer shows the next card to revise, and due cards are highlighted. Turn it by dragging, scrolling, tapping a card, or with the keyboard (arrows, Page Up/Down, Home, End). A new card joins the wheel after a delay you choose (1 day by default).
-- **Reviews.** Show the answer, then choose **Remembered** or **Forgot**. A remembered card waits 3, 7, 14, 30, then 60 days. A forgotten card comes back the next day and starts again. **Undo** restores the previous schedule. A card remembered at the 60-day review is learned and leaves the wheel.
-- **Assistant tools.** The MCP server gives assistant apps five tools: `asked_before`, `remember`, `due_today`, `record_answer` and `suggest_chapter`. It warns the assistant before it saves a duplicate of an existing card. The desktop app connects Claude Desktop, Claude Code, Codex and the ChatGPT desktop app itself, from **Settings → Connect assistant apps**.
-- **Chapters.** Cards that belong together, such as every card about one system's architecture, can become one chapter: one item on the wheel, revised as a whole. The app suggests chapters from cards that share a topic, and the assistant can suggest them too. A chapter can be split back into its cards.
-- **Linked reading.** A card can hold a web link. **Open reading** opens it, and **Mark revised** counts the reading as a review.
-- **Phone sync.** The desktop app pairs with the Android or iOS app over the local network, with a QR code or a typed code. Cards and reviews merge both ways, over HTTPS: the desktop signs its own certificate, and the phone accepts only the certificate whose fingerprint the QR code carries.
-- **Android extras.** A daily reminder and sharing a page from any app to create a card.
-- **Light or dark.** The app is light by default. Settings → Appearance switches it to dark or to the system's setting, on each device.
+### 1. Install
 
-## Download and try own it
+Open the [latest release](https://github.com/RiadSab/own-it/releases/latest) and pick your device. No build tools are needed.
 
-Open the [latest GitHub Release](https://github.com/RiadSab/own-it/releases/latest) and choose your device.
-
-| Device | Download | Open the app |
+| Device | File | How to open it |
 |---|---|---|
-| Windows x64 | `own-it-windows-x64.msi` | Run the installer, then open **own-it** from Start. |
-| Mac with Apple silicon | `own-it-macos-arm64.dmg` | Open the disk image, drag **own-it** to Applications, and open it. This build is distributed without Apple notarization. If macOS blocks it, use the source instructions below. |
-| Ubuntu or Debian x64 | `own-it-linux-amd64.deb` | From the download folder, run `sudo apt install ./own-it-linux-amd64.deb`, then open **own-it** from the app menu. |
-| Android | `own-it-android.apk` | Open the APK on the phone and allow installation from the browser or file manager when prompted. Each release uses a fresh debug signing key. Sync cards before uninstalling an older build. |
-| iPhone or iPad simulator on an Apple silicon Mac | `own-it-ios-simulator-arm64.zip` | Open a booted iOS simulator in Xcode, unzip the download and drag **own-it.app** onto the simulator. Tap **own it**. |
-| Physical iPhone | `own-it-iphone-unsigned.ipa` | Sign and install the app with your Apple ID. With [xtool](https://github.com/xtool-org/xtool) and a connected iPhone, run `xtool auth login`, then `xtool install own-it-iphone-unsigned.ipa`. Trust your profile in **Settings → General → VPN & Device Management** and enable Developer Mode if prompted. |
+| Windows | `own-it-windows-x64.msi` | Run the installer, then open **own-it** from Start. Windows may warn about an unknown publisher: choose **More info → Run anyway**. |
+| Mac (Apple silicon) | `own-it-macos-arm64.dmg` | Drag **own-it** to Applications and open it. The app is not notarized by Apple; if macOS blocks it, [run it from source](#run-from-source). |
+| Ubuntu or Debian | `own-it-linux-amd64.deb` | `sudo apt install ./own-it-linux-amd64.deb`, then open **own-it** from the app menu. |
+| Android | `own-it-android.apk` | Open it on the phone and allow the install when asked. |
+| iOS simulator (Apple silicon Mac) | `own-it-ios-simulator-arm64.zip` | Unzip it and drag **own-it.app** onto a running simulator. |
+| iPhone | `own-it-iphone-unsigned.ipa` | Sign it with your own Apple ID, for example with [xtool](https://github.com/xtool-org/xtool): `xtool install own-it-iphone-unsigned.ipa`. The [technical guide](TECHNICAL.md#ios-app) has the other ways to run on iOS. |
 
-**Your first minute, without an assistant account.** On the empty wheel, choose **Try sample cards**. Three cards join the wheel and one is due now. Choose **Show answer → Remembered**: the card's next review moves three days ahead. Choose **Undo** to bring it back. Delete the sample cards from **All cards** when you are done. To try the chat flow, choose **Settings → Connect assistant apps** on the desktop and connect your client; an installed app registers its own launcher, so nothing needs to be copied.
+### 2. Your first minute
 
-## Requirements
+1. On the empty wheel, choose **Try sample cards**. Three cards join the wheel, and one is due now.
+2. Choose **Show answer**, then **Remembered**. The card moves three days ahead on the wheel.
+3. Choose **Undo**. The card comes back.
 
-- **All targets:** a JDK, version 17 or newer, with `JAVA_HOME` set or `java` on the `PATH`. The Gradle wrapper downloads Gradle itself.
-- **Android:** the Android SDK with platform API 37. Point Gradle to it with `sdk.dir=/path/to/Android/Sdk` in `local.properties` at the project root, or with the `ANDROID_HOME` environment variable. A device or emulator with Android 7.0 (API 24) or newer.
-- **iOS:** an Apple silicon Mac with Xcode 26.4 (the recommended version for the pinned Kotlin toolchain), an iOS simulator runtime, and a JDK available to Xcode. The app targets iOS 15 and later.
-- **MCP Inspector (optional):** Node.js 22.23.4+, 24.22.1+ or 26.12.1+.
+Delete the sample cards from **All cards** when you are done.
 
-Clone the repository and open a terminal in its folder:
+### 3. Connect your assistant
+
+1. In the desktop app, open **Settings → Connect assistant apps**.
+2. Click **Connect** next to Claude Desktop, Claude Code, or Codex (the ChatGPT desktop app shares Codex's settings), then restart that app or start a new session.
+3. Ask a technical question. The answer is saved as a card, and it appears on the wheel within seconds.
+4. In a new chat, ask the same thing in other words. The assistant asks you to answer first, then grades you.
+5. Ask *"Quiz me on what is due today."*
+
+No assistant subscription? The [MCP Inspector](TECHNICAL.md#without-an-assistant-mcp-inspector) calls the same tools by hand.
+
+### 4. Sync your phone
+
+1. Keep the desktop app open, with the phone on the same Wi-Fi.
+2. On the desktop, open **Settings → Pair a phone**. It shows a QR code.
+3. On the phone, open **Settings → Pair a computer → Scan QR code**.
+
+Cards and reviews now sync both ways. If the phone cannot reach the computer, see [Sync with a phone](TECHNICAL.md#sync-with-a-phone) for the firewall and network checks.
+
+## Run from source
+
+You need a JDK 17 or newer. Android needs the Android SDK with API 37, and iOS needs an Apple silicon Mac with Xcode 26.4. The [requirements](TECHNICAL.md#requirements) have the details.
 
 ```bash
 git clone https://github.com/RiadSab/own-it.git
 cd own-it
 ```
 
-On Windows, use `gradlew.bat` instead of `./gradlew` in every command below.
-
-## Run each target
-
-### Desktop app (Windows, macOS, Linux)
-
-```bash
-./gradlew :desktopApp:run
-```
-
-To try the app without touching your own wheel, give it an empty demo folder with the `OWN_IT_DATA_DIR` environment variable. Use an absolute path:
-
-```bash
-OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:OWN_IT_DATA_DIR = "$PWD\build\demo-wheel"; .\gradlew.bat :desktopApp:run
-```
-
-### Android app
-
-Start an emulator or connect a device with USB debugging, then:
-
-```bash
-./gradlew :androidApp:installDebug
-```
-
-Open **own it** from the launcher.
-
-### iOS app
-
-Open `iosApp/iosApp.xcodeproj` in Xcode, select the `iosApp` scheme and an iPhone or iPad simulator, and click Run. Xcode builds the Kotlin framework through the Gradle wrapper. To run on a device, select a development team under Signing & Capabilities and use a bundle identifier available to that team.
-
-iOS uses the shared wheel, editor, review, Undo and chapters, and pairs by scanning the QR code with the camera or by typing the code. Daily reminders and the share target are on Android only.
-
-#### Sync the simulator with the desktop app on the same Mac
-
-The simulator has no camera, so it pairs with a typed code. One Mac is enough to see a card cross from the desktop to the iPhone app:
-
-1. In a terminal, start the desktop app with a demo wheel, so your own cards are not touched:
-
-   ```bash
-   OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
-   ```
-
-   If macOS asks whether `java` may accept incoming network connections, click **Allow**.
-2. In the desktop app, add a card, then open **Settings → Pair a phone**. Keep this screen open.
-3. Run the iOS app in the simulator from Xcode. Tap **Pair** in the banner at the top.
-4. Type the first address that the desktop shows, for example `https://192.168.1.20:53217`, and the eight-character code, then tap **Pair**. If iOS asks for Local Network access, allow it.
-5. The simulator says **Paired with the computer.** and the desktop's card appears on its wheel. Review it in the simulator; the desktop shows the new review date within a few seconds.
-
-### MCP server
-
-```bash
-./gradlew :mcpServer:installDist
-```
-
-This builds the start script `mcpServer/build/install/mcpServer/bin/mcpServer` (`mcpServer.bat` on Windows). You don't run it yourself: an assistant app or the MCP Inspector starts it and talks to it over standard input and output. It uses the same wheel as the desktop app on that computer, so a card saved from a chat appears in the open desktop app.
-
-After you change or update the server, run `installDist` again, then fully quit and reopen the assistant app so it starts the new build.
-
-## Connect an assistant app
-
-### From the desktop app
-
-1. Start the desktop app (see [Desktop app](#desktop-app-windows-macos-linux)).
-2. Open **Settings → Connect assistant apps**.
-3. Click **Connect** next to **Claude Desktop**, **Claude Code**, or **Codex and the ChatGPT desktop app**.
-4. Do what the screen says: quit Claude Desktop completely and open it again, or start a new Claude Code, Codex or ChatGPT desktop session.
-
-Each row shows **connected**, **not connected**, **not found** or **needs update**. The entry the app writes starts the desktop app itself with `--mcp`, using the installed launcher or, when running from Gradle, the current Java runtime and classpath. Started that way, the app opens no window and serves the wheel over standard input and output. If you started the app with `OWN_IT_DATA_DIR`, the entry passes that folder on, so the assistant uses the same wheel.
-
-| App | What **Connect** changes |
+| Target | Command |
 |---|---|
-| Claude Desktop | Adds `own-it` under `mcpServers` in `claude_desktop_config.json`: `~/Library/Application Support/Claude` (macOS), `%APPDATA%\Claude` (Windows) or `~/.config/Claude` (Linux). |
-| Claude Code | Runs `claude mcp add-json --scope user own-it` with `alwaysLoad`, so new sessions wait for the wheel's tools. The app looks for `claude` on the `PATH` (`claude.exe` on Windows). |
-| Codex and the ChatGPT desktop app | Adds an `[mcp_servers.own-it]` table to `~/.codex/config.toml`, or to `config.toml` in `CODEX_HOME`. The Codex CLI, its IDE extension and the ChatGPT desktop app share this file. |
+| Desktop app | `./gradlew :desktopApp:run` |
+| Android app | `./gradlew :androidApp:installDebug`, with an emulator or a device connected |
+| iOS app | Open `iosApp/iosApp.xcodeproj` in Xcode, choose a simulator and click **Run** |
+| MCP server on its own | `./gradlew :mcpServer:installDist` |
+| Checks and tests | `./gradlew check` |
 
-Before it changes a file, the app keeps the previous version next to it as `<file name>.own-it.bak`, and it never rewrites a file it cannot read safely. **Disconnect** removes only the wheel's entry. If you rebuild or move the app, the row says **needs update**; click **Update**.
+On Windows, use `gradlew.bat` instead of `./gradlew`. To keep your own cards apart while you try things, start the desktop app with an empty folder: `OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run`.
 
-The last card on the screen, **Other assistant apps**, shows a ready-to-copy `mcpServers` block for any other client that starts local MCP servers. ChatGPT on the web connects only to remote MCP servers, so it cannot start the wheel.
-
-### Without an assistant: MCP Inspector
-
-The MCP Inspector calls the tools by hand, so you can try the server without any assistant subscription.
-
-```bash
-npx @modelcontextprotocol/inspector mcpServer/build/install/mcpServer/bin/mcpServer
-```
-
-On Windows:
-
-```powershell
-npx @modelcontextprotocol/inspector cmd /c mcpServer\build\install\mcpServer\bin\mcpServer.bat
-```
-
-The Inspector prints a local address with an access token. Open that address, connect, and open the **Tools** tab. To use the demo wheel, add `-e OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel"` before the script path. A short run:
-
-1. Call `remember` with topic `Spring transactions`, question `What does REQUIRES_NEW do?` and answer `It suspends the current transaction and runs the method in a new one.` The result says when the card is first reviewed.
-2. Call `asked_before` with the keywords `["REQUIRES_NEW", "propagation"]`. It returns the card, with the date it was saved.
-3. Call `remember` again with the same topic and a reworded question. Instead of saving, it returns the related card and asks for a comparison.
-4. Call `record_answer` with the card's id and `remembered` set to `true`. The result gives the next review date.
-
-### Manual setup
-
-The steps below connect the standalone MCP server from [MCP server](#mcp-server) by hand, for example on a computer where you don't run the desktop app. They all need the absolute path of the start script. Print it from the project folder:
-
-```bash
-echo "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
-```
-
-On Windows, the script is `<project folder>\mcpServer\build\install\mcpServer\bin\mcpServer.bat`.
-
-#### Claude Desktop
-
-Claude Desktop runs on macOS, Windows and Linux. In Claude Desktop, open the **Claude** menu in the system menu bar, then **Settings… → Developer → Edit Config**. This opens `claude_desktop_config.json`. Add the server under `mcpServers`, with your own absolute path:
-
-```json
-{
-  "mcpServers": {
-    "own-it": {
-      "command": "/absolute/path/to/own-it/mcpServer/build/install/mcpServer/bin/mcpServer"
-    }
-  }
-}
-```
-
-On Windows, start the script through `cmd`, and double every backslash:
-
-```json
-{
-  "mcpServers": {
-    "own-it": {
-      "command": "cmd",
-      "args": ["/c", "C:\\path\\to\\own-it\\mcpServer\\build\\install\\mcpServer\\bin\\mcpServer.bat"]
-    }
-  }
-}
-```
-
-Save the file, then quit Claude Desktop completely and open it again. The server name `own-it` is the project's technical name, so the tools appear as `own-it` in the app's connector list.
-
-If the server doesn't connect, read its log: `mcp-server-own-it.log` in `~/Library/Logs/Claude` (macOS), `%APPDATA%\Claude\logs` (Windows) or `~/.config/Claude/logs` (Linux). If it says Java is not found, add an `env` block next to `command` with `"JAVA_HOME": "/path/to/your/jdk"`.
-
-#### Claude Code
-
-These steps apply to the CLI and to Code sessions inside Claude Desktop. Register the wheel with `alwaysLoad` so Claude Code waits up to five seconds for its tools before sending the first prompt. By default this setup applies to the current project. Add `--scope user` after `add-json` to use it in every project. [Claude Code MCP setup](https://code.claude.com/docs/en/mcp#exempt-a-server-from-deferral)
-
-On macOS or Linux, replace the example path with the absolute launcher path printed above.
-
-```bash
-claude mcp add-json own-it '{"type":"stdio","command":"/absolute/path/to/own-it/mcpServer/build/install/mcpServer/bin/mcpServer","alwaysLoad":true}'
-```
-
-On Windows, run this in PowerShell from the project folder, outside a Claude Code session. Piping the JSON needs Claude Code v2.1.327 or later.
-
-```powershell
-$launcher = (Resolve-Path -LiteralPath '.\mcpServer\build\install\mcpServer\bin\mcpServer.bat').Path
-@{
-    type = 'stdio'
-    command = 'cmd'
-    args = @('/c', $launcher)
-    alwaysLoad = $true
-} | ConvertTo-Json -Compress | claude mcp add-json own-it -
-```
-
-If you already registered the server, add `"alwaysLoad": true` alongside `"command"` in the existing `own-it` entry. Claude Code stores user and local entries in `~/.claude.json` (`%USERPROFILE%\.claude.json` on Windows). A local entry is under the project's path in `projects`. A project-scoped entry is in the project's `.mcp.json`.
-
-Start a new Code session and check that `/mcp` shows `own-it` connected. If Claude answered a question before the server connected, return to that chat once the connection is ready and ask *“Use the own it `remember` tool to save the key point of your last answer.”* After a successful save, the card appears in **All cards** within a few seconds. Its first review is tomorrow with the default delay.
-
-#### Codex and the ChatGPT desktop app
-
-```bash
-codex mcp add own-it -- "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
-```
-
-Check it with `codex mcp list`, or with `/mcp` in the Codex terminal UI. The ChatGPT desktop app reads the same configuration.
-
-#### Other assistant apps
-
-Any MCP client that can start a local stdio server can use the same start script as its command.
-
-## Try the key features
-
-### On the desktop, without an assistant
-
-1. Start the desktop app on the demo wheel (see [Desktop app](#desktop-app-windows-macos-linux)).
-2. Open **Settings** and set **A new card joins the wheel** to **Right away**, so new cards are due at once.
-3. Click **Add card**. Enter a topic, a question and an answer, and save. On an empty wheel, **Try sample cards** adds three ready-made cards instead. Add two more cards with the same topic, for example `Systole architecture`.
-4. The card under the pointer shows its question. Click **Show answer**, then **Remembered**. The wheel turns to the next due card, and the reviewed card moves 3 days ahead. Click **Undo** to bring it back.
-5. Turn the wheel with the arrow keys, the mouse wheel or by dragging. When the selected card shares its topic with other cards, the app shows **Make a chapter?**. Click it, check the cards, and click **Create chapter**. The cards become one item, revised with all its questions at once. Open the chapter from **All cards** to rename it or **Split into cards**.
-6. Add a card with a web address in **Link (optional)**. Select it and click **Open reading**, then **Mark revised** when it is due.
-
-### With an assistant
-
-Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as above. Start the desktop app without `OWN_IT_DATA_DIR`, so it opens the same wheel as the server, and set **A new card joins the wheel** to **Right away** to see new cards due at once.
-
-1. Ask a technical question, for example *"How does REQUIRES_NEW propagation work in Spring?"*. The assistant first calls `asked_before`, finds nothing, answers, then calls `remember`. The new card appears in the desktop app.
-2. In a new chat, ask the same thing in other words, for example *"What happens to the outer transaction when a method uses REQUIRES_NEW?"*. The assistant tells you that you asked this before and when, and asks you to answer first. Answer, and it grades you and calls `record_answer`. The card's next review date changes in the app.
-3. Ask *"Quiz me on what is due today"*. The assistant calls `due_today` and asks the questions one at a time.
-4. Ask a few questions about one subject. When several saved cards cover it, the assistant calls `suggest_chapter`, and the desktop app shows the chapter with **Suggested by your assistant.**
-
-### Sync with a phone
-
-1. Install the Android app (or run the iOS app). The phone and the computer must be on the same Wi-Fi network, and the desktop app must stay open.
-2. On the desktop, open **Settings → Pair a phone**. It shows a QR code, the computer's addresses and an eight-character code.
-3. On the phone, open **Settings → Pair a computer → Scan QR code**, and allow the camera when asked. Without a camera, type the address and the code; the desktop lists its Wi-Fi or Ethernet address first. On iOS, allow Local Network access when asked; if the first connection times out during that prompt, pair again.
-4. Cards and reviews now sync both ways. Review a card on the phone and watch it move on the desktop.
-
-Sync runs over HTTPS on port 53217. The desktop creates its own certificate on first start and keeps it in its local settings. The QR code carries the certificate's SHA-256 fingerprint, so the phone accepts that certificate and no other. With a typed code there is no fingerprint to compare: the phone trusts the certificate it sees while pairing and pins it from then on. A phone paired with an older version, which used plain HTTP, asks to pair again.
-
-If the phone cannot reach the computer, check three things. Both devices must be on the same network. The computer's firewall must accept TCP port 53217 from that network: on Ubuntu with `ufw`, run `sudo ufw allow from 192.168.1.0/24 to any port 53217 proto tcp` with your network's range, and on Windows allow Java when Windows Defender Firewall asks. Public and café Wi-Fi networks often stop devices from reaching each other; a phone hotspot or a home network works instead.
-
-## Data storage
-
-The desktop app and the MCP server keep the wheel in `own-it.db`, in the data folder of the OS:
-
-| OS | Folder |
-|---|---|
-| Windows | `%APPDATA%\own-it` |
-| macOS | `~/Library/Application Support/own-it` |
-| Linux | `$XDG_DATA_HOME/own-it`, or `~/.local/share/own-it` |
-
-Set `OWN_IT_DATA_DIR` to use another folder. The phone apps keep their own database and merge it with the desktop's when they sync.
-
-Versions before 1.0.2 used the name `again-and-again` for this folder, the database file, the MCP server entry and the environment variable. The first start of 1.0.2 copies the old wheel into the new folder and leaves the old folder untouched as a backup; the phone apps rename their database in place. In **Settings → Connect assistant apps**, an entry under the old name shows **needs update**, and **Update** replaces it.
-
-## Architecture
+## How it is built
 
 ```mermaid
 flowchart LR
-    A[Assistant app] -- MCP over stdio --> M[mcpServer]
-    M --> C[core]
-    D -. runs with the mcp flag .-> M
-    D[desktopApp] --> U[ui]
+    A[Assistant app] -- MCP over stdio --> D[desktopApp]
+    D --> U[ui]
     P[androidApp] --> U
     I[iosApp] --> U
-    U --> C
-    C --> DB[(SQLite wheel)]
-    P <-- local sync over HTTPS --> D
-    I <-- local sync over HTTPS --> D
+    U --> C[core]
+    D --> C
+    P <-- sync over HTTPS --> D
+    I <-- sync over HTTPS --> D
 ```
 
-| Module | What it holds |
-|---|---|
-| `core` | Everything that is not UI, in Kotlin Multiplatform for Android, iOS and the JVM: the card model, the review ladder, chapters, duplicate detection, the SQLDelight database and its migrations, the sync protocol and merge rules, the assistant tools with their descriptions, and the rules for adding the wheel to each assistant app's configuration. |
-| `ui` | Every screen in Compose Multiplatform: the wheel, the review panel, chapters, the card editor, all cards, settings and pairing, with their view models and the theme. |
-| `desktopApp` | The desktop entry point: opens the database, starts the local sync server and shows the shared `App`. Started with `--mcp`, it runs the MCP server instead, which is how connected assistant apps start it. |
-| `androidApp` | The Android entry point, plus the Android-only parts: reminders with WorkManager, the QR scanner and the share target. |
-| `iosApp` | A SwiftUI host for the shared `App`, as an Xcode project. |
-| `mcpServer` | The MCP server, using the official Kotlin MCP SDK. It turns MCP calls into calls to `core`. The desktop app runs it with `--mcp`, and it also builds as a standalone start script for the MCP Inspector and manual setups. |
+- **Kotlin Multiplatform:** 83% of the Kotlin code (7,089 of 8,559 non-blank lines) lives in `commonMain` and runs unchanged on Android, iOS and the desktop.
+- **Compose Multiplatform:** every screen, including the wheel and its animation, is written once.
+- **MCP:** the desktop app is also an MCP server, built with the official Kotlin MCP SDK. It gives assistants five tools: `asked_before`, `remember`, `record_answer`, `due_today` and `suggest_chapter`.
+- **SQLDelight:** one database schema on every device. On the desktop, the app and the MCP server share the same file, so a card saved in a chat appears in the open app.
+- **Ktor:** the phone and the computer sync over HTTPS. The desktop signs its own certificate, and the QR code tells the phone which certificate to trust.
+- **Small platform code:** only the database drivers, the camera QR scanner, reminders, the HTTPS engines and the desktop's assistant connections are platform code, behind shared interfaces.
+- **Quality:** the Kotlin coding conventions are enforced with ktlint, more than 380 automated tests run on every change, and GitHub Actions builds and starts each installer on Windows, macOS and Linux before a release.
 
-The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the time zone, the HTTPS sync server and its certificate on the JVM, the certificate-pinning HTTPS client (shared by the desktop and Android in `jvmAndAndroidMain`, and on Darwin for iOS), and the files and commands of the assistant connections. About 6,800 of the 8,000 non-blank lines of Kotlin (86%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
-
-Main libraries: Kotlin 2.4.21, Compose Multiplatform 1.12.2, SQLDelight 2.4.1, Ktor 3.6.2 (HTTPS sync: Netty on the desktop, CIO on Android, Darwin on iOS), kotlinx.serialization, the Kotlin MCP SDK 0.16.0, WorkManager and ZXing on Android.
-
-## Build and test
-
-```bash
-./gradlew check
-```
-
-This runs ktlint (Kotlin coding conventions), the unit tests of `core` on the JVM and Android, the Compose UI tests on the JVM, the MCP server tests, and Android lint. A fresh clone needs the Android SDK for this, because `check` includes the Android targets.
-
-## Fonts
-
-The shared UI bundles Caudex, Bricolage Grotesque, Caveat and Recursive (Latin subsets) in `ui/src/commonMain/composeResources/font`. They are licensed under the SIL Open Font License 1.1; the license texts are in `ui/src/commonMain/composeResources/files/licenses`.
+The [technical guide](TECHNICAL.md) covers every feature, manual assistant setups, storage, the architecture and the tests.
 
 ## License
 
-Apache License 2.0, see [LICENSE](LICENSE).
+Apache License 2.0, see [LICENSE](LICENSE). The bundled fonts use the SIL Open Font License 1.1, as listed in the [technical guide](TECHNICAL.md#fonts).
