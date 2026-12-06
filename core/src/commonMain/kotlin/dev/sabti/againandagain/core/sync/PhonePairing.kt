@@ -16,4 +16,6 @@ data class PhonePairing(
     val sentThrough: Long = 0,
     val receivedThrough: Long = 0,
     val lastSyncedAtMillis: Long? = null,
+    val relay: RelayRoute? = null,
+    val alternatives: List<String> = emptyList(),
 )

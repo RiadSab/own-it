@@ -40,3 +40,6 @@ internal class PinningTrustManager(private val trust: CertificateTrust) : X509Tr
 /** The SHA-256 fingerprint of [certificate]'s encoded form, as lowercase hex. */
 fun certificateSha256(certificate: X509Certificate): String =
     hex(MessageDigest.getInstance("SHA-256").digest(certificate.encoded))
+
+internal actual fun platformRelayClient(configure: HttpClientConfig<*>.() -> Unit): HttpClient =
+    HttpClient(CIO, configure)

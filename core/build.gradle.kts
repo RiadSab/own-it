@@ -8,6 +8,32 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
+abstract class GenerateRelayConfig : DefaultTask() {
+    @get:Input
+    abstract val origin: Property<String>
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val url = origin.get().trim().trimEnd('/')
+        require(url.isEmpty() || url.matches(Regex("wss://[A-Za-z0-9.-]+"))) {
+            "OWN_IT_RELAY_URL must be a wss:// hostname on port 443, with no path."
+        }
+        val value = if (url.isEmpty()) "null" else "\"$url\""
+        output.file("RelayConfig.kt").get().asFile.apply {
+            parentFile.mkdirs()
+            writeText("package dev.sabti.againandagain.core.sync\n\nval configuredRelayOrigin: String? = $value\n")
+        }
+    }
+}
+
+val generateRelayConfig = tasks.register<GenerateRelayConfig>("generateRelayConfig") {
+    origin.set(providers.environmentVariable("OWN_IT_RELAY_URL").orElse(""))
+    output.set(layout.buildDirectory.dir("generated/relayConfig"))
+}
+
 kotlin {
     android {
         namespace = "dev.sabti.againandagain.core"
@@ -36,7 +62,12 @@ kotlin {
     }
 
     sourceSets {
+        commonMain {
+            kotlin.srcDir(generateRelayConfig)
+        }
         commonMain.dependencies {
+            implementation(libs.ktor.client.websockets)
+            implementation(libs.ktor.network)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.ktor.client.core)
             // Tool arguments and input schemas are JSON objects, as MCP sends and lists them.

@@ -6,7 +6,7 @@
 
 You ask an assistant such as Claude or Codex a technical question, for example how `REQUIRES_NEW` works in Spring. The assistant answers and saves the key point as a card on your wheel. The card comes back the next day, then after 3, 7, 14, 30 and 60 days, as long as you remember it. Weeks later you ask the same thing again, in other words. This time the assistant recognizes the question, tells you that you asked it before, and asks you to answer first. Then it grades your answer and reschedules the card.
 
-own it runs on Windows, macOS, Linux, Android and iOS from one Kotlin Multiplatform codebase. Your wheel stays on your devices: the phone syncs with the computer over your own Wi-Fi, with no account and no cloud.
+own it runs on Windows, macOS, Linux, Android and iOS from one Kotlin Multiplatform codebase. Your wheel stays on your devices: the phone syncs directly over Wi-Fi. A build configured with a relay can also sync through an encrypted connection when direct Wi-Fi fails. Sync needs no account.
 
 <img src="images/desktop-wheel.png" alt="The desktop app: the wheel on the left, the card under the pointer on the right" width="72%"> <img src="images/phone-wheel.png" alt="The phone app: the wheel on top, the card under it" width="25%">
 
@@ -45,11 +45,11 @@ No assistant subscription? The [MCP Inspector](TECHNICAL.md#without-an-assistant
 
 ### 4. Sync your phone
 
-1. Keep the desktop app open, with the phone on the same Wi-Fi.
+1. Keep the desktop app open. Use the same Wi-Fi for direct sync.
 2. On the desktop, open **Settings → Pair a phone**. It shows a QR code.
 3. On the phone, open **Settings → Pair a computer → Scan QR code**.
 
-Cards and reviews now sync both ways. If the phone cannot reach the computer, see [Sync with a phone](TECHNICAL.md#sync-with-a-phone) for the firewall and network checks.
+Cards and reviews now sync both ways. If the desktop shows **Allow sync through the internet**, turn it on before scanning to let the app use the relay when direct Wi-Fi fails. Keep both apps open to sync. See [Sync with a phone](TECHNICAL.md#sync-with-a-phone) for setup and troubleshooting.
 
 ## Run from source
 
@@ -84,7 +84,7 @@ flowchart LR
     I <-- sync over HTTPS --> D
 ```
 
-- **Kotlin Multiplatform:** 83% of the Kotlin code (7,089 of 8,559 non-blank lines) lives in `commonMain` and runs unchanged on Android, iOS and the desktop.
+- **Kotlin Multiplatform:** 82% of the app’s Kotlin code (7,530 of 9,150 non-blank lines) lives in `commonMain` and runs unchanged on Android, iOS and the desktop.
 - **Compose Multiplatform:** every screen, including the wheel and its animation, is written once.
 - **MCP:** the desktop app is also an MCP server, built with the official Kotlin MCP SDK. It gives assistants five tools: `asked_before`, `remember`, `record_answer`, `due_today` and `suggest_chapter`.
 - **SQLDelight:** one database schema on every device. On the desktop, the app and the MCP server share the same file, so a card saved in a chat appears in the open app.

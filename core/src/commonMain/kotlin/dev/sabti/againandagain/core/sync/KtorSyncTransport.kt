@@ -124,7 +124,7 @@ class KtorSyncTransport(private val clientFor: (CertificateTrust) -> HttpClient 
 
                 413 -> SyncNetworkResult.TooLarge
 
-                in 500..599 -> SyncNetworkResult.Unreachable
+                in 500..599 -> SyncNetworkResult.DesktopUnavailable
 
                 else -> SyncNetworkResult.Invalid
             }

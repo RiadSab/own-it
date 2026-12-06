@@ -1,0 +1,23 @@
+[Unit]
+Description=own it phone sync relay
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+Environment=BIND_HOST=127.0.0.1
+Environment=PORT=8087
+Environment=TRUST_RELAY_PROXY=true
+Environment=JAVA_OPTS=-Xmx192m
+ExecStart=/opt/own-it-relay/bin/relayServer
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=384M
+
+[Install]
+WantedBy=multi-user.target

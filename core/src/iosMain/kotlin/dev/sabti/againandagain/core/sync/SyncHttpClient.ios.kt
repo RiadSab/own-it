@@ -67,3 +67,6 @@ private fun leafSha256(serverTrust: platform.Security.SecTrustRef): String? {
         CFRelease(data)
     }
 }
+
+internal actual fun platformRelayClient(configure: HttpClientConfig<*>.() -> Unit): HttpClient =
+    HttpClient(Darwin, configure)

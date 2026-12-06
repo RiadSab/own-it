@@ -73,6 +73,9 @@ private fun phaseColor(phase: SyncPhase): Color = when (phase) {
     SyncPhase.UNPAIRED -> MaterialTheme.colorScheme.outline
 
     SyncPhase.UNREACHABLE,
+    SyncPhase.DESKTOP_OFFLINE,
+    SyncPhase.RELAY_UNAVAILABLE,
+    SyncPhase.DESKTOP_UNAVAILABLE,
     SyncPhase.PAIR_AGAIN,
     SyncPhase.INVALID_PROTOCOL,
     SyncPhase.TOO_LARGE,

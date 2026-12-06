@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,38 +55,70 @@ fun DesktopPairingScreen(
     modifier: Modifier = Modifier,
 ) {
     ScreenScaffold(title = "Pair a phone", onBack = onBack, modifier = modifier) {
-        HintText("Keep this app open. Connect the phone and computer to the same Wi-Fi.")
+        if (uiState.offersRelay) {
+            Text("Allow sync through the internet")
+            Switch(
+                checked = uiState.relayEnabled,
+                onCheckedChange = { onUiEvent(DesktopPairingUiEvent.EnableRelay(it)) },
+                modifier = Modifier.semantics { contentDescription = "Allow sync through the internet" },
+            )
+            HintText(
+                "When Wi-Fi cannot connect the devices, an encrypted relay forwards the sync. Keep both apps open.",
+            )
+        } else {
+            HintText("Keep this app open. Connect the phone and computer to the same Wi-Fi.")
+        }
         when {
             uiState.isStarting -> Text("Starting sync…")
 
             uiState.problem != null -> Text(uiState.problem)
 
-            uiState.addresses.isEmpty() -> Text("No local address found. Connect to Wi-Fi and reopen the app.")
+            uiState.addresses.isEmpty() && uiState.qrCode == null -> Text(
+                "No local address found. Connect to Wi-Fi and reopen the app.",
+            )
 
             else -> SectionCard {
                 Text("On the phone, open Settings → Pair a computer and scan this code.")
                 uiState.qrCode?.let { PairingQr(it, Modifier.padding(vertical = 8.dp)) }
-                Text("Or type one of these addresses and the code on the phone:")
-                SelectionContainer { Column { uiState.addresses.forEach { Text(it) } } }
-                SelectionContainer {
-                    Text(
-                        uiState.code,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 4.sp,
-                    )
+                if (uiState.relayEnabled && uiState.addresses.isNotEmpty()) {
+                    OutlinedButton(onClick = { onUiEvent(DesktopPairingUiEvent.ToggleLanCode) }) {
+                        Text(if (uiState.showingLanCode) "Show relay-capable code" else "Show Wi-Fi-only code")
+                    }
                 }
-                HintText(
-                    if (uiState.isCodeUsed) {
-                        "Phone paired. The typed code has been used."
-                    } else {
-                        "The typed code works once and expires after 5 minutes."
-                    },
-                )
-                OutlinedButton(onClick = { onUiEvent(DesktopPairingUiEvent.RenewCode) }) { Text("New code") }
+                if (uiState.addresses.isNotEmpty()) {
+                    TypedCode(uiState, onUiEvent)
+                }
             }
         }
+        if (uiState.relayEnabled) {
+            OutlinedButton(onClick = { onUiEvent(DesktopPairingUiEvent.ResetRelayPairing) }) {
+                Text("Reset relay pairing")
+            }
+            HintText("After a reset, scan a new QR code to use the relay again.")
+        }
     }
+}
+
+@Composable
+private fun TypedCode(uiState: DesktopPairingUiState, onUiEvent: (DesktopPairingUiEvent) -> Unit) {
+    Text("Or type one of these addresses and the code on the phone:")
+    SelectionContainer { Column { uiState.addresses.forEach { Text(it) } } }
+    SelectionContainer {
+        Text(
+            uiState.code,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 4.sp,
+        )
+    }
+    HintText(
+        if (uiState.isCodeUsed) {
+            "Phone paired. The typed code has been used."
+        } else {
+            "The typed code works once and expires after 5 minutes."
+        },
+    )
+    OutlinedButton(onClick = { onUiEvent(DesktopPairingUiEvent.RenewCode) }) { Text("New code") }
 }
 
 @Composable

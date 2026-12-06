@@ -1,6 +1,7 @@
 package dev.sabti.againandagain.ui.pairing
 
 import dev.sabti.againandagain.core.sync.PairingSession
+import dev.sabti.againandagain.core.sync.RelayRoute
 import dev.sabti.againandagain.core.sync.SyncServerState
 import kotlinx.coroutines.flow.StateFlow
 
@@ -15,6 +16,13 @@ data class DesktopPairing(
     val certificateSha256: String,
     val newCode: () -> String,
     val qrCode: (String) -> QrCode,
+    val relay: DesktopRelayControls? = null,
+)
+
+data class DesktopRelayControls(
+    val route: StateFlow<RelayRoute?>,
+    val setEnabled: suspend (Boolean) -> Unit,
+    val rotate: suspend () -> Unit,
 )
 
 /** A square QR matrix, including the white margin, independent of platform image types. */

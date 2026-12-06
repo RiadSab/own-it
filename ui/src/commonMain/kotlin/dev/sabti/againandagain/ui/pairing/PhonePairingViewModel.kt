@@ -55,6 +55,13 @@ class PhonePairingViewModel(private val sync: PhoneSync) : ViewModel() {
                             "Computer not reachable. Keep its app open and connect both devices " +
                                 "to the same Wi-Fi."
 
+                        PhonePairingResult.DESKTOP_OFFLINE ->
+                            "Computer is offline or busy. Keep its app open and retry."
+
+                        PhonePairingResult.RELAY_UNAVAILABLE -> "Relay unavailable. Try again or connect over Wi-Fi."
+
+                        PhonePairingResult.DESKTOP_UNAVAILABLE -> "Computer sync is temporarily unavailable. Try again."
+
                         PhonePairingResult.STORAGE_UNAVAILABLE -> "Pairing could not be saved. Try again shortly."
                     },
                 )

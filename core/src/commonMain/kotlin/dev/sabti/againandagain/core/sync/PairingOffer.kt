@@ -15,6 +15,7 @@ data class PairingOffer(
     val certificateSha256: String,
     val app: String = AppInfo.TECHNICAL_NAME,
     val version: Int = 2,
+    val relay: RelayRoute? = null,
 ) {
     /** Encodes the QR payload. The bearer secret belongs only in the QR code and local settings. */
     fun toJson(): String = Json.encodeToString(this)
@@ -27,10 +28,12 @@ data class PairingOffer(
             } else {
                 val offer = Json.decodeFromString<PairingOffer>(text)
                 when {
-                    offer.version != 2 -> SyncDecode.UnsupportedVersion
+                    offer.version !in 2..3 -> SyncDecode.UnsupportedVersion
 
                     // A desktop of an earlier version still names the app with its legacy name (D-095).
-                    offer.app !in ACCEPTED_APPS || offer.addresses.isEmpty() ||
+                    offer.app !in ACCEPTED_APPS ||
+                        (offer.version == 2 && (offer.addresses.isEmpty() || offer.relay != null)) ||
+                        (offer.version == 3 && offer.relay?.isValid() != true) ||
                         offer.addresses.any { normalizeSyncAddress(it) == null } ||
                         offer.identity.databaseId.isBlank() || offer.identity.secret.length < 32 ||
                         !isCertificateFingerprint(offer.certificateSha256) -> SyncDecode.Invalid

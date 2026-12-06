@@ -8,6 +8,15 @@ sealed interface SyncNetworkResult<out T> {
     /** Connection failed, timed out, or the computer is temporarily busy. */
     data object Unreachable : SyncNetworkResult<Nothing>
 
+    /** The relay accepted the connection but no desktop slot was available. */
+    data object DesktopOffline : SyncNetworkResult<Nothing>
+
+    /** The relay itself could not be reached. */
+    data object RelayUnavailable : SyncNetworkResult<Nothing>
+
+    /** A reachable desktop returned a server error. */
+    data object DesktopUnavailable : SyncNetworkResult<Nothing>
+
     /** The saved secret, code or database identity was not accepted. */
     data object Unauthorized : SyncNetworkResult<Nothing>
 

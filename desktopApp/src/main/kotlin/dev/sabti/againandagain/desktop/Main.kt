@@ -20,6 +20,7 @@ import dev.sabti.againandagain.core.storage.defaultDatabaseFile
 import dev.sabti.againandagain.core.sync.DesktopCertificate
 import dev.sabti.againandagain.core.sync.LocalSyncServer
 import dev.sabti.againandagain.core.sync.SyncSettings
+import dev.sabti.againandagain.core.sync.configuredRelayOrigin
 import dev.sabti.againandagain.core.sync.newPairingCode
 import dev.sabti.againandagain.core.sync.newSyncSecret
 import dev.sabti.againandagain.core.wheel.RevisionWheel
@@ -62,6 +63,9 @@ fun main(args: Array<String>) {
     val syncServer = LocalSyncServer(repository, identity, certificate, Clock.System)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     scope.launch { syncServer.start() }
+    val relay = configuredRelayOrigin?.let { origin ->
+        runBlocking { relayPairing(origin, settings, syncSettings, syncServer, scope) }
+    }
     val dependencies = AppDependencies(
         wheel = RevisionWheel(
             repository,
@@ -100,6 +104,7 @@ fun main(args: Array<String>) {
                     certificate.sha256,
                     ::newPairingCode,
                     ::encodePairingQr,
+                    relay,
                 ),
                 assistantApps = assistantApps,
             )

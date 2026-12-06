@@ -248,14 +248,39 @@ Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as 
 
 ### Sync with a phone
 
-1. Install the Android app (or run the iOS app). The phone and the computer must be on the same Wi-Fi network, and the desktop app must stay open.
-2. On the desktop, open **Settings → Pair a phone**. It shows a QR code, the computer's addresses and an eight-character code.
+1. Install the Android app (or run the iOS app). Keep both apps open to exchange cards. Direct sync uses the same Wi-Fi network.
+2. On the desktop, open **Settings → Pair a phone**. It shows a QR code, the computer's addresses and an eight-character code. Enable **Allow sync through the internet** before scanning if you want automatic fallback to the relay.
 3. On the phone, open **Settings → Pair a computer → Scan QR code**, and allow the camera when asked. Without a camera, type the address and the code; the desktop lists its Wi-Fi or Ethernet address first. On iOS, allow Local Network access when asked; if the first connection times out during that prompt, pair again.
 4. Cards and reviews now sync both ways. Review a card on the phone and watch it move on the desktop.
 
 Sync runs over HTTPS on port 53217. The desktop creates its own certificate on first start and keeps it in its local settings. The QR code carries the certificate's SHA-256 fingerprint, so the phone accepts that certificate and no other. With a typed code there is no fingerprint to compare: the phone trusts the certificate it sees while pairing and pins it from then on. A phone paired with an older version, which used plain HTTP, asks to pair again.
 
-If the phone cannot reach the computer, check three things. Both devices must be on the same network. The computer's firewall must accept TCP port 53217 from that network: on Ubuntu with `ufw`, run `sudo ufw allow from 192.168.1.0/24 to any port 53217 proto tcp` with your network's range, and on Windows allow Java when Windows Defender Firewall asks. Public and café Wi-Fi networks often stop devices from reaching each other; a phone hotspot or a home network works instead.
+For direct Wi-Fi sync, check that both devices are on the same network. The computer's firewall must accept TCP port 53217 from that network: on Ubuntu with `ufw`, run `sudo ufw allow from 192.168.1.0/24 to any port 53217 proto tcp` with your network's range, and on Windows allow Java when Windows Defender Firewall asks. Public and café Wi-Fi networks often stop devices from reaching each other; a phone hotspot or a home network works instead.
+
+### Host an optional sync relay on Ubuntu
+
+The desktop and phone open outbound WebSockets to your relay on port 443. The relay forwards the existing TLS connection between the apps. The phone still checks the desktop certificate fingerprint from the QR code. The relay sees connection metadata and forwards encrypted frames in memory. It has no card database, backups or pending updates. Both apps must be open to exchange changes. Review on the phone offline and sync next time both apps are open.
+
+Use one relay process and a hostname such as `relay.example.com` pointing at the VPS. If the VPS already runs a reverse proxy for another app, add a virtual host to that proxy. The relay's Java process listens only on loopback by default. Choose a free port, such as 8087, and leave it closed to external traffic.
+
+1. On the development machine, run `./gradlew :relayServer:distTar`. Transfer `relayServer/build/distributions/relayServer.tar` to the VPS. It runs on Java 21.
+2. Extract the distribution and run its `bin/relayServer` under a dedicated service user. A systemd template is in `relayServer/deploy/own-it-relay.service`. Its `ExecStart` assumes the launcher is at `/opt/own-it-relay/bin/relayServer`. Install the template in `/etc/systemd/system` and start it with `sudo systemctl enable --now own-it-relay`.
+3. Add a TLS virtual host. For Caddy, use the following site block and reload your existing configuration.
+
+   ```caddyfile
+   relay.example.com {
+       reverse_proxy 127.0.0.1:8087 {
+           header_up X-Real-IP {remote_host}
+       }
+   }
+   ```
+
+   For Nginx or another proxy, forward WebSocket upgrades, overwrite `X-Real-IP` with the connecting client's address, and set the upstream read timeout above the relay's 20-second heartbeat. Enable proxy-header trust only when the backend can be reached solely through that proxy. Keep credentials and payloads out of request logs.
+4. Verify that `curl --fail https://relay.example.com/healthz` returns `ok`. Test with staging builds first. Set `OWN_IT_RELAY_URL=wss://relay.example.com` in the environment when building **both** desktop and mobile. GitHub release builds default to the own it relay. Set the repository Actions variable `OWN_IT_RELAY_URL` to override it. Local builds with an empty variable use Wi-Fi pairing only. A QR code carries the room and phone credential. The relay hostname comes from the build.
+5. Enable **Allow sync through the internet** on the desktop pairing screen and scan the new QR code. Put the iPhone on cellular with Wi-Fi off. Save a test card on desktop, review it on the phone, then verify the updated schedule on desktop. The phone should show **Connected through relay**. Close and reopen both apps and repeat without scanning again.
+
+Set an explicit resource budget for the one service process. Check aggregate service activity with `journalctl -u own-it-relay` and your proxy or server metrics. Each desktop can serve one active relay transfer at a time. After a service restart, open desktops reconnect automatically. For rollback, stop the relay or ship a build with the relay origin empty. Direct paired Wi-Fi remains available. To revoke relay access for previously paired phones on one desktop, choose **Reset relay pairing** and rescan to use the relay again.
+
 
 ## Data storage
 
@@ -296,7 +321,7 @@ flowchart LR
 | `iosApp` | A SwiftUI host for the shared `App`, as an Xcode project. |
 | `mcpServer` | The MCP server, using the official Kotlin MCP SDK. It turns MCP calls into calls to `core`. The desktop app runs it with `--mcp`, and it also builds as a standalone start script for the MCP Inspector and manual setups. |
 
-The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the time zone, the HTTPS sync server and its certificate on the JVM, the certificate-pinning HTTPS client (shared by the desktop and Android in `jvmAndAndroidMain`, and on Darwin for iOS), and the files and commands of the assistant connections. About 7,100 of the 8,600 non-blank lines of Kotlin (83%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
+The logic and the screens live in `commonMain` of `core` and `ui`. Platform source sets hold only what differs per platform: the SQLite driver, the data folder, the time zone, the HTTPS sync server and its certificate on the JVM, the certificate-pinning HTTPS client (shared by the desktop and Android in `jvmAndAndroidMain`, and on Darwin for iOS), and the files and commands of the assistant connections. About 7,500 of the 9,100 non-blank lines of app Kotlin (82%) are in `commonMain`, and the MCP server and the apps share the same `core` code.
 
 Main libraries: Kotlin 2.4.21, Compose Multiplatform 1.12.2, SQLDelight 2.4.1, Ktor 3.6.2 (HTTPS sync: Netty on the desktop, CIO on Android, Darwin on iOS), kotlinx.serialization, the Kotlin MCP SDK 0.16.0, WorkManager and ZXing on Android.
 

@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  OWN_IT_RELAY_URL: ${{ vars.OWN_IT_RELAY_URL || 'wss://own-it-relay.sabti.dev' }}
+
 jobs:
   desktop:
     name: Package and run desktop on ${{ matrix.os }}
