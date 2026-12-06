@@ -15,5 +15,5 @@ object AppInfo {
     const val LEGACY_TECHNICAL_NAME = "again-and-again"
 
     /** The version of the app, shared by all targets. */
-    const val VERSION = "1.0.2"
+    const val VERSION = "1.0.3"
 }
