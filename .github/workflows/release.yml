@@ -189,10 +189,13 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # A tag with a hyphen, such as v1.0.4-rc.1, is a test build: a pre-release, never the latest release.
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: >-
-          gh release create "$GITHUB_REF_NAME" dist/*
-          --repo "$GITHUB_REPOSITORY" --verify-tag --title "own it $GITHUB_REF_NAME"
-          --notes "Choose your installer below. The README includes the Android, iOS simulator and unsigned iPhone installation steps."
+        run: |
+          kind=()
+          case "$GITHUB_REF_NAME" in *-*) kind=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* "${kind[@]}" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "own it $GITHUB_REF_NAME" \
+            --notes "Choose your installer below. The README includes the Android, iOS simulator and unsigned iPhone installation steps."
