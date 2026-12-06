@@ -1,8 +1,10 @@
 package dev.sabti.againandagain
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dev.sabti.againandagain.ui.App
@@ -25,13 +27,25 @@ class MainActivity : ComponentActivity() {
         val reminders = PhoneReminders(this)
         val scanner = PhoneQrScanner(this)
         setContent {
-            App(dependencies, sharedDrafts = sharedDrafts.receiveAsFlow(), reminders = reminders, qrScanner = scanner)
+            App(
+                dependencies,
+                sharedDrafts = sharedDrafts.receiveAsFlow(),
+                reminders = reminders,
+                qrScanner = scanner,
+                onThemeApplied = { _, isDark -> matchSystemBars(isDark) },
+            )
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+    }
+
+    // The status and navigation bar icons follow the app's colors, which may differ from the system's (D-089).
+    private fun matchSystemBars(isDark: Boolean) {
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { isDark }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     /** Opens the card editor filled in when another app shared text or a link with this app (D-046). */

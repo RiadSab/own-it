@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.sabti.againandagain.core.appearance.Appearance
 import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.ui.text.joinDelayLabel
 import dev.sabti.againandagain.ui.text.timeOfDayLabel
@@ -29,8 +30,8 @@ import dev.sabti.againandagain.ui.theme.ScreenScaffold
 import dev.sabti.againandagain.ui.theme.SectionCard
 
 /**
- * The settings: the delay before a new card joins the wheel, assistant apps and sync where the platform has them,
- * and the daily reminder where there is one.
+ * The settings: the appearance, the delay before a new card joins the wheel, assistant apps and sync where the
+ * platform has them, and the daily reminder where there is one.
  */
 @Composable
 fun SettingsScreen(
@@ -40,6 +41,8 @@ fun SettingsScreen(
     onPair: (() -> Unit)? = null,
     pairingLabel: String = "Pair a phone",
     onAssistantApps: (() -> Unit)? = null,
+    appearance: Appearance = Appearance.DEFAULT,
+    onSelectAppearance: ((Appearance) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     SettingsScreen(
@@ -50,6 +53,8 @@ fun SettingsScreen(
         onPair = onPair,
         pairingLabel = pairingLabel,
         onAssistantApps = onAssistantApps,
+        appearance = appearance,
+        onSelectAppearance = onSelectAppearance,
     )
 }
 
@@ -63,8 +68,11 @@ fun SettingsScreen(
     onPair: (() -> Unit)? = null,
     pairingLabel: String = "Pair a phone",
     onAssistantApps: (() -> Unit)? = null,
+    appearance: Appearance = Appearance.DEFAULT,
+    onSelectAppearance: ((Appearance) -> Unit)? = null,
 ) {
     ScreenScaffold(title = "Settings", onBack = onBack, modifier = modifier) {
+        onSelectAppearance?.let { SectionCard { AppearanceSection(selected = appearance, onSelect = it) } }
         SectionCard { JoinDelaySection(uiState = uiState, onUiEvent = onUiEvent) }
         onAssistantApps?.let {
             SectionCard {
@@ -91,6 +99,35 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun AppearanceSection(selected: Appearance, onSelect: (Appearance) -> Unit) {
+    Text(text = "Appearance", style = MaterialTheme.typography.titleMedium)
+    HintText("This choice applies to this device only.")
+    Appearance.entries.forEach { appearance ->
+        Row(
+            modifier = Modifier
+                .selectable(
+                    selected = appearance == selected,
+                    onClick = { onSelect(appearance) },
+                    role = Role.RadioButton,
+                )
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .testTag("appearance-${appearance.name.lowercase()}"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RadioButton(selected = appearance == selected, onClick = null)
+            Text(text = appearanceLabel(appearance), modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+private fun appearanceLabel(appearance: Appearance): String = when (appearance) {
+    Appearance.LIGHT -> "Light"
+    Appearance.DARK -> "Dark"
+    Appearance.SYSTEM -> "Same as the system"
 }
 
 @Composable

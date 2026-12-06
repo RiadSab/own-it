@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.sabti.againandagain.core.appearance.Appearance
 import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.ui.text.timeOfDayLabel
 import kotlin.test.Test
@@ -43,6 +44,26 @@ class SettingsScreenTest {
             ),
             events,
         )
+    }
+
+    @Test
+    fun appearanceShowsTheChoiceAndOffersTheOthers() = runComposeUiTest {
+        val picked = mutableListOf<Appearance>()
+        setContent {
+            SettingsScreen(
+                uiState = SettingsUiState(),
+                onUiEvent = {},
+                onBack = {},
+                appearance = Appearance.LIGHT,
+                onSelectAppearance = { picked += it },
+            )
+        }
+
+        onNodeWithTag("appearance-light").assertIsSelected()
+        onNodeWithText("Dark").performClick()
+        onNodeWithText("Same as the system").performClick()
+
+        assertEquals(listOf(Appearance.DARK, Appearance.SYSTEM), picked)
     }
 
     @Test

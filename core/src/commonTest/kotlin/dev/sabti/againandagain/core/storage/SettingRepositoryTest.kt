@@ -1,6 +1,7 @@
 package dev.sabti.againandagain.core.storage
 
 import app.cash.sqldelight.db.SqlDriver
+import dev.sabti.againandagain.core.appearance.Appearance
 import dev.sabti.againandagain.core.reminder.ReminderSettings
 import dev.sabti.againandagain.core.storage.db.WheelDatabase
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -66,6 +67,22 @@ class SettingRepositoryTest {
         queries.saveSetting(key = "reminder_minute_of_day", value_ = "5000")
 
         assertEquals(ReminderSettings(), settings.reminderSettings())
+    }
+
+    @Test
+    fun appearanceIsLightUntilAnotherIsSaved() = runSettingTest { settings ->
+        assertEquals(Appearance.LIGHT, settings.appearance())
+
+        settings.saveAppearance(Appearance.SYSTEM)
+
+        assertEquals(Appearance.SYSTEM, settings.appearance())
+    }
+
+    @Test
+    fun unreadableAppearanceFallsBackToLight() = runSettingTest { settings ->
+        WheelDatabase(driver).settingQueries.saveSetting(key = "appearance", value_ = "sepia")
+
+        assertEquals(Appearance.LIGHT, settings.appearance())
     }
 
     private fun runSettingTest(block: suspend TestScope.(SettingRepository) -> Unit) = runTest {

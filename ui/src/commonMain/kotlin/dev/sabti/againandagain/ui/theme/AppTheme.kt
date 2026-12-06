@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sabti.againandagain.core.appearance.Appearance
 import dev.sabti.againandagain.ui.resources.Res
 import dev.sabti.againandagain.ui.resources.bricolage
 import dev.sabti.againandagain.ui.resources.caudex_bold
@@ -26,10 +27,11 @@ import org.jetbrains.compose.resources.Font
 /**
  * The look of own it on every platform, taken from the sabti.dev design (D-077): light paper, coffee-brown actions,
  * a cream caramel for what is due, Caudex titles and Bricolage Grotesque text, with flat surfaces and thin rules.
- * Its dark mode is the site's dark brown one, and it follows the system's setting.
+ * Its dark mode is the site's dark brown one. Light is the default; the settings can pick dark or the system's
+ * setting (D-089).
  */
 @Composable
-fun AppTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun AppTheme(darkTheme: Boolean = Appearance.DEFAULT.isDark(), content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = appTypography(),
@@ -77,6 +79,15 @@ private fun appTypography(): Typography {
 }
 
 // The site's light palette: page #e1e1db, text #262625, muted #5f606b, links #6f3b1c, rules #cfcec5, band #d3d2c8.
+
+/** Whether this appearance shows the dark colors now, reading the system's setting for [Appearance.SYSTEM]. */
+@Composable
+fun Appearance.isDark(): Boolean = when (this) {
+    Appearance.LIGHT -> false
+    Appearance.DARK -> true
+    Appearance.SYSTEM -> isSystemInDarkTheme()
+}
+
 private val LightColors: ColorScheme = lightColorScheme(
     primary = Color(0xFF6F3B1C),
     onPrimary = Color(0xFFFFFFFF),

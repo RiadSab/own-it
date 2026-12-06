@@ -2,6 +2,7 @@ package dev.sabti.againandagain.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.sabti.againandagain.core.appearance.Appearance
 import dev.sabti.againandagain.ui.editor.CardDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -38,6 +40,27 @@ class AppNavigationTest {
             onNodeWithTag("add-card-dialog").assertIsDisplayed()
             onNodeWithTag("source").performScrollTo()
             onNodeWithText("https://docs.spring.io/tx.html").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun theAppStartsLightAndAnotherAppearanceAppliesAndIsKept() = runComposeUiTest {
+        TestWheel(Dispatchers.IO).use { testWheel ->
+            val dependencies =
+                AppDependencies(testWheel.wheel, refreshSignals = emptyFlow(), utcOffset = { Duration.ZERO })
+            val applied = mutableListOf<Pair<Appearance, Boolean>>()
+            setContent { App(dependencies, onThemeApplied = { appearance, isDark -> applied += appearance to isDark }) }
+
+            waitUntil(timeoutMillis = 5_000) { applied.isNotEmpty() }
+            assertEquals(Appearance.LIGHT to false, applied.last())
+
+            onNodeWithText("Settings").performClick()
+            onNodeWithTag("appearance-light").assertIsSelected()
+            onNodeWithText("Dark").performClick()
+
+            waitUntil(timeoutMillis = 5_000) { applied.last() == (Appearance.DARK to true) }
+            onNodeWithTag("appearance-dark").assertIsSelected()
+            waitUntil(timeoutMillis = 5_000) { runBlocking { testWheel.wheel.appearance() } == Appearance.DARK }
         }
     }
 

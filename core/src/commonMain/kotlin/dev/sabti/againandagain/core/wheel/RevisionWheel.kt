@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.core.wheel
 
+import dev.sabti.againandagain.core.appearance.Appearance
 import dev.sabti.againandagain.core.card.Card
 import dev.sabti.againandagain.core.card.CardSource
 import dev.sabti.againandagain.core.card.ChapterSuggestion
@@ -230,6 +231,12 @@ class RevisionWheel(
         settings.saveJoinDelay(delay)
         return JoinDelayResult.Saved(delay)
     }
+
+    /** Returns whether the app is light, dark or follows the system on this device (D-089). */
+    suspend fun appearance(): Appearance = settings.appearance()
+
+    /** Changes the appearance of this device. */
+    suspend fun setAppearance(appearance: Appearance) = settings.saveAppearance(appearance)
 
     /** Returns the daily reminder (D-047). */
     suspend fun reminderSettings(): ReminderSettings = settings.reminderSettings()
