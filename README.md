@@ -9,6 +9,7 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 ## Contents
 
 - [What it does](#what-it-does)
+- [Download the phone apps](#download-the-phone-apps)
 - [Requirements](#requirements)
 - [Run each target](#run-each-target)
 - [Connect an assistant app](#connect-an-assistant-app)
@@ -29,6 +30,15 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 - **Android extras.** A daily reminder and sharing a page from any app to create a card.
 - **Light or dark.** The app is light by default. Settings → Appearance switches it to dark or to the system's setting, on each device.
 
+## Download the phone apps
+
+Each [release](https://github.com/RiadSab/own-it/releases/latest) carries ready-made phone apps, built by GitHub Actions from the tagged commit, so you can try the phone side without the Android SDK or a Mac:
+
+- **Android:** download `own-it-android.apk` on the phone and open it. Android asks you to allow installs from your browser or file manager the first time. The APK is a debug build signed with a key that changes between releases, so uninstall an earlier one first.
+- **iPhone:** `own-it-iphone-unsigned.ipa` is unsigned, because apps outside the App Store must be signed for each tester. Sign and install it with your own Apple ID, for example with [xtool](https://github.com/xtool-org/xtool) on Linux, Windows (WSL) or macOS: run `xtool auth login` once, connect the iPhone by USB, then `xtool install own-it-iphone-unsigned.ipa`. On the iPhone, trust your developer profile in **Settings → General → VPN & Device Management**, and turn on **Developer Mode** if iOS asks. With a free Apple ID, the app opens for 7 days before it needs installing again.
+
+The desktop app, which the phones sync with and which the assistant apps connect to, runs from source on Windows, macOS and Linux, as described below.
+
 ## Requirements
 
 - **All targets:** a JDK, version 17 or newer, with `JAVA_HOME` set or `java` on the `PATH`. The Gradle wrapper downloads Gradle itself.
@@ -39,8 +49,8 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 Clone the repository and open a terminal in its folder:
 
 ```bash
-git clone <repository URL>
-cd again-and-again
+git clone https://github.com/RiadSab/own-it.git
+cd own-it
 ```
 
 On Windows, use `gradlew.bat` instead of `./gradlew` in every command below.
@@ -80,6 +90,22 @@ Open **own it** from the launcher.
 Open `iosApp/iosApp.xcodeproj` in Xcode, select the `iosApp` scheme and an iPhone or iPad simulator, and click Run. Xcode builds the Kotlin framework through the Gradle wrapper. To run on a device, select a development team under Signing & Capabilities and use a bundle identifier available to that team.
 
 iOS uses the shared wheel, editor, review, Undo and chapters, and pairs by scanning the QR code with the camera or by typing the code. Daily reminders and the share target are on Android only.
+
+#### Sync the simulator with the desktop app on the same Mac
+
+The simulator has no camera, so it pairs with a typed code. One Mac is enough to see a card cross from the desktop to the iPhone app:
+
+1. In a terminal, start the desktop app with a demo wheel, so your own cards are not touched:
+
+   ```bash
+   AGAIN_AND_AGAIN_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
+   ```
+
+   If macOS asks whether `java` may accept incoming network connections, click **Allow**.
+2. In the desktop app, add a card, then open **Settings → Pair a phone**. Keep this screen open.
+3. Run the iOS app in the simulator from Xcode. Tap **Pair** in the banner at the top.
+4. Type the first address that the desktop shows, for example `https://192.168.1.20:53217`, and the eight-character code, then tap **Pair**. If iOS asks for Local Network access, allow it.
+5. The simulator says **Paired with the computer.** and the desktop's card appears on its wheel. Review it in the simulator; the desktop shows the new review date within a few seconds.
 
 ### MCP server
 
