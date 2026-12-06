@@ -11,7 +11,9 @@ import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -51,8 +53,9 @@ internal class RelayPhoneTransport(private val origin: String) {
                     }
                 }
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
+        } catch (_: CancellationException) {
+            // A closing WebSocket can report its own end as a cancellation; only a cancelled sync stops here (D-103).
+            currentCoroutineContext().ensureActive()
         } catch (_: Exception) {
             // An exchange that already succeeded stays valid even if the WebSocket close failed.
         } finally {

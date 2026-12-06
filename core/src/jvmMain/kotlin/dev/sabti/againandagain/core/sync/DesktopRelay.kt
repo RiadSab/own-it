@@ -10,7 +10,9 @@ import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.random.Random
@@ -60,8 +62,10 @@ class DesktopRelay(private val origin: String, private val port: Int, registrati
                             }
                         }
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
+                } catch (_: CancellationException) {
+                    // A closing WebSocket can report its own end as a cancellation ("Channel was cancelled"). Only the
+                    // cancellation of this loop stops the registration; any other means: register again (D-103).
+                    currentCoroutineContext().ensureActive()
                 } catch (_: Exception) {
                     // A sleeping machine, restarted relay or local listener can recover on the next attempt.
                 } finally {
