@@ -21,6 +21,15 @@ class DesktopLaunchTest {
     }
 
     @Test
+    fun packagedAppUsesItsInstalledLauncherForStdio() {
+        val launcher = "/Applications/own it.app/Contents/MacOS/again-and-again"
+        val launch = currentDesktopLaunch("Main", { null }, packagedLauncher = launcher)
+
+        assertEquals(launcher, launch.command)
+        assertEquals(listOf("--mcp"), launch.args)
+    }
+
+    @Test
     fun windowsUsesJavaExeAndNoFolderMeansNoEnvironment() {
         val launch =
             currentDesktopLaunch("Main", { null }, javaHome = "C:\\jdk", classPath = "a.jar", osName = "Windows 11")

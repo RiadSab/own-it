@@ -9,7 +9,7 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 ## Contents
 
 - [What it does](#what-it-does)
-- [Download the phone apps](#download-the-phone-apps)
+- [Download and try own it](#download-and-try-own-it)
 - [Requirements](#requirements)
 - [Run each target](#run-each-target)
 - [Connect an assistant app](#connect-an-assistant-app)
@@ -30,14 +30,20 @@ The same wheel runs as a desktop app (Windows, macOS, Linux), an Android app and
 - **Android extras.** A daily reminder and sharing a page from any app to create a card.
 - **Light or dark.** The app is light by default. Settings → Appearance switches it to dark or to the system's setting, on each device.
 
-## Download the phone apps
+## Download and try own it
 
-Each [release](https://github.com/RiadSab/own-it/releases/latest) carries ready-made phone apps, built by GitHub Actions from the tagged commit, so you can try the phone side without the Android SDK or a Mac:
+Open the [latest GitHub Release](https://github.com/RiadSab/own-it/releases/latest) and choose your device.
 
-- **Android:** download `own-it-android.apk` on the phone and open it. Android asks you to allow installs from your browser or file manager the first time. The APK is a debug build signed with a key that changes between releases, so uninstall an earlier one first.
-- **iPhone:** `own-it-iphone-unsigned.ipa` is unsigned, because apps outside the App Store must be signed for each tester. Sign and install it with your own Apple ID, for example with [xtool](https://github.com/xtool-org/xtool) on Linux, Windows (WSL) or macOS: run `xtool auth login` once, connect the iPhone by USB, then `xtool install own-it-iphone-unsigned.ipa`. On the iPhone, trust your developer profile in **Settings → General → VPN & Device Management**, and turn on **Developer Mode** if iOS asks. With a free Apple ID, the app opens for 7 days before it needs installing again.
+| Device | Download | Open the app |
+|---|---|---|
+| Windows x64 | `own-it-windows-x64.msi` | Run the installer, then open **again-and-again** from Start. |
+| Mac with Apple silicon | `own-it-macos-arm64.dmg` | Open the disk image, drag **again-and-again** to Applications, and open it. This build is distributed without Apple notarization. If macOS blocks it, use the source instructions below. |
+| Ubuntu or Debian x64 | `own-it-linux-amd64.deb` | From the download folder, run `sudo apt install ./own-it-linux-amd64.deb`, then open **again-and-again** from the app menu. |
+| Android | `own-it-android.apk` | Open the APK on the phone and allow installation from the browser or file manager when prompted. Each release uses a fresh debug signing key. Sync cards before uninstalling an older build. |
+| iPhone or iPad simulator on an Apple silicon Mac | `own-it-ios-simulator-arm64.zip` | Open a booted iOS simulator in Xcode, unzip the download and drag **again-and-again.app** onto the simulator. Tap **own it**. |
+| Physical iPhone | `own-it-iphone-unsigned.ipa` | Sign and install the app with your Apple ID. With [xtool](https://github.com/xtool-org/xtool) and a connected iPhone, run `xtool auth login`, then `xtool install own-it-iphone-unsigned.ipa`. Trust your profile in **Settings → General → VPN & Device Management** and enable Developer Mode if prompted. |
 
-The desktop app, which the phones sync with and which the assistant apps connect to, runs from source on Windows, macOS and Linux, as described below.
+**First review, without an assistant account.** Open **Settings**, set **A new card joins the wheel** to **Right away**, and add a card. Choose **Show answer → Remembered**. The next review moves three days ahead. Choose **Undo** to bring the card back. To try the chat flow, choose **Settings → Connect assistant apps** on the desktop and connect your client.
 
 ## Requirements
 
@@ -126,7 +132,7 @@ After you change or update the server, run `installDist` again, then fully quit 
 3. Click **Connect** next to **Claude Desktop**, **Claude Code**, or **Codex and the ChatGPT desktop app**.
 4. Do what the screen says: quit Claude Desktop completely and open it again, or start a new Claude Code, Codex or ChatGPT desktop session.
 
-Each row shows **connected**, **not connected**, **not found** or **needs update**. The entry the app writes starts the desktop app itself with `--mcp`, with the same Java runtime and classpath, so there is no path to copy. Started that way, the app opens no window and serves the wheel over standard input and output. If you started the app with `AGAIN_AND_AGAIN_DATA_DIR`, the entry passes that folder on, so the assistant uses the same wheel.
+Each row shows **connected**, **not connected**, **not found** or **needs update**. The entry the app writes starts the desktop app itself with `--mcp`, using the installed launcher or, when running from Gradle, the current Java runtime and classpath. Started that way, the app opens no window and serves the wheel over standard input and output. If you started the app with `AGAIN_AND_AGAIN_DATA_DIR`, the entry passes that folder on, so the assistant uses the same wheel.
 
 | App | What **Connect** changes |
 |---|---|

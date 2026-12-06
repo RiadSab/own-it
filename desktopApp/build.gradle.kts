@@ -20,6 +20,13 @@ compose.desktop {
         mainClass = "dev.sabti.againandagain.desktop.MainKt"
 
         nativeDistributions {
+            // Ship the runtime used by SQLite, HTTPS pairing, Compose and the MCP server.
+            includeAllModules = true
+            windows {
+                menu = true
+                shortcut = true
+                upgradeUuid = "eca9727f-c160-4723-ac03-89ba7a55613a"
+            }
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "again-and-again"
             packageVersion = "1.0.0"

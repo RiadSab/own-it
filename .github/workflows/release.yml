@@ -1,7 +1,8 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 builds the phone apps from that commit and publishes them as a GitHub release.
+# Manual runs validate installers. Version tags publish the verified downloads.
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
@@ -9,6 +10,74 @@ permissions:
   contents: read
 
 jobs:
+  desktop:
+    name: Package and run desktop on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            task: packageDeb
+            ext: deb
+            asset: own-it-linux-amd64.deb
+          - os: windows-2022
+            task: packageMsi
+            ext: msi
+            asset: own-it-windows-x64.msi
+          - os: macos-26
+            task: packageDmg
+            ext: dmg
+            asset: own-it-macos-arm64.dmg
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the installer
+        shell: bash
+        run: |
+          ./gradlew :desktopApp:${{ matrix.task }}
+          mkdir -p dist
+          cp desktopApp/build/compose/binaries/main/${{ matrix.ext }}/*.${{ matrix.ext }} dist/${{ matrix.asset }}
+
+      - name: Open the Debian package and check its tools
+        if: runner.os == 'Linux'
+        run: |
+          dpkg-deb -x dist/*.deb "$RUNNER_TEMP/wheel install"
+          xvfb-run -a python3 .github/scripts/check-desktop-package.py "$RUNNER_TEMP/wheel install/opt/again-and-again/bin/again-and-again"
+
+      - name: Open the disk image and check its tools
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          mount="$RUNNER_TEMP/wheel disk"
+          hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$mount"
+          ditto "$mount/again-and-again.app" "$RUNNER_TEMP/wheel install/again-and-again.app"
+          hdiutil detach "$mount"
+          python3 .github/scripts/check-desktop-package.py "$RUNNER_TEMP/wheel install/again-and-again.app/Contents/MacOS/again-and-again"
+
+      - name: Open the MSI and check its tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem dist/*.msi).FullName
+          $install = Join-Path $env:RUNNER_TEMP 'wheel install'
+          $result = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$install`"" -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "MSI extraction failed with $($result.ExitCode)" }
+          $launcher = (Get-ChildItem -LiteralPath $install -Recurse -Filter again-and-again.exe).FullName
+          python .github/scripts/check-desktop-package.py "$launcher"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
   android:
     name: Build the Android APK
     runs-on: ubuntu-latest
@@ -66,9 +135,47 @@ jobs:
           path: dist/own-it-iphone-unsigned.ipa
           if-no-files-found: error
 
+  simulator:
+    name: Build and run the iOS simulator download
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build and zip the Apple silicon simulator app
+        run: |
+          test "$(uname -m)" = arm64
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+          mkdir -p dist
+          ditto -c -k --keepParent build/ios/Build/Products/Debug-iphonesimulator/again-and-again.app dist/own-it-ios-simulator-arm64.zip
+
+      - name: Launch the app from the download
+        run: |
+          ditto -x -k dist/own-it-ios-simulator-arm64.zip "$RUNNER_TEMP/simulator download"
+          .github/scripts/ios-simulator-screenshots.sh "$RUNNER_TEMP/simulator download/again-and-again.app" build/ios-screenshots
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: own-it-ios-simulator
+          path: dist/own-it-ios-simulator-arm64.zip
+          if-no-files-found: error
+
   publish:
     name: Publish the release
-    needs: [android, iphone]
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [desktop, android, iphone, simulator]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -83,6 +190,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
-          gh release create "$GITHUB_REF_NAME" dist/own-it-android.apk dist/own-it-iphone-unsigned.ipa
-          --repo "$GITHUB_REPOSITORY" --verify-tag --title "own it $GITHUB_REF_NAME" --generate-notes
-          --notes "Phone apps built from this tag. Android: install own-it-android.apk. iPhone: sign own-it-iphone-unsigned.ipa with your Apple ID, for example with xtool. The README explains both, and how to run the desktop app."
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY" --verify-tag --title "own it $GITHUB_REF_NAME"
+          --notes "Choose your installer below. The README includes the Android, iOS simulator and unsigned iPhone installation steps."
