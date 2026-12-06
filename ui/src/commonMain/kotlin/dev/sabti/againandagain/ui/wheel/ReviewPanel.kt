@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -28,6 +30,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -35,7 +40,12 @@ import dev.sabti.againandagain.ui.theme.HintText
 import dev.sabti.againandagain.ui.theme.StatusPill
 import dev.sabti.againandagain.ui.theme.StatusTone
 
-/** Reads and reviews the card under the wheel's pointer on the same panel. */
+/**
+ * Reads and reviews the card under the wheel's pointer on the same panel.
+ *
+ * @param scrollsInside scrolls a long card inside the panel, as on the desktop. On a phone the area under the wheel
+ *   scrolls instead, so the panel takes its full height (D-098).
+ */
 @Composable
 fun ReviewPanel(
     selectedCard: SelectedCard?,
@@ -44,6 +54,7 @@ fun ReviewPanel(
     modifier: Modifier = Modifier,
     hasSavedCards: Boolean = false,
     nextReviewLabel: String? = null,
+    scrollsInside: Boolean = true,
 ) {
     AnimatedContent(
         targetState = selectedCard,
@@ -66,7 +77,11 @@ fun ReviewPanel(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Column(
-                    modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    modifier = if (scrollsInside) {
+                        Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier
+                    },
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when {
@@ -117,7 +132,19 @@ fun ReviewPanel(
                         }
                     }
                 }
-                if (selected?.canReview == true) GradeActions(selected, onUiEvent)
+                if (selected?.canReview == true) {
+                    val grades = remember { BringIntoViewRequester() }
+                    GradeActions(selected, onUiEvent, Modifier.bringIntoViewRequester(grades))
+                    // When the answer opens on a phone, the grades scroll into view after the answer is laid out.
+                    if (!scrollsInside) {
+                        LaunchedEffect(selected.card.cardId, selected.card.isAnswerShown) {
+                            if (selected.card.isAnswerShown) {
+                                withFrameNanos { }
+                                grades.bringIntoView()
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -187,15 +214,22 @@ private fun GradeActions(selected: SelectedCard, onUiEvent: (WheelUiEvent) -> Un
             Button(onClick = { onUiEvent(WheelUiEvent.ShowAnswer(card.cardId)) }) { Text("Show answer") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(modifier = Modifier.weight(1f), enabled = card.isAnswerShown, onClick = {
-                onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = card.cardId))
-            }) {
-                Text("Remembered")
+            // Narrow padding keeps "Remembered" on one line on a 360 dp phone.
+            Button(
+                modifier = Modifier.weight(1f),
+                enabled = card.isAnswerShown,
+                contentPadding = GRADE_PADDING,
+                onClick = { onUiEvent(WheelUiEvent.Answer(remembered = true, cardId = card.cardId)) },
+            ) {
+                Text("Remembered", maxLines = 1)
             }
-            OutlinedButton(modifier = Modifier.weight(1f), enabled = card.isAnswerShown, onClick = {
-                onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = card.cardId))
-            }) {
-                Text("Forgot")
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                enabled = card.isAnswerShown,
+                contentPadding = GRADE_PADDING,
+                onClick = { onUiEvent(WheelUiEvent.Answer(remembered = false, cardId = card.cardId)) },
+            ) {
+                Text("Forgot", maxLines = 1)
             }
         }
     }
@@ -230,3 +264,5 @@ private fun AnswerBox(answer: String, modifier: Modifier = Modifier) {
 }
 
 private val MAX_PANEL_WIDTH = 560.dp
+
+private val GRADE_PADDING = PaddingValues(horizontal = 12.dp, vertical = 8.dp)

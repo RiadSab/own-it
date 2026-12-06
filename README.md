@@ -8,7 +8,7 @@ You ask an assistant such as Claude or Codex a technical question, for example h
 
 own it runs on Windows, macOS, Linux, Android and iOS from one Kotlin Multiplatform codebase. Your wheel stays on your devices: the phone syncs with the computer over your own Wi-Fi, with no account and no cloud.
 
-![The desktop app: the wheel on the left, the card under the pointer on the right](images/desktop-wheel.png)
+<img src="images/desktop-wheel.png" alt="The desktop app: the wheel on the left, the card under the pointer on the right" width="72%"> <img src="images/phone-wheel.png" alt="The phone app: the wheel on top, the card under it" width="25%">
 
 ## Try it
 

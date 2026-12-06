@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -130,20 +132,34 @@ fun WheelScreen(
                     contentAlignment = if (isNarrow) Alignment.TopCenter else Alignment.Center,
                 ) {
                     if (!uiState.isLoading) {
+                        // On a phone the whole area under the wheel scrolls, so a long card or the chapter suggestion
+                        // never squeezes the question; the wheel above it stays in place (D-086, D-098).
                         Column(
-                            modifier = Modifier.widthIn(max = 560.dp),
+                            modifier = Modifier.widthIn(max = 560.dp)
+                                .then(if (isNarrow) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            uiState.chapterSuggestion?.let { suggestion ->
-                                ChapterSuggestionCard(suggestion, onUiEvent = { onUiEvent(WheelUiEvent.Chapter(it)) })
+                            val suggestion: @Composable () -> Unit = {
+                                uiState.chapterSuggestion?.let { suggestion ->
+                                    ChapterSuggestionCard(
+                                        suggestion,
+                                        onUiEvent = { onUiEvent(WheelUiEvent.Chapter(it)) },
+                                        isCompact = isNarrow,
+                                    )
+                                }
                             }
+                            // On a phone the card under review comes first and keeps the room it needs; the
+                            // suggestion is one row under it (D-098).
+                            if (!isNarrow) suggestion()
                             ReviewPanel(
                                 selectedCard = uiState.selectedCard,
                                 hasSavedCards = uiState.cardCount > 0,
                                 nextReviewLabel = uiState.nextReviewLabel,
                                 onUiEvent = onUiEvent,
                                 onAddCard = onAddCard,
+                                scrollsInside = !isNarrow,
                             )
+                            if (isNarrow) suggestion()
                         }
                     }
                 }
