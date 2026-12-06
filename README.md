@@ -36,11 +36,11 @@ Open the [latest GitHub Release](https://github.com/RiadSab/own-it/releases/late
 
 | Device | Download | Open the app |
 |---|---|---|
-| Windows x64 | `own-it-windows-x64.msi` | Run the installer, then open **again-and-again** from Start. |
-| Mac with Apple silicon | `own-it-macos-arm64.dmg` | Open the disk image, drag **again-and-again** to Applications, and open it. This build is distributed without Apple notarization. If macOS blocks it, use the source instructions below. |
-| Ubuntu or Debian x64 | `own-it-linux-amd64.deb` | From the download folder, run `sudo apt install ./own-it-linux-amd64.deb`, then open **again-and-again** from the app menu. |
+| Windows x64 | `own-it-windows-x64.msi` | Run the installer, then open **own-it** from Start. |
+| Mac with Apple silicon | `own-it-macos-arm64.dmg` | Open the disk image, drag **own-it** to Applications, and open it. This build is distributed without Apple notarization. If macOS blocks it, use the source instructions below. |
+| Ubuntu or Debian x64 | `own-it-linux-amd64.deb` | From the download folder, run `sudo apt install ./own-it-linux-amd64.deb`, then open **own-it** from the app menu. |
 | Android | `own-it-android.apk` | Open the APK on the phone and allow installation from the browser or file manager when prompted. Each release uses a fresh debug signing key. Sync cards before uninstalling an older build. |
-| iPhone or iPad simulator on an Apple silicon Mac | `own-it-ios-simulator-arm64.zip` | Open a booted iOS simulator in Xcode, unzip the download and drag **again-and-again.app** onto the simulator. Tap **own it**. |
+| iPhone or iPad simulator on an Apple silicon Mac | `own-it-ios-simulator-arm64.zip` | Open a booted iOS simulator in Xcode, unzip the download and drag **own-it.app** onto the simulator. Tap **own it**. |
 | Physical iPhone | `own-it-iphone-unsigned.ipa` | Sign and install the app with your Apple ID. With [xtool](https://github.com/xtool-org/xtool) and a connected iPhone, run `xtool auth login`, then `xtool install own-it-iphone-unsigned.ipa`. Trust your profile in **Settings → General → VPN & Device Management** and enable Developer Mode if prompted. |
 
 **Your first minute, without an assistant account.** On the empty wheel, choose **Try sample cards**. Three cards join the wheel and one is due now. Choose **Show answer → Remembered**: the card's next review moves three days ahead. Choose **Undo** to bring it back. Delete the sample cards from **All cards** when you are done. To try the chat flow, choose **Settings → Connect assistant apps** on the desktop and connect your client; an installed app registers its own launcher, so nothing needs to be copied.
@@ -69,16 +69,16 @@ On Windows, use `gradlew.bat` instead of `./gradlew` in every command below.
 ./gradlew :desktopApp:run
 ```
 
-To try the app without touching your own wheel, give it an empty demo folder with the `AGAIN_AND_AGAIN_DATA_DIR` environment variable. Use an absolute path:
+To try the app without touching your own wheel, give it an empty demo folder with the `OWN_IT_DATA_DIR` environment variable. Use an absolute path:
 
 ```bash
-AGAIN_AND_AGAIN_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
+OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
 ```
 
 On Windows PowerShell:
 
 ```powershell
-$env:AGAIN_AND_AGAIN_DATA_DIR = "$PWD\build\demo-wheel"; .\gradlew.bat :desktopApp:run
+$env:OWN_IT_DATA_DIR = "$PWD\build\demo-wheel"; .\gradlew.bat :desktopApp:run
 ```
 
 ### Android app
@@ -104,7 +104,7 @@ The simulator has no camera, so it pairs with a typed code. One Mac is enough to
 1. In a terminal, start the desktop app with a demo wheel, so your own cards are not touched:
 
    ```bash
-   AGAIN_AND_AGAIN_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
+   OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel" ./gradlew :desktopApp:run
    ```
 
    If macOS asks whether `java` may accept incoming network connections, click **Allow**.
@@ -132,13 +132,13 @@ After you change or update the server, run `installDist` again, then fully quit 
 3. Click **Connect** next to **Claude Desktop**, **Claude Code**, or **Codex and the ChatGPT desktop app**.
 4. Do what the screen says: quit Claude Desktop completely and open it again, or start a new Claude Code, Codex or ChatGPT desktop session.
 
-Each row shows **connected**, **not connected**, **not found** or **needs update**. The entry the app writes starts the desktop app itself with `--mcp`, using the installed launcher or, when running from Gradle, the current Java runtime and classpath. Started that way, the app opens no window and serves the wheel over standard input and output. If you started the app with `AGAIN_AND_AGAIN_DATA_DIR`, the entry passes that folder on, so the assistant uses the same wheel.
+Each row shows **connected**, **not connected**, **not found** or **needs update**. The entry the app writes starts the desktop app itself with `--mcp`, using the installed launcher or, when running from Gradle, the current Java runtime and classpath. Started that way, the app opens no window and serves the wheel over standard input and output. If you started the app with `OWN_IT_DATA_DIR`, the entry passes that folder on, so the assistant uses the same wheel.
 
 | App | What **Connect** changes |
 |---|---|
-| Claude Desktop | Adds `again-and-again` under `mcpServers` in `claude_desktop_config.json`: `~/Library/Application Support/Claude` (macOS), `%APPDATA%\Claude` (Windows) or `~/.config/Claude` (Linux). |
-| Claude Code | Runs `claude mcp add-json --scope user again-and-again` with `alwaysLoad`, so new sessions wait for the wheel's tools. The app looks for `claude` on the `PATH` (`claude.exe` on Windows). |
-| Codex and the ChatGPT desktop app | Adds an `[mcp_servers.again-and-again]` table to `~/.codex/config.toml`, or to `config.toml` in `CODEX_HOME`. The Codex CLI, its IDE extension and the ChatGPT desktop app share this file. |
+| Claude Desktop | Adds `own-it` under `mcpServers` in `claude_desktop_config.json`: `~/Library/Application Support/Claude` (macOS), `%APPDATA%\Claude` (Windows) or `~/.config/Claude` (Linux). |
+| Claude Code | Runs `claude mcp add-json --scope user own-it` with `alwaysLoad`, so new sessions wait for the wheel's tools. The app looks for `claude` on the `PATH` (`claude.exe` on Windows). |
+| Codex and the ChatGPT desktop app | Adds an `[mcp_servers.own-it]` table to `~/.codex/config.toml`, or to `config.toml` in `CODEX_HOME`. The Codex CLI, its IDE extension and the ChatGPT desktop app share this file. |
 
 Before it changes a file, the app keeps the previous version next to it as `<file name>.own-it.bak`, and it never rewrites a file it cannot read safely. **Disconnect** removes only the wheel's entry. If you rebuild or move the app, the row says **needs update**; click **Update**.
 
@@ -158,7 +158,7 @@ On Windows:
 npx @modelcontextprotocol/inspector cmd /c mcpServer\build\install\mcpServer\bin\mcpServer.bat
 ```
 
-The Inspector prints a local address with an access token. Open that address, connect, and open the **Tools** tab. To use the demo wheel, add `-e AGAIN_AND_AGAIN_DATA_DIR="$(pwd)/build/demo-wheel"` before the script path. A short run:
+The Inspector prints a local address with an access token. Open that address, connect, and open the **Tools** tab. To use the demo wheel, add `-e OWN_IT_DATA_DIR="$(pwd)/build/demo-wheel"` before the script path. A short run:
 
 1. Call `remember` with topic `Spring transactions`, question `What does REQUIRES_NEW do?` and answer `It suspends the current transaction and runs the method in a new one.` The result says when the card is first reviewed.
 2. Call `asked_before` with the keywords `["REQUIRES_NEW", "propagation"]`. It returns the card, with the date it was saved.
@@ -182,8 +182,8 @@ Claude Desktop runs on macOS, Windows and Linux. In Claude Desktop, open the **C
 ```json
 {
   "mcpServers": {
-    "again-and-again": {
-      "command": "/absolute/path/to/again-and-again/mcpServer/build/install/mcpServer/bin/mcpServer"
+    "own-it": {
+      "command": "/absolute/path/to/own-it/mcpServer/build/install/mcpServer/bin/mcpServer"
     }
   }
 }
@@ -194,17 +194,17 @@ On Windows, start the script through `cmd`, and double every backslash:
 ```json
 {
   "mcpServers": {
-    "again-and-again": {
+    "own-it": {
       "command": "cmd",
-      "args": ["/c", "C:\\path\\to\\again-and-again\\mcpServer\\build\\install\\mcpServer\\bin\\mcpServer.bat"]
+      "args": ["/c", "C:\\path\\to\\own-it\\mcpServer\\build\\install\\mcpServer\\bin\\mcpServer.bat"]
     }
   }
 }
 ```
 
-Save the file, then quit Claude Desktop completely and open it again. The server name `again-and-again` is the project's technical name, so the tools appear as `again-and-again` in the app's connector list.
+Save the file, then quit Claude Desktop completely and open it again. The server name `own-it` is the project's technical name, so the tools appear as `own-it` in the app's connector list.
 
-If the server doesn't connect, read its log: `mcp-server-again-and-again.log` in `~/Library/Logs/Claude` (macOS), `%APPDATA%\Claude\logs` (Windows) or `~/.config/Claude/logs` (Linux). If it says Java is not found, add an `env` block next to `command` with `"JAVA_HOME": "/path/to/your/jdk"`.
+If the server doesn't connect, read its log: `mcp-server-own-it.log` in `~/Library/Logs/Claude` (macOS), `%APPDATA%\Claude\logs` (Windows) or `~/.config/Claude/logs` (Linux). If it says Java is not found, add an `env` block next to `command` with `"JAVA_HOME": "/path/to/your/jdk"`.
 
 #### Claude Code
 
@@ -213,7 +213,7 @@ These steps apply to the CLI and to Code sessions inside Claude Desktop. Registe
 On macOS or Linux, replace the example path with the absolute launcher path printed above.
 
 ```bash
-claude mcp add-json again-and-again '{"type":"stdio","command":"/absolute/path/to/again-and-again/mcpServer/build/install/mcpServer/bin/mcpServer","alwaysLoad":true}'
+claude mcp add-json own-it '{"type":"stdio","command":"/absolute/path/to/own-it/mcpServer/build/install/mcpServer/bin/mcpServer","alwaysLoad":true}'
 ```
 
 On Windows, run this in PowerShell from the project folder, outside a Claude Code session. Piping the JSON needs Claude Code v2.1.327 or later.
@@ -225,17 +225,17 @@ $launcher = (Resolve-Path -LiteralPath '.\mcpServer\build\install\mcpServer\bin\
     command = 'cmd'
     args = @('/c', $launcher)
     alwaysLoad = $true
-} | ConvertTo-Json -Compress | claude mcp add-json again-and-again -
+} | ConvertTo-Json -Compress | claude mcp add-json own-it -
 ```
 
-If you already registered the server, add `"alwaysLoad": true` alongside `"command"` in the existing `again-and-again` entry. Claude Code stores user and local entries in `~/.claude.json` (`%USERPROFILE%\.claude.json` on Windows). A local entry is under the project's path in `projects`. A project-scoped entry is in the project's `.mcp.json`.
+If you already registered the server, add `"alwaysLoad": true` alongside `"command"` in the existing `own-it` entry. Claude Code stores user and local entries in `~/.claude.json` (`%USERPROFILE%\.claude.json` on Windows). A local entry is under the project's path in `projects`. A project-scoped entry is in the project's `.mcp.json`.
 
-Start a new Code session and check that `/mcp` shows `again-and-again` connected. If Claude answered a question before the server connected, return to that chat once the connection is ready and ask *“Use the own it `remember` tool to save the key point of your last answer.”* After a successful save, the card appears in **All cards** within a few seconds. Its first review is tomorrow with the default delay.
+Start a new Code session and check that `/mcp` shows `own-it` connected. If Claude answered a question before the server connected, return to that chat once the connection is ready and ask *“Use the own it `remember` tool to save the key point of your last answer.”* After a successful save, the card appears in **All cards** within a few seconds. Its first review is tomorrow with the default delay.
 
 #### Codex and the ChatGPT desktop app
 
 ```bash
-codex mcp add again-and-again -- "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
+codex mcp add own-it -- "$(pwd)/mcpServer/build/install/mcpServer/bin/mcpServer"
 ```
 
 Check it with `codex mcp list`, or with `/mcp` in the Codex terminal UI. The ChatGPT desktop app reads the same configuration.
@@ -257,7 +257,7 @@ Any MCP client that can start a local stdio server can use the same start script
 
 ### With an assistant
 
-Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as above. Start the desktop app without `AGAIN_AND_AGAIN_DATA_DIR`, so it opens the same wheel as the server, and set **A new card joins the wheel** to **Right away** to see new cards due at once.
+Use Claude Desktop, Claude Code, Codex or the ChatGPT desktop app, connected as above. Start the desktop app without `OWN_IT_DATA_DIR`, so it opens the same wheel as the server, and set **A new card joins the wheel** to **Right away** to see new cards due at once.
 
 1. Ask a technical question, for example *"How does REQUIRES_NEW propagation work in Spring?"*. The assistant first calls `asked_before`, finds nothing, answers, then calls `remember`. The new card appears in the desktop app.
 2. In a new chat, ask the same thing in other words, for example *"What happens to the outer transaction when a method uses REQUIRES_NEW?"*. The assistant tells you that you asked this before and when, and asks you to answer first. Answer, and it grades you and calls `record_answer`. The card's next review date changes in the app.
@@ -277,15 +277,17 @@ If the phone cannot reach the computer, check three things. Both devices must be
 
 ## Data storage
 
-The desktop app and the MCP server keep the wheel in `again-and-again.db`, in the data folder of the OS:
+The desktop app and the MCP server keep the wheel in `own-it.db`, in the data folder of the OS:
 
 | OS | Folder |
 |---|---|
-| Windows | `%APPDATA%\again-and-again` |
-| macOS | `~/Library/Application Support/again-and-again` |
-| Linux | `$XDG_DATA_HOME/again-and-again`, or `~/.local/share/again-and-again` |
+| Windows | `%APPDATA%\own-it` |
+| macOS | `~/Library/Application Support/own-it` |
+| Linux | `$XDG_DATA_HOME/own-it`, or `~/.local/share/own-it` |
 
-Set `AGAIN_AND_AGAIN_DATA_DIR` to use another folder. The phone apps keep their own database and merge it with the desktop's when they sync.
+Set `OWN_IT_DATA_DIR` to use another folder. The phone apps keep their own database and merge it with the desktop's when they sync.
+
+Versions before 1.0.2 used the name `again-and-again` for this folder, the database file, the MCP server entry and the environment variable. The first start of 1.0.2 copies the old wheel into the new folder and leaves the old folder untouched as a backup; the phone apps rename their database in place. In **Settings → Connect assistant apps**, an entry under the old name shows **needs update**, and **Update** replaces it.
 
 ## Architecture
 

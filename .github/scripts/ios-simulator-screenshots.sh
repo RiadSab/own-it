@@ -26,7 +26,7 @@ is_running() {
 }
 
 save_crash_reports() {
-    find "$HOME/Library/Logs/DiagnosticReports" -name 'again-and-again*' -exec cp {} "$out" \; 2>/dev/null || true
+    find "$HOME/Library/Logs/DiagnosticReports" -name 'own-it*' -exec cp {} "$out" \; 2>/dev/null || true
 }
 
 for name in "${devices[@]}"; do

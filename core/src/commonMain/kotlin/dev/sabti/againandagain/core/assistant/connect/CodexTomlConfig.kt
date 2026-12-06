@@ -3,7 +3,7 @@ package dev.sabti.againandagain.core.assistant.connect
 import dev.sabti.againandagain.core.AppInfo
 
 // Codex's `config.toml`, shared by the Codex CLI, its IDE extension and the ChatGPT desktop app. The wheel owns two
-// tables, `[mcp_servers.again-and-again]` and its `.env` table, and edits only those lines (D-084).
+// tables, `[mcp_servers.own-it]` and its `.env` table, and edits only those lines (D-084, D-095).
 
 /** Returns how Codex's `config.toml` [text] starts the wheel, or `null` when it has no readable entry for it. */
 fun tomlServerLaunch(text: String?, name: String = AppInfo.TECHNICAL_NAME): ServerLaunch? {
@@ -89,7 +89,7 @@ private fun isTableHeader(line: String): Boolean = line.trimStart().let { it.sta
 private fun isServerTable(keys: List<String>, name: String): Boolean =
     keys.size >= 2 && keys[0] == "mcp_servers" && keys[1] == name
 
-// The dotted key of a table header such as `[mcp_servers."again-and-again".env]`, with quotes removed.
+// The dotted key of a table header such as `[mcp_servers."own-it".env]`, with quotes removed.
 private fun headerName(line: String): List<String>? {
     val inside = line.trim().substringBefore('#').trim()
     if (!inside.startsWith("[") || !inside.endsWith("]")) return null

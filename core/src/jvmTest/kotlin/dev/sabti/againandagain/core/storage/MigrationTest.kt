@@ -19,7 +19,7 @@ class MigrationTest {
     @OptIn(ExperimentalPathApi::class)
     @Test
     fun databaseFromVersionOneGainsTheSettingTableAndKeepsItsCards() = runTest {
-        val folder = createTempDirectory("again-and-again-migration")
+        val folder = createTempDirectory("own-it-migration")
         try {
             val file = folder.resolve(DATABASE_FILE_NAME)
             // A database file as version 1 of the schema created it, with one card.
@@ -53,7 +53,7 @@ class MigrationTest {
     @OptIn(ExperimentalPathApi::class)
     @Test
     fun databaseFromVersionTwoKeepsReviewsAndSettingsAndInitializesSyncMetadata() = runTest {
-        val folder = createTempDirectory("again-and-again-migration-two")
+        val folder = createTempDirectory("own-it-migration-two")
         try {
             val file = folder.resolve(DATABASE_FILE_NAME)
             DriverManager.getConnection("jdbc:sqlite:$file").use { connection ->

@@ -43,7 +43,7 @@ class McpServerTest {
     @OptIn(ExperimentalPathApi::class)
     @Test
     fun assistantCanSaveACardAndFindItAgainInOtherWords() {
-        val folder = createTempDirectory("again-and-again-mcp")
+        val folder = createTempDirectory("own-it-mcp")
         try {
             createSqlDriver(folder.resolve(DATABASE_FILE_NAME)).use { driver ->
                 val database = WheelDatabase(driver)
@@ -78,7 +78,7 @@ class McpServerTest {
                             },
                         )
                         assertEquals(
-                            "again-and-again",
+                            "own-it",
                             initialize["serverInfo"]?.jsonObject?.get("name")?.jsonPrimitive?.content,
                         )
                         val instructions = initialize["instructions"]?.jsonPrimitive?.content.orEmpty()

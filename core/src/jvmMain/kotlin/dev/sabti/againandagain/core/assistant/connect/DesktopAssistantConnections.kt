@@ -66,41 +66,56 @@ class DesktopAssistantConnections(
         listOf(
             AssistantConnection(
                 AssistantApp.CLAUDE_DESKTOP,
-                connectionStatus(
-                    claudeDesktopConfig.parent.isDirectory(),
-                    jsonServerLaunch(read(claudeDesktopConfig)),
-                    launch,
-                ),
+                jsonStatus(claudeDesktopConfig.parent.isDirectory(), read(claudeDesktopConfig)),
             ),
             AssistantConnection(
                 AssistantApp.CLAUDE_CODE,
-                connectionStatus(claude != null, jsonServerLaunch(read(claudeCodeConfig)), launch),
+                jsonStatus(claude != null, read(claudeCodeConfig)),
                 canConnect = claude != null,
             ),
             AssistantConnection(
                 AssistantApp.CODEX,
-                connectionStatus(codexConfig.parent.isDirectory(), tomlServerLaunch(read(codexConfig)), launch),
+                read(codexConfig).let { text ->
+                    connectionStatus(
+                        codexConfig.parent.isDirectory(),
+                        tomlServerLaunch(text),
+                        launch,
+                        hasLegacyEntry = tomlServerLaunch(text, AppInfo.LEGACY_TECHNICAL_NAME) != null,
+                    )
+                },
             ),
         )
     }
 
     override suspend fun connect(app: AssistantApp): ConnectResult = withContext(dispatcher) {
         when (app) {
-            AssistantApp.CLAUDE_DESKTOP -> edit(claudeDesktopConfig) { jsonWithServer(it, launch) }
-            AssistantApp.CODEX -> edit(codexConfig) { tomlWithServer(it, launch) }
+            AssistantApp.CLAUDE_DESKTOP -> edit(claudeDesktopConfig) { text ->
+                withoutLegacyEntry(text, ::jsonWithoutServer) { jsonWithServer(it, launch) }
+            }
+
+            AssistantApp.CODEX -> edit(codexConfig) { text ->
+                withoutLegacyEntry(text, ::tomlWithoutServer) { tomlWithServer(it, launch) }
+            }
+
             AssistantApp.CLAUDE_CODE -> connectClaudeCode()
         }
     }
 
     override suspend fun disconnect(app: AssistantApp): ConnectResult = withContext(dispatcher) {
         when (app) {
-            AssistantApp.CLAUDE_DESKTOP -> edit(claudeDesktopConfig) { jsonWithoutServer(it) }
+            AssistantApp.CLAUDE_DESKTOP -> edit(claudeDesktopConfig) { text ->
+                withoutLegacyEntry(text, ::jsonWithoutServer) { jsonWithoutServer(it) }
+            }
 
-            AssistantApp.CODEX -> edit(codexConfig) { tomlWithoutServer(it) }
+            AssistantApp.CODEX -> edit(codexConfig) { text ->
+                withoutLegacyEntry(text, ::tomlWithoutServer) { tomlWithoutServer(it) }
+            }
 
             AssistantApp.CLAUDE_CODE -> {
                 val claude = findClaude() ?: return@withContext ConnectResult.Failed(ConnectProblem.COMMAND_FAILED)
-                if (runCommand.run(removeCommand(claude), input = null) == 0) {
+                removeLegacyClaudeCodeEntry(claude)
+                val text = read(claudeCodeConfig)
+                if (jsonServerLaunch(text) == null || runCommand.run(removeCommand(claude), input = null) == 0) {
                     ConnectResult.Done
                 } else {
                     ConnectResult.Failed(ConnectProblem.COMMAND_FAILED)
@@ -113,6 +128,7 @@ class DesktopAssistantConnections(
     // through standard input, which avoids quoting it on Windows; older versions take it as an argument instead.
     private fun connectClaudeCode(): ConnectResult {
         val claude = findClaude() ?: return ConnectResult.Failed(ConnectProblem.COMMAND_FAILED)
+        removeLegacyClaudeCodeEntry(claude)
         if (jsonServerLaunch(read(claudeCodeConfig)) != null) runCommand.run(removeCommand(claude), input = null)
         val entry = jsonServerEntry(
             launch,
@@ -124,7 +140,22 @@ class DesktopAssistantConnections(
         return if (added) ConnectResult.Done else ConnectResult.Failed(ConnectProblem.COMMAND_FAILED)
     }
 
-    private fun removeCommand(claude: String) = listOf(claude, "mcp", "remove", AppInfo.TECHNICAL_NAME, "-s", "user")
+    private fun removeCommand(claude: String, name: String = AppInfo.TECHNICAL_NAME) =
+        listOf(claude, "mcp", "remove", name, "-s", "user")
+
+    // An entry from a version before D-095 would give Claude Code the wheel's tools twice.
+    private fun removeLegacyClaudeCodeEntry(claude: String) {
+        if (jsonServerLaunch(read(claudeCodeConfig), AppInfo.LEGACY_TECHNICAL_NAME) != null) {
+            runCommand.run(removeCommand(claude, AppInfo.LEGACY_TECHNICAL_NAME), input = null)
+        }
+    }
+
+    private fun jsonStatus(isAppFound: Boolean, text: String?): ConnectionStatus = connectionStatus(
+        isAppFound,
+        jsonServerLaunch(text),
+        launch,
+        hasLegacyEntry = jsonServerLaunch(text, AppInfo.LEGACY_TECHNICAL_NAME) != null,
+    )
 
     // Looks for `claude` on the PATH. On Windows only the native `claude.exe` is used, since an npm `claude.cmd`
     // would need its JSON argument quoted for cmd.exe.

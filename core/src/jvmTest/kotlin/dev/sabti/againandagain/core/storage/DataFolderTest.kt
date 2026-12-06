@@ -14,13 +14,13 @@ class DataFolderTest {
                 home = "C:\\Users\\ana",
             )
 
-        assertEquals(Path("C:\\Users\\ana\\AppData\\Roaming", "again-and-again"), folder)
+        assertEquals(Path("C:\\Users\\ana\\AppData\\Roaming", "own-it"), folder)
     }
 
     @Test
     fun windowsWithoutAppDataFallsBackToTheHomeFolder() {
         assertEquals(
-            Path("C:\\Users\\ana", "AppData", "Roaming", "again-and-again"),
+            Path("C:\\Users\\ana", "AppData", "Roaming", "own-it"),
             dataFolder(env(), osName = "Windows 11", home = "C:\\Users\\ana"),
         )
     }
@@ -28,7 +28,7 @@ class DataFolderTest {
     @Test
     fun macOsUsesApplicationSupport() {
         assertEquals(
-            Path("/Users/ana", "Library", "Application Support", "again-and-again"),
+            Path("/Users/ana", "Library", "Application Support", "own-it"),
             dataFolder(env(), osName = "Mac OS X", home = "/Users/ana"),
         )
     }
@@ -36,7 +36,7 @@ class DataFolderTest {
     @Test
     fun linuxUsesXdgDataHome() {
         assertEquals(
-            Path("/data/ana", "again-and-again"),
+            Path("/data/ana", "own-it"),
             dataFolder(env("XDG_DATA_HOME" to "/data/ana"), osName = "Linux", home = "/home/ana"),
         )
     }
@@ -44,7 +44,7 @@ class DataFolderTest {
     @Test
     fun linuxWithoutXdgDataHomeUsesLocalShare() {
         assertEquals(
-            Path("/home/ana", ".local", "share", "again-and-again"),
+            Path("/home/ana", ".local", "share", "own-it"),
             dataFolder(env(), osName = "Linux", home = "/home/ana"),
         )
     }
@@ -52,7 +52,7 @@ class DataFolderTest {
     @Test
     fun blankVariablesAreIgnored() {
         assertEquals(
-            Path("/home/ana", ".local", "share", "again-and-again"),
+            Path("/home/ana", ".local", "share", "own-it"),
             dataFolder(env("XDG_DATA_HOME" to " ", DATA_FOLDER_VARIABLE to ""), osName = "Linux", home = "/home/ana"),
         )
     }

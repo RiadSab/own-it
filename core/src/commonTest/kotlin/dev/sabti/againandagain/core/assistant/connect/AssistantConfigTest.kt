@@ -13,7 +13,7 @@ class AssistantConfigTest {
     private val launch = ServerLaunch(
         command = "C:\\Program Files\\Java\\bin\\java.exe",
         args = listOf("-cp", "a.jar;b \"quoted\".jar", "dev.sabti.Main", MCP_SERVER_FLAG),
-        env = mapOf("AGAIN_AND_AGAIN_DATA_DIR" to "/home/me/demo wheel"),
+        env = mapOf("OWN_IT_DATA_DIR" to "/home/me/demo wheel"),
     )
 
     @Test
@@ -45,7 +45,7 @@ class AssistantConfigTest {
 
         val root = Json.parseToJsonElement(after).jsonObject
         assertEquals(JsonPrimitive("dark"), root["theme"])
-        assertEquals(setOf("files", "again-and-again"), root["mcpServers"]?.jsonObject?.keys)
+        assertEquals(setOf("files", "own-it"), root["mcpServers"]?.jsonObject?.keys)
         assertEquals(launch, jsonServerLaunch(after))
         assertEquals(ServerLaunch("npx", listOf("-y", "files")), jsonServerLaunch(after, name = "files"))
     }
@@ -98,7 +98,7 @@ class AssistantConfigTest {
         assertEquals(ConfigEdit.Unreadable, jsonWithServer("[1, 2]", launch))
         assertEquals(ConfigEdit.Unreadable, jsonWithServer("""{"mcpServers": []}""", launch))
         assertEquals(ConfigEdit.Unreadable, jsonWithoutServer("{ not json"))
-        assertNull(jsonServerLaunch("""{"mcpServers":{"again-and-again":{"command":3}}}"""))
+        assertNull(jsonServerLaunch("""{"mcpServers":{"own-it":{"command":3}}}"""))
     }
 
     @Test
@@ -114,8 +114,8 @@ class AssistantConfigTest {
         val after = assertIs<ConfigEdit.Changed>(tomlWithServer(before, launch)).text
 
         assertTrue(after.startsWith(before))
-        assertTrue("[mcp_servers.again-and-again]\n" in after)
-        assertTrue("[mcp_servers.again-and-again.env]\n" in after)
+        assertTrue("[mcp_servers.own-it]\n" in after)
+        assertTrue("[mcp_servers.own-it.env]\n" in after)
         assertEquals(launch, tomlServerLaunch(after))
         assertEquals(
             ServerLaunch("npx", listOf("-y", "@upstash/context7-mcp")),
@@ -131,14 +131,14 @@ class AssistantConfigTest {
         val after = assertIs<ConfigEdit.Changed>(tomlWithServer(withMore, launch)).text
 
         assertEquals(launch, tomlServerLaunch(after))
-        assertEquals(1, Regex("""\[mcp_servers\.again-and-again]""").findAll(after).count())
+        assertEquals(1, Regex("""\[mcp_servers\.own-it]""").findAll(after).count())
         assertTrue("[profiles.work]\nmodel = \"other\"\n" in after)
         assertTrue(after.startsWith("model = \"gpt\"\n"))
     }
 
     @Test
     fun quotedTomlHeadersAndLiteralStringsAreRead() {
-        val text = "[mcp_servers.\"again-and-again\"]\ncommand = 'C:\\java.exe'\nargs = [ \"--mcp\" ] # flag\n"
+        val text = "[mcp_servers.\"own-it\"]\ncommand = 'C:\\java.exe'\nargs = [ \"--mcp\" ] # flag\n"
 
         assertEquals(ServerLaunch("C:\\java.exe", listOf("--mcp")), tomlServerLaunch(text))
         assertNull(tomlServerLaunch(assertIs<ConfigEdit.Changed>(tomlWithoutServer(text)).text))
@@ -156,7 +156,7 @@ class AssistantConfigTest {
 
     @Test
     fun aWheelConfiguredInAnotherTomlFormIsNeverDuplicated() {
-        val inline = "mcp_servers.again-and-again.command = \"java\"\n"
+        val inline = "mcp_servers.own-it.command = \"java\"\n"
 
         assertEquals(ConfigEdit.Unreadable, tomlWithServer(inline, launch))
         assertEquals(ConfigEdit.Unreadable, tomlWithoutServer(inline))

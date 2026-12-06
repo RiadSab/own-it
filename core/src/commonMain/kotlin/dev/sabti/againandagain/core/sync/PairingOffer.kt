@@ -1,5 +1,6 @@
 package dev.sabti.againandagain.core.sync
 
+import dev.sabti.againandagain.core.AppInfo
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -12,7 +13,7 @@ data class PairingOffer(
     val addresses: List<String>,
     val identity: SyncIdentity,
     val certificateSha256: String,
-    val app: String = "again-and-again",
+    val app: String = AppInfo.TECHNICAL_NAME,
     val version: Int = 2,
 ) {
     /** Encodes the QR payload. The bearer secret belongs only in the QR code and local settings. */
@@ -28,7 +29,8 @@ data class PairingOffer(
                 when {
                     offer.version != 2 -> SyncDecode.UnsupportedVersion
 
-                    offer.app != "again-and-again" || offer.addresses.isEmpty() ||
+                    // A desktop of an earlier version still names the app with its legacy name (D-095).
+                    offer.app !in ACCEPTED_APPS || offer.addresses.isEmpty() ||
                         offer.addresses.any { normalizeSyncAddress(it) == null } ||
                         offer.identity.databaseId.isBlank() || offer.identity.secret.length < 32 ||
                         !isCertificateFingerprint(offer.certificateSha256) -> SyncDecode.Invalid
@@ -55,3 +57,5 @@ fun normalizeSyncAddress(text: String): String? {
     if (match.groupValues[2].toInt() !in 1..65535) return null
     return value
 }
+
+private val ACCEPTED_APPS = setOf(AppInfo.TECHNICAL_NAME, AppInfo.LEGACY_TECHNICAL_NAME)

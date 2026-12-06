@@ -19,6 +19,10 @@ class PairingOfferTest {
         )
         assertEquals(offer, assertIs<SyncDecode.Valid<PairingOffer>>(PairingOffer.decode(offer.toJson())).value)
         assertEquals(SyncDecode.Invalid, PairingOffer.decode(offer.copy(app = "another-app").toJson()))
+        assertEquals("own-it", offer.app)
+        // A desktop of an earlier version still names the app again-and-again (D-095).
+        val legacy = offer.copy(app = "again-and-again")
+        assertEquals(SyncDecode.Valid(legacy), PairingOffer.decode(legacy.toJson()))
         assertEquals(SyncDecode.UnsupportedVersion, PairingOffer.decode(offer.copy(version = 1).toJson()))
         assertEquals(SyncDecode.Invalid, PairingOffer.decode(offer.copy(addresses = emptyList()).toJson()))
         assertEquals(SyncDecode.Invalid, PairingOffer.decode(offer.copy(certificateSha256 = "ABC").toJson()))

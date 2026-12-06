@@ -20,11 +20,11 @@
 			path = Info.plist;
 			sourceTree = "<group>";
 		};
-		AA1000000000000000000004 /* again-and-again.app */ = {
+		AA1000000000000000000004 /* own-it.app */ = {
 			isa = PBXFileReference;
 			explicitFileType = wrapper.application;
 			includeInIndex = 0;
-			path = "again-and-again.app";
+			path = "own-it.app";
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		AA1000000000000000000005 /* Compile Kotlin framework */ = {
@@ -61,7 +61,7 @@
 		};
 		AA1000000000000000000009 /* Products */ = {
 			isa = PBXGroup;
-			children = (AA1000000000000000000004 /* again-and-again.app */);
+			children = (AA1000000000000000000004 /* own-it.app */);
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -76,8 +76,8 @@
 			buildRules = ();
 			dependencies = ();
 			name = iosApp;
-			productName = "again-and-again";
-			productReference = AA1000000000000000000004 /* again-and-again.app */;
+			productName = "own-it";
+			productReference = AA1000000000000000000004 /* own-it.app */;
 			productType = "com.apple.product-type.application";
 		};
 		AA100000000000000000000B /* Project object */ = {

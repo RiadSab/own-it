@@ -31,7 +31,7 @@ class SqlDriverTest {
     @OptIn(ExperimentalPathApi::class)
     @Test
     fun databaseFileIsCreatedWithItsFolderAndKeepsCardsAfterReopening() = runTest {
-        val folder = createTempDirectory("again-and-again-test")
+        val folder = createTempDirectory("own-it-test")
         val file = folder.resolve("data").resolve(DATABASE_FILE_NAME)
         try {
             createSqlDriver(file).use { driver ->

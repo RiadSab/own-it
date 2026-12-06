@@ -22,7 +22,7 @@ class SharedDatabaseFileTest {
     @Test
     fun twoProcessesReviewingTheSameCardAtOnceLoseNoReview() {
         // Two drivers on one file stand for two processes, such as two assistant apps that each run the MCP server.
-        val folder = createTempDirectory("again-and-again-shared")
+        val folder = createTempDirectory("own-it-shared")
         try {
             val file = folder.resolve(DATABASE_FILE_NAME)
             createSqlDriver(file).use { first ->

@@ -55,7 +55,7 @@ class RememberConcurrencyTest {
 
     @OptIn(ExperimentalPathApi::class)
     private fun withTwoWheels(block: suspend kotlinx.coroutines.CoroutineScope.(List<RevisionWheel>) -> Unit) {
-        val folder = createTempDirectory("again-and-again-remember")
+        val folder = createTempDirectory("own-it-remember")
         try {
             createSqlDriver(folder.resolve(DATABASE_FILE_NAME)).use { first ->
                 createSqlDriver(folder.resolve(DATABASE_FILE_NAME)).use { second ->

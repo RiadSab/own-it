@@ -34,7 +34,7 @@ class DataVersionWatcherTest {
 
     @Test
     fun aCardSavedByAnotherProcessIsNoticedWithinTwoSeconds() = runTest {
-        val folder = createTempDirectory("again-and-again-watch")
+        val folder = createTempDirectory("own-it-watch")
         try {
             val file = folder.resolve(DATABASE_FILE_NAME)
             createSqlDriver(file).use { app ->

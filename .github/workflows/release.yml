@@ -49,7 +49,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           dpkg-deb -x dist/*.deb "$RUNNER_TEMP/wheel install"
-          xvfb-run -a python3 .github/scripts/check-desktop-package.py "$RUNNER_TEMP/wheel install/opt/again-and-again/bin/again-and-again"
+          xvfb-run -a python3 .github/scripts/check-desktop-package.py "$RUNNER_TEMP/wheel install/opt/own-it/bin/own-it"
 
       - name: Open the disk image and check its tools
         if: runner.os == 'macOS'
@@ -57,9 +57,9 @@ jobs:
           test "$(uname -m)" = arm64
           mount="$RUNNER_TEMP/wheel disk"
           hdiutil attach dist/*.dmg -readonly -nobrowse -mountpoint "$mount"
-          ditto "$mount/again-and-again.app" "$RUNNER_TEMP/wheel install/again-and-again.app"
+          ditto "$mount/own-it.app" "$RUNNER_TEMP/wheel install/own-it.app"
           hdiutil detach "$mount"
-          python3 .github/scripts/check-desktop-package.py "$RUNNER_TEMP/wheel install/again-and-again.app/Contents/MacOS/again-and-again"
+          python3 .github/scripts/check-desktop-package.py "$RUNNER_TEMP/wheel install/own-it.app/Contents/MacOS/own-it"
 
       - name: Open the MSI and check its tools
         if: runner.os == 'Windows'
@@ -69,7 +69,7 @@ jobs:
           $install = Join-Path $env:RUNNER_TEMP 'wheel install'
           $result = Start-Process msiexec.exe -ArgumentList "/a `"$msi`" /qn TARGETDIR=`"$install`"" -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "MSI extraction failed with $($result.ExitCode)" }
-          $launcher = (Get-ChildItem -LiteralPath $install -Recurse -Filter again-and-again.exe).FullName
+          $launcher = (Get-ChildItem -LiteralPath $install -Recurse -Filter own-it.exe).FullName
           python .github/scripts/check-desktop-package.py "$launcher"
 
       - uses: actions/upload-artifact@v7
@@ -159,12 +159,12 @@ jobs:
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
           mkdir -p dist
-          ditto -c -k --keepParent build/ios/Build/Products/Debug-iphonesimulator/again-and-again.app dist/own-it-ios-simulator-arm64.zip
+          ditto -c -k --keepParent build/ios/Build/Products/Debug-iphonesimulator/own-it.app dist/own-it-ios-simulator-arm64.zip
 
       - name: Launch the app from the download
         run: |
           ditto -x -k dist/own-it-ios-simulator-arm64.zip "$RUNNER_TEMP/simulator download"
-          .github/scripts/ios-simulator-screenshots.sh "$RUNNER_TEMP/simulator download/again-and-again.app" build/ios-screenshots
+          .github/scripts/ios-simulator-screenshots.sh "$RUNNER_TEMP/simulator download/own-it.app" build/ios-screenshots
 
       - uses: actions/upload-artifact@v7
         with:

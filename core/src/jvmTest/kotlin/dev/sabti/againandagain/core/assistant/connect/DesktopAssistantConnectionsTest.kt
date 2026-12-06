@@ -93,7 +93,7 @@ class DesktopAssistantConnectionsTest {
         assertEquals(launch, tomlServerLaunch(config.readText()))
         assertEquals(ConnectionStatus.CONNECTED, connections.status(AssistantApp.CODEX))
 
-        val inline = "mcp_servers.again-and-again.command = \"java\"\n"
+        val inline = "mcp_servers.own-it.command = \"java\"\n"
         config.writeText(inline)
         assertEquals(ConnectResult.Failed(ConnectProblem.UNREADABLE_CONFIG), connections.connect(AssistantApp.CODEX))
         assertEquals(inline, config.readText())
@@ -109,26 +109,59 @@ class DesktopAssistantConnectionsTest {
 
         val (command, input) = commands.single()
         assertEquals(
-            listOf(bin.resolve("claude").toString(), "mcp", "add-json", "--scope", "user", "again-and-again", "-"),
+            listOf(bin.resolve("claude").toString(), "mcp", "add-json", "--scope", "user", "own-it", "-"),
             command,
         )
-        assertEquals(launch, jsonServerLaunch("""{"mcpServers":{"again-and-again":$input}}"""))
+        assertEquals(launch, jsonServerLaunch("""{"mcpServers":{"own-it":$input}}"""))
         assertTrue("\"alwaysLoad\":true" in input.orEmpty())
     }
 
     @Test
     fun anExistingClaudeCodeEntryIsRemovedFirstAndOlderVersionsGetTheJsonAsAnArgument() = runTest {
         installClaude()
-        home.resolve(".claude.json").writeText("""{"mcpServers":{"again-and-again":{"command":"old"}}}""")
+        home.resolve(".claude.json").writeText("""{"mcpServers":{"own-it":{"command":"old"}}}""")
         val connections = connections(StandardTestDispatcher(testScheduler))
         assertEquals(ConnectionStatus.OUTDATED, connections.status(AssistantApp.CLAUDE_CODE))
         exitCode = 1
 
         assertEquals(ConnectResult.Failed(ConnectProblem.COMMAND_FAILED), connections.connect(AssistantApp.CLAUDE_CODE))
 
-        assertEquals(listOf("mcp", "remove", "again-and-again", "-s", "user"), commands[0].first.drop(1))
+        assertEquals(listOf("mcp", "remove", "own-it", "-s", "user"), commands[0].first.drop(1))
         assertEquals("-", commands[1].first.last())
         assertTrue(commands[2].first.last().startsWith("{"))
+    }
+
+    @Test
+    fun entriesUnderTheLegacyNameNeedUpdateAndAreReplacedOnConnect() = runTest {
+        installClaude()
+        val desktop = home.resolve(".config/Claude/claude_desktop_config.json")
+        desktop.parent.createDirectories()
+        desktop.writeText("""{"mcpServers":{"files":{"command":"npx"},"again-and-again":{"command":"old"}}}""")
+        val codex = home.resolve(".codex/config.toml")
+        codex.parent.createDirectories()
+        codex.writeText("model = \"gpt\"\n\n[mcp_servers.again-and-again]\ncommand = \"old\"\nargs = []\n")
+        home.resolve(".claude.json").writeText("""{"mcpServers":{"again-and-again":{"command":"old"}}}""")
+        val connections = connections(StandardTestDispatcher(testScheduler))
+
+        assertEquals(
+            listOf(ConnectionStatus.OUTDATED, ConnectionStatus.OUTDATED, ConnectionStatus.OUTDATED),
+            connections.connections().map { it.status },
+        )
+
+        assertEquals(ConnectResult.Done, connections.connect(AssistantApp.CLAUDE_DESKTOP))
+        assertEquals(ConnectResult.Done, connections.connect(AssistantApp.CODEX))
+        assertEquals(ConnectResult.Done, connections.connect(AssistantApp.CLAUDE_CODE))
+
+        assertEquals(launch, jsonServerLaunch(desktop.readText()))
+        assertEquals(null, jsonServerLaunch(desktop.readText(), "again-and-again"))
+        assertTrue("\"files\"" in desktop.readText())
+        assertEquals(launch, tomlServerLaunch(codex.readText()))
+        assertTrue("again-and-again" !in codex.readText())
+        assertTrue(codex.readText().startsWith("model = \"gpt\""))
+        assertEquals(listOf("mcp", "remove", "again-and-again", "-s", "user"), commands[0].first.drop(1))
+        assertEquals("own-it", commands[1].first.dropLast(1).last())
+        assertEquals(ConnectionStatus.CONNECTED, connections.status(AssistantApp.CLAUDE_DESKTOP))
+        assertEquals(ConnectionStatus.CONNECTED, connections.status(AssistantApp.CODEX))
     }
 
     private fun installClaude() {

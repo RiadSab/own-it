@@ -14,6 +14,6 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Releas
 
 rm -rf "$staging" "$ipa"
 mkdir -p "$staging/Payload"
-cp -R "$derived_data/Build/Products/Release-iphoneos/again-and-again.app" "$staging/Payload/"
+cp -R "$derived_data/Build/Products/Release-iphoneos/own-it.app" "$staging/Payload/"
 (cd "$staging" && zip -qry "$ipa" Payload)
 echo "Wrote $ipa"

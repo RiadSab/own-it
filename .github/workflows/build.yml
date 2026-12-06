@@ -56,7 +56,7 @@ jobs:
       - name: Run the app in the simulator and take screenshots
         run: >-
           .github/scripts/ios-simulator-screenshots.sh
-          build/ios/Build/Products/Debug-iphonesimulator/again-and-again.app build/ios-screenshots
+          build/ios/Build/Products/Debug-iphonesimulator/own-it.app build/ios-screenshots
 
       - name: Upload the screenshots
         if: always()

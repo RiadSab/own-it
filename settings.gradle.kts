@@ -1,4 +1,4 @@
-rootProject.name = "again-and-again"
+rootProject.name = "own-it"
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 

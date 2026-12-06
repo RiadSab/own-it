@@ -1,5 +1,7 @@
 package dev.sabti.againandagain.core.assistant.connect
 
+import dev.sabti.againandagain.core.AppInfo
+
 /**
  * An assistant app that can start the wheel's MCP server on this computer (D-084).
  *
@@ -34,12 +36,22 @@ enum class ConnectionStatus {
 /**
  * Compares what an app's configuration starts, [current], with what this app would write, [wanted].
  *
- * An existing entry counts even when the app was not found, so a connection is never hidden.
+ * An existing entry counts even when the app was not found, so a connection is never hidden. [hasLegacyEntry] tells
+ * whether the configuration still has an entry under [AppInfo.LEGACY_TECHNICAL_NAME].
  */
-fun connectionStatus(isAppFound: Boolean, current: ServerLaunch?, wanted: ServerLaunch): ConnectionStatus = when {
-    current == wanted -> ConnectionStatus.CONNECTED
-    current != null -> ConnectionStatus.OUTDATED
+fun connectionStatus(
+    isAppFound: Boolean,
+    current: ServerLaunch?,
+    wanted: ServerLaunch,
+    hasLegacyEntry: Boolean = false,
+): ConnectionStatus = when {
+    current == wanted && !hasLegacyEntry -> ConnectionStatus.CONNECTED
+
+    // An entry under the legacy name (D-095) needs Update, which replaces it.
+    current != null || hasLegacyEntry -> ConnectionStatus.OUTDATED
+
     isAppFound -> ConnectionStatus.NOT_CONNECTED
+
     else -> ConnectionStatus.APP_NOT_FOUND
 }
 

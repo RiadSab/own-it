@@ -22,11 +22,11 @@ def call(process, message):
 
 
 def check(launcher, folder):
-    env = dict(os.environ, AGAIN_AND_AGAIN_DATA_DIR=folder)
+    env = dict(os.environ, OWN_IT_DATA_DIR=folder)
     app = subprocess.Popen([launcher], env=env)
     try:
         time.sleep(8)
-        if app.poll() is not None or not Path(folder, "again-and-again.db").is_file():
+        if app.poll() is not None or not Path(folder, "own-it.db").is_file():
             raise RuntimeError("Packaged app failed to start and open its database")
     finally:
         if app.poll() is None:
