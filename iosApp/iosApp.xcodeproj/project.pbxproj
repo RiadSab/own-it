@@ -55,6 +55,7 @@
 				AA1000000000000000000002 /* AgainAndAgainApp.swift */,
 				AA1000000000000000000003 /* Info.plist */,
 				AA1000000000000000000012 /* App.xcconfig */,
+				AA1000000000000000000013 /* Assets.xcassets */,
 				AA1000000000000000000009 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -72,6 +73,7 @@
 				AA1000000000000000000005 /* Compile Kotlin framework */,
 				AA1000000000000000000006 /* Sources */,
 				AA1000000000000000000007 /* Frameworks */,
+				AA1000000000000000000015 /* Resources */,
 			);
 			buildRules = ();
 			dependencies = ();
@@ -128,6 +130,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = { SDKROOT = iphoneos; };
 			name = Release;
+		};
+		AA1000000000000000000013 /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		AA1000000000000000000014 /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = AA1000000000000000000013 /* Assets.xcassets */;
+		};
+		AA1000000000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (AA1000000000000000000014 /* Assets.xcassets in Resources */);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AA1000000000000000000012 /* App.xcconfig */ = {
 			isa = PBXFileReference;

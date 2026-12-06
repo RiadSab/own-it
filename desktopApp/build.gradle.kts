@@ -27,13 +27,19 @@ compose.desktop {
             packageName = "own-it"
             packageVersion = "1.0.2"
             description = "A revision wheel that assistant apps can feed and quiz from"
+            // The wheel icon, drawn once and exported for each system (D-096).
             linux {
+                iconFile.set(project.file("icons/own-it.png"))
                 appCategory = "Education"
             }
             windows {
+                iconFile.set(project.file("icons/own-it.ico"))
                 menu = true
                 shortcut = true
                 upgradeUuid = "eca9727f-c160-4723-ac03-89ba7a55613a"
+            }
+            macOS {
+                iconFile.set(project.file("icons/own-it.icns"))
             }
         }
     }

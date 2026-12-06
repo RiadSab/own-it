@@ -1,5 +1,8 @@
 package dev.sabti.againandagain.desktop
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -34,6 +37,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import javax.imageio.ImageIO
 import kotlin.io.path.Path
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -84,6 +88,7 @@ fun main(args: Array<String>) {
                 exitApplication()
             },
             title = AppInfo.NAME,
+            icon = windowIcon(),
             state = rememberWindowState(width = 1000.dp, height = 680.dp),
         ) {
             App(
@@ -100,3 +105,8 @@ fun main(args: Array<String>) {
         }
     }
 }
+
+// The wheel icon for the title bar and the task bar (D-096). An installed app also has it in its package.
+private fun windowIcon(): Painter? = Thread.currentThread().contextClassLoader
+    .getResourceAsStream("own-it-window.png")
+    ?.use { BitmapPainter(ImageIO.read(it).toComposeImageBitmap()) }

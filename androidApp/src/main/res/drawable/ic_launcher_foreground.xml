@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The own-it wheel, generated from the same drawing as the desktop and iOS icons (D-096). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="3.70" android:pathData="M31.34,54.00 a18.50,18.50 0 1,0 37.00,0 a18.50,18.50 0 1,0 -37.00,0"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M52.28,54.00 L66.49,54.00"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M51.56,52.27 L61.61,42.23"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M49.84,51.56 L49.84,37.35"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M48.11,52.27 L38.06,42.23"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M47.40,54.00 L33.19,54.00"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M48.11,55.73 L38.06,65.77"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M49.84,56.44 L49.84,70.65"/>
+    <path android:strokeColor="#F2F1EC" android:strokeWidth="2.59" android:strokeLineCap="round" android:pathData="M51.56,55.73 L61.61,65.77"/>
+    <path android:fillColor="#F2F1EC" android:pathData="M45.77,54.00 a4.07,4.07 0 1,0 8.14,0 a4.07,4.07 0 1,0 -8.14,0"/>
+    <path android:fillColor="#6F3B1C" android:pathData="M48.13,54.00 a1.71,1.71 0 1,0 3.42,0 a1.71,1.71 0 1,0 -3.42,0"/>
+    <path android:fillColor="#E8A15F" android:pathData="M66.86,48.27 H69.82 A1.67,1.67 0 0,1 71.48,49.93 V58.07 A1.67,1.67 0 0,1 69.82,59.73 H66.86 A1.67,1.67 0 0,1 65.19,58.07 V49.93 A1.67,1.67 0 0,1 66.86,48.27 Z"/>
+    <path android:fillColor="#E8A15F" android:pathData="M73.33,54.00 L78.51,50.30 L78.51,57.70 Z"/>
+</vector>
