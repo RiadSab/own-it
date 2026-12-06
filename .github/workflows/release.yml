@@ -1,0 +1,88 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds the phone apps from that commit and publishes them as a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Build the Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run checks and build the debug APK
+        run: ./gradlew check :androidApp:assembleDebug
+
+      - name: Name the APK
+        run: mkdir -p dist && cp androidApp/build/outputs/apk/debug/androidApp-debug.apk dist/own-it-android.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: own-it-android
+          path: dist/own-it-android.apk
+          if-no-files-found: error
+
+  iphone:
+    name: Build the unsigned iPhone app
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the unsigned .ipa
+        run: mkdir -p dist && .github/scripts/build-unsigned-ipa.sh dist/own-it-iphone-unsigned.ipa
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v7
+        with:
+          name: own-it-iphone
+          path: dist/own-it-iphone-unsigned.ipa
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    needs: [android, iphone]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the apps
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" dist/own-it-android.apk dist/own-it-iphone-unsigned.ipa
+          --repo "$GITHUB_REPOSITORY" --verify-tag --title "own it $GITHUB_REF_NAME" --generate-notes
+          --notes "Phone apps built from this tag. Android: install own-it-android.apk. iPhone: sign own-it-iphone-unsigned.ipa with your Apple ID, for example with xtool. The README explains both, and how to run the desktop app."

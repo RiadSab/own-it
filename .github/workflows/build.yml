@@ -84,17 +84,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build for iPhone without signing
-        run: >-
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release
-          -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
-
-      # An .ipa is a zip with the app in a Payload folder. Tools such as xtool sign it with the tester's Apple ID.
-      - name: Package the app as an .ipa
-        run: |
-          mkdir -p build/ipa/Payload
-          cp -R build/ios/Build/Products/Release-iphoneos/again-and-again.app build/ipa/Payload/
-          (cd build/ipa && zip -qry ../own-it-unsigned.ipa Payload)
+      - name: Build the unsigned .ipa
+        run: mkdir -p build && .github/scripts/build-unsigned-ipa.sh build/own-it-unsigned.ipa
 
       - name: Upload the .ipa
         uses: actions/upload-artifact@v7
