@@ -16,11 +16,18 @@ fun newPairingCode(): String {
     return (1..8).map { alphabet[random.nextInt(alphabet.length)] }.joinToString("")
 }
 
-/** Lists the computer's current IPv4 addresses. Typed pairing stays available if enumeration fails. */
+/**
+ * Lists the computer's current private IPv4 addresses, Wi-Fi and Ethernet first (D-091). Typed pairing stays
+ * available if enumeration fails.
+ */
 fun localSyncAddresses(port: Int): List<String> = try {
-    NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().filter { it.isUp && !it.isLoopback }
-        .flatMap { it.inetAddresses.toList() }.filterIsInstance<Inet4Address>()
-        .filter { it.isSiteLocalAddress }.map { "https://${it.hostAddress}:$port" }.distinct().sorted()
+    val addresses = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+        .filter { it.isUp && !it.isLoopback }
+        .flatMap { network ->
+            network.inetAddresses.toList().filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress }
+                .map { LocalAddress(network.name, network.displayName.orEmpty(), it.hostAddress) }
+        }
+    syncAddresses(addresses, port)
 } catch (_: SocketException) {
     emptyList()
 }
